@@ -51,6 +51,7 @@ Ils sont dans le dossier `arduino/` du dépôt, un projet PlatformIO par carte :
 |---|---|---|
 | `arduino/carburant_bae146/` | ESP8266 + écran OLED 128 × 64 | quantités de carburant gauche, droite, centrale et total, en kg |
 | `arduino/carte_vitesses_bae146/` | LilyGo T5 4,7" (ESP32, encre électronique) | carte des vitesses du BAe 146, à la verticale |
+| `arduino/compas_bae146/` | ESP32 + écran rond DFRobot 2,2" (DFR0529, 128 × 128) | compas magnétique de secours du BAe 146 : tambour qui tourne, penche et plonge |
 
 Pour en programmer une :
 

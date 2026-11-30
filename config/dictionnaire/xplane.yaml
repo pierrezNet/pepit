@@ -27,6 +27,18 @@ fonctions:
     unite: ft/min
     dataref: sim/cockpit2/gauges/indicators/vvi_fpm_pilot
     verifie: 2026-11-17, BAe 146 Just Flight
+  avion.inclinaison:
+    description: inclinaison de l'avion (roulis), positive aile droite basse
+    unite: °
+    dataref: sim/flightmodel/position/phi
+  avion.assiette:
+    description: assiette de l'avion (tangage), positive nez haut
+    unite: °
+    dataref: sim/flightmodel/position/theta
+  compas.cap:
+    description: cap lu au compas magnétique de secours (avec ses erreurs en virage et en accélération)
+    unite: °
+    dataref: sim/cockpit2/gauges/indicators/compass_heading_deg_mag
   volets.angle:
     description: braquage réel des volets (aile gauche)
     unite: °

@@ -24,3 +24,6 @@ cards:
   ecran_vitesses:
     product: IOCP             # écran à encre LilyGo T5 4,7" en wifi (carte des vitesses),
     port: 8092                # même serveur IOCP que l'afficheur carburant
+  compas:
+    product: IOCP             # compas magnétique : ESP32 + écran rond DFRobot 2,2" en wifi
+    port: 8092                # (arduino/compas_bae146), même serveur IOCP
