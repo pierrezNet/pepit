@@ -5,6 +5,8 @@
       201: carburant.aile_gauche     # nom logique (dictionnaire) ou dataref
       202: carburant.aile_droite
     echelle: 1                       # valeur envoyée = valeur du simulateur × echelle
+    alimentation: electricite.barre  # facultatif : 0 envoyé tant que cette tension (V)
+    seuil: 18                        # reste sous le seuil (lampe d'un avion hors tension)
 
 Les valeurs sont arrondies à l'entier (IOCP ne transporte que des entiers) ; le serveur
 (hw/iocp.py) ne les renvoie à une carte que si elles changent.
@@ -19,12 +21,15 @@ class IocpOutputs(Control):
     type = "iocp_outputs"
     quiet = True
 
-    def __init__(self, name, variables, echelle=1.0, **kw):
+    def __init__(self, name, variables, echelle=1.0, alimentation=None, seuil=18.0, **kw):
         super().__init__(name, [], **kw)
         self.variables = {int(var): ref for var, ref in dict(variables).items()}
         if not self.variables:
             raise ValueError(f"{name} : au moins une variable IOCP")
         self.scale = float(echelle)
+        self.supply, self.threshold = alimentation, float(seuil)
+        self.powered = alimentation is None          # sans alimentation déclarée : toujours
+        self._raw = {}               # variable → dernière valeur du simulateur
         self.values = {}             # variable → valeur entière à envoyer
         self._pending = {}
         self._changed = False
@@ -34,16 +39,25 @@ class IocpOutputs(Control):
         pass
 
     def sim_datarefs(self):
-        return list(dict.fromkeys(self.variables.values()))
+        refs = list(self.variables.values()) + ([self.supply] if self.supply else [])
+        return list(dict.fromkeys(refs))
 
     def on_sim(self, name, value, t):
+        if self.supply is not None and name == self.supply:
+            self.powered = float(value) >= self.threshold
+            for var in self._raw:
+                self._send(var)
         for var, ref in self.variables.items():
             if ref == name:
-                v = int(round(float(value) * self.scale))
-                if self.values.get(var) != v:
-                    self.values[var] = v
-                    self._pending[var] = v
-                    self._changed = True
+                self._raw[var] = float(value)
+                self._send(var)
+
+    def _send(self, var):
+        v = int(round(self._raw[var] * self.scale)) if self.powered else 0
+        if self.values.get(var) != v:
+            self.values[var] = v
+            self._pending[var] = v
+            self._changed = True
 
     def take_values(self):
         """Variables changées depuis l'appel précédent : {variable: entier}."""

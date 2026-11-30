@@ -126,3 +126,13 @@ fonctions:
     description: carburant du réservoir central
     unite: kg
     dataref: sim/flightmodel/weight/m_fuel[2]
+
+  # --- Éclairage
+  # Position du bouton de rétroéclairage, et non l'éclairage « appliqué »
+  # (sim/cockpit2/electrical/…) : X-Plane baisse ce dernier selon la lumière ambiante,
+  # presque à zéro de nuit (0,03 bouton au maximum).
+  eclairage.compas:
+    description: éclairage du compas de secours (bouton de rétroéclairage des instruments du 146)
+    unite: 0 à 1
+    dataref: sim/cockpit2/switches/instrument_brightness_ratio[3]
+    verifie: "2026-11-30, BAe 146 Just Flight (0 sur OFF, 1 au maximum, de jour comme de nuit)"

@@ -35,6 +35,20 @@ fonctions:
     description: assiette de l'avion (tangage), positive nez haut
     unite: °
     dataref: sim/flightmodel/position/theta
+  exterieur.lumiere:
+    description: lumière du jour dehors (1 en plein jour, 0 de nuit)
+    unite: 0 à 1
+    dataref: sim/graphics/misc/outside_light_level_g
+    verifie: 2026-11-30, X-Plane 12 (0,78 de jour)
+  electricite.barre:
+    description: tension de la 1re barre électrique (0 avion hors tension)
+    unite: V
+    dataref: sim/cockpit2/electrical/bus_volts[0]
+    verifie: 2026-11-30, BAe 146 Just Flight (27,5 V sous tension)
+  eclairage.instruments:
+    description: éclairage des instruments réellement appliqué (rhéostat et alimentation), 1er circuit
+    unite: 0 à 1
+    dataref: sim/cockpit2/electrical/instrument_brightness_ratio[0]
   compas.cap:
     description: cap lu au compas magnétique de secours (avec ses erreurs en virage et en accélération)
     unite: °

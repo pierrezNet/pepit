@@ -78,8 +78,6 @@ class TestProfil(unittest.TestCase):
         self.assertIn("201 = 3961", aff.summary())
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TestLivret(unittest.TestCase):
@@ -128,3 +126,37 @@ class TestPortPartage(unittest.TestCase):
             self.assertIn("en attente", eng.status["ecran_vitesses"])
         finally:
             eng.close()
+
+
+class TestAlimentation(unittest.TestCase):
+    """Lampe du compas : 0 envoyé tant que la barre électrique est sous le seuil."""
+
+    def control(self):
+        from pepit.logic.iocp_outputs import IocpOutputs
+        return IocpOutputs("lampe", {233: "bouton"}, echelle=100, alimentation="volts", seuil=18)
+
+    def test_avion_hors_tension_puis_sous_tension(self):
+        c = self.control()
+        self.assertEqual(set(c.sim_datarefs()), {"bouton", "volts"})
+        c.on_sim("bouton", 1.0, 0)
+        self.assertEqual(c.take_values(), {233: 0})          # rien reçu de la barre : éteinte
+        c.on_sim("volts", 27.5, 0)
+        self.assertEqual(c.take_values(), {233: 100})
+        c.on_sim("volts", 0.0, 1)                            # batterie coupée
+        self.assertEqual(c.take_values(), {233: 0})
+
+    def test_sans_alimentation_declaree(self):
+        from pepit.logic.iocp_outputs import IocpOutputs
+        c = IocpOutputs("jour", {234: "lumiere"}, echelle=100)
+        c.on_sim("lumiere", 0.78, 0)
+        self.assertEqual(c.take_values(), {234: 78})
+
+    def test_profil_du_146(self):
+        ins = config.load("config/avions/bae146-jf").instruments["compas"]
+        lampe = ins.controls["lampe"]
+        self.assertEqual(lampe.supply, "sim/cockpit2/electrical/bus_volts[0]")
+        self.assertEqual(lampe.variables, {233: "sim/cockpit2/switches/instrument_brightness_ratio[3]"})
+
+
+if __name__ == "__main__":
+    unittest.main()

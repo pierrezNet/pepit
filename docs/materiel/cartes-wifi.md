@@ -39,6 +39,8 @@ instruments:
           203: carburant.central
 ```
 
+Une valeur peut dépendre de l'alimentation de l'avion : avec `alimentation: electricite.barre` (une tension, en volts) et `seuil: 18`, la carte reçoit 0 tant que la tension reste sous le seuil (lampe d'un avion hors tension).
+
 Pour une page d'un livret choisie selon une valeur (une page par masse), avec `iocp_lookup` : voir la carte des vitesses du [BAe 146](../avions/bae146.md#carte-des-vitesses).
 
 La carte ne fait qu'afficher. Les valeurs, les unités et les choix (quelle page, quel arrondi) restent dans le YAML : on corrige une donnée sans reprogrammer la carte.

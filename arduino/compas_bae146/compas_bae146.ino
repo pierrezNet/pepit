@@ -26,6 +26,8 @@
 #include "secrets.h"            // WIFI_SSID, WIFI_PASSWORD (jamais publié)
 #include "etiquettes.h"         // chiffres lissés du tambour (fabriqués par etiquettes.py)
 
+struct Rvb { float r, g, b; };         // couleur en flottants (déclarée avant toute fonction)
+
 // -------------------- VERSION 1.0.0 (BAe 146, Pepit) ----------------------
 
 // Câblage *************************************************************************
@@ -51,6 +53,9 @@ const uint16_t PORT_IOCP = 8092;
 const int VAR_CAP = 230;               // cap du compas, en dixièmes de degré
 const int VAR_ROULIS = 231;            // inclinaison de l'avion, dixièmes de degré (aile droite basse > 0)
 const int VAR_TANGAGE = 232;           // assiette de l'avion, dixièmes de degré (nez haut > 0)
+const int VAR_LAMPE = 233;             // éclairage du compas, 0 à 100 %
+const int VAR_JOUR = 234;              // lumière du jour dehors, 0 à 100 %
+const float PLEIN_JOUR = 50.0f;        // % : au-delà, plein jour (X-Plane donne ~78 % à midi)
 
 WiFiClient client;
 String ligne = "";
@@ -59,9 +64,14 @@ String ligne = "";
 constexpr uint16_t rgb(uint8_t r, uint8_t g, uint8_t b) {
   return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
 }
-const uint16_t BOULE = rgb(26, 26, 28);       // boule noire au centre (plus sombre au bord)
-const uint16_t GRAVURE = rgb(235, 235, 225);  // graduations et chiffres
-const uint16_t REPERE = rgb(255, 140, 0);     // repère vertical (lubber line)
+// Couleurs du compas, de jour et sous sa lampe (mélangées selon la lumière, voir
+// preparerEclairage) : rouge, vert, bleu de 0 à 255
+const Rvb BOULE_JOUR = {26, 26, 28};          // boule noire au centre (plus sombre au bord)
+const Rvb BOULE_LAMPE = {34, 20, 8};          // lueur chaude dans la boule, lampe allumée
+const Rvb GRAVURE_JOUR = {235, 235, 225};     // graduations et chiffres, de jour
+const Rvb GRAVURE_LAMPE = {255, 185, 105};    // sous la lampe : ambre-blanc
+const Rvb REPERE_JOUR = {255, 140, 0};        // repère vertical (lubber line)
+const float NUIT = 0.05f;                     // ce qu'on devine encore, nuit noire sans lampe
 const uint16_t TEXTE = rgb(170, 170, 170);    // messages d'état
 
 // Écran : pilote ST7687S derrière un registre à décalage 74HC595 ******************
@@ -290,33 +300,63 @@ float ecart(float a) {                 // ramené entre -180 et 180
   return a - 180.0f;
 }
 
-// Fond : une boule noire sur tout l'écran rond, à peine plus claire au centre (volume),
-// calculée une fois au démarrage
-uint16_t* fondTab = nullptr;           // W x H, réservé au démarrage (mémoire statique pleine)
+// Fond : une boule noire sur tout l'écran rond, à peine plus claire au centre (volume).
+// Le volume est calculé une fois au démarrage ; les couleurs, à chaque changement de
+// lumière (jour, lampe du compas).
+uint16_t* fondTab = nullptr;           // W x H, couleur du fond (réservé au démarrage)
+uint8_t* volume = nullptr;             // W x H, éclairage de la boule (0 à 255)
 // couleur des graduations selon leur distance à l'axe (cylindre : plus sombre au bord)
 const int ECLAIRAGE_W = 2 * (W + 2 * 24);
 uint16_t eclairage[ECLAIRAGE_W];
+uint16_t couleurRepere = rgb(255, 140, 0);
+float jour = 1.0f, lampe = 0.0f;       // lumière du jour, lampe du compas (0 à 1), en fondu
+
+uint16_t vers565(Rvb c) {
+  return rgb((uint8_t)constrain(c.r, 0, 255), (uint8_t)constrain(c.g, 0, 255),
+             (uint8_t)constrain(c.b, 0, 255));
+}
+
+// Mélange jour + lampe : de jour la rose est blanche ; de nuit sans lampe on la devine à
+// peine ; lampe allumée, les graduations prennent une lueur ambre selon le rhéostat
+Rvb lumiere(Rvb diurne, Rvb sousLampe) {
+  float j = NUIT + (1 - NUIT) * jour;
+  return {diurne.r * j + sousLampe.r * lampe, diurne.g * j + sousLampe.g * lampe,
+          diurne.b * j + sousLampe.b * lampe};
+}
+
+void preparerEclairage() {
+  Rvb g = lumiere(GRAVURE_JOUR, GRAVURE_LAMPE);
+  for (int i = 0; i < ECLAIRAGE_W; i++) {
+    float t = (i - ECLAIRAGE_W / 2) / RAYON;
+    float f = 0.25f + 0.75f * (fabsf(t) < 1 ? sqrtf(1 - t * t) : 0);
+    eclairage[i] = vers565({g.r * f, g.g * f, g.b * f});
+  }
+  Rvb b = lumiere(BOULE_JOUR, BOULE_LAMPE);
+  for (int i = 0; i < W * H; i++) {
+    float f = volume[i] / 255.0f;
+    fondTab[i] = vers565({b.r * f, b.g * f, b.b * f});
+  }
+  Rvb r = lumiere(REPERE_JOUR, {REPERE_JOUR.r * 0.8f, REPERE_JOUR.g * 0.8f, REPERE_JOUR.b * 0.8f});
+  couleurRepere = vers565(r);
+}
 
 void preparerFond() {
   fondTab = new uint16_t[W * H];
-  for (int i = 0; i < ECLAIRAGE_W; i++) {
-    float t = (i - ECLAIRAGE_W / 2) / RAYON;
-    float f = fabsf(t) < 1 ? sqrtf(1 - t * t) : 0;
-    eclairage[i] = ombre(GRAVURE, 0.25f + 0.75f * f);
-  }
+  volume = new uint8_t[W * H];
   for (int y = 0; y < H; y++)
     for (int x = 0; x < W; x++) {
       float dx = (x + 0.5f - CX) / 64.0f, dy = (y + 0.5f - CY) / 64.0f;
       float d2 = dx * dx + dy * dy;
-      fondTab[y * W + x] = ombre(BOULE, d2 < 1 ? 0.2f + 0.8f * sqrtf(1 - d2) : 0.2f);
+      volume[y * W + x] = (uint8_t)(255 * (d2 < 1 ? 0.2f + 0.8f * sqrtf(1 - d2) : 0.2f));
     }
+  preparerEclairage();
 }
 
 // Repère vertical, fixé au boîtier : il ne penche pas avec la rose
 void repere(int ya, int yb) {
   for (int y = ya; y <= yb; y++) {
-    point(CX - 1, y, REPERE);
-    point(CX, y, REPERE);
+    point(CX - 1, y, couleurRepere);
+    point(CX, y, couleurRepere);
   }
 }
 
@@ -447,6 +487,7 @@ enum Etat { E_WIFI, E_IOCP, E_ATTENTE, E_PRET };
 Etat etat = E_WIFI;
 float cible = NAN, affiche = NAN;      // cap reçu, cap dessiné (degrés)
 float cibleRoulis = 0, cibleTangage = 0, vuRoulis = 0, vuTangage = 0;
+float cibleLampe = 0, cibleJour = 1;   // éclairage : sans ces valeurs, compas de jour
 int avantA = FENETRE_Y, avantB = FENETRE_Y + FENETRE_H - 1;   // lignes de l'image précédente
 
 void ecranEtat() {
@@ -478,7 +519,8 @@ void connecterIOCP() {
   }
   Serial.print("connecté à ");
   Serial.println(client.remoteIP());
-  client.printf("Arn.Inicio:%d:%d:%d:\r\n", VAR_CAP, VAR_ROULIS, VAR_TANGAGE);
+  client.printf("Arn.Inicio:%d:%d:%d:%d:%d:\r\n", VAR_CAP, VAR_ROULIS, VAR_TANGAGE,
+                VAR_LAMPE, VAR_JOUR);
   ligne = "";
   etat = isnan(cible) ? E_ATTENTE : E_PRET;
   ecranEtat();
@@ -508,6 +550,10 @@ void traiterLigne(const String& l) {
       cibleRoulis = EFFET * constrain(v / 10.0f, -BUTEE, BUTEE);    // la rose bute à 18°
     } else if (numero == VAR_TANGAGE) {
       cibleTangage = EFFET * constrain(v / 10.0f, -BUTEE, BUTEE);
+    } else if (numero == VAR_LAMPE) {
+      cibleLampe = constrain(v / 100.0f, 0.0f, 1.0f);
+    } else if (numero == VAR_JOUR) {
+      cibleJour = constrain(v / PLEIN_JOUR, 0.0f, 1.0f);
     }
     pos = fin + 1;
   }
@@ -581,6 +627,9 @@ void loop() {
   if (etat != E_PRET) {                            // première valeur reçue
     etat = E_PRET;
     affiche = cible;
+    lampe = cibleLampe;
+    jour = cibleJour;
+    preparerEclairage();
     vuRoulis = cibleRoulis;
     vuTangage = cibleTangage;
     ecranEtat();
@@ -591,6 +640,21 @@ void loop() {
   float pas = ecart(cible - affiche) * (1 - expf(-dt / 0.08f));
   float pasR = (cibleRoulis - vuRoulis) * (1 - expf(-dt / AMORTI));
   float pasT = (cibleTangage - vuTangage) * (1 - expf(-dt / AMORTI));
+  // la lumière change en fondu (~0,3 s) : couleurs recalculées, écran entier renvoyé
+  float pasL = (cibleLampe - lampe) * (1 - expf(-dt / 0.3f));
+  float pasJ = (cibleJour - jour) * (1 - expf(-dt / 0.3f));
+  if (fabsf(pasL) > 0.002f || fabsf(pasJ) > 0.002f) {
+    lampe += pasL;
+    jour += pasJ;
+    if (fabsf(cibleLampe - lampe) < 0.004f) lampe = cibleLampe;
+    if (fabsf(cibleJour - jour) < 0.004f) jour = cibleJour;
+    preparerEclairage();
+    affiche = fmodf(affiche + pas + 360.0f, 360.0f);
+    vuRoulis += pasR;
+    vuTangage += pasT;
+    ecranEtat();
+    return;
+  }
   if (fabsf(pas) < 0.01f && fabsf(pasR) < 0.02f && fabsf(pasT) < 0.02f) return;
   uint32_t debut = millis();
   if (fabsf(pas) >= 0.01f) {

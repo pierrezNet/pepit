@@ -1,7 +1,8 @@
 # Compas magnétique de secours : ESP32 et écran rond DFRobot 2,2" en wifi (protocole IOCP).
 # La carte se connecte au PC (port 8092) et demande les variables 230 à 232 ; Pepit lui
 # envoie, en dixièmes de degré, le cap lu au compas (0 à 3599, le tambour tourne sans
-# à-coups), l'inclinaison et l'assiette de l'avion (la rose penche et plonge dans la boule).
+# à-coups), l'inclinaison et l'assiette de l'avion (la rose penche et plonge dans la boule) ;
+# et, en %, l'éclairage du compas et la lumière du jour (la rose s'éclaire la nuit).
 # Programme de la carte : arduino/compas_bae146/.
 
 instruments:
@@ -16,3 +17,15 @@ instruments:
           231: avion.inclinaison        # positive aile droite basse
           232: avion.assiette           # positive nez haut
         echelle: 10                   # degrés → dixièmes de degré
+      lampe:
+        type: iocp_outputs
+        variables:
+          233: eclairage.compas         # lampe du compas (bouton de rétroéclairage)
+        echelle: 100                  # 0 à 1 → 0 à 100 %
+        alimentation: electricite.barre   # éteinte tant que la barre est sous 18 V
+        seuil: 18
+      jour:
+        type: iocp_outputs
+        variables:
+          234: exterieur.lumiere        # lumière du jour
+        echelle: 100
