@@ -29,6 +29,8 @@ from ..logic.cdu_screen import CduScreen
 from ..logic.ufmc_screen import UfmcScreen
 from ..hw import screens
 from .cdu_display import CduCanvas, CduDisplayWindow, screen_names
+from .annonces import AnnoncesWidget
+from ..logic.annunciator_panel import AnnunciatorPanel
 from ..logic.rj_autopilot import RjAutopilot
 from ..gui.qtenv import prepare
 from ..gui.winstate import remember
@@ -834,6 +836,9 @@ class PanelWindow(QMainWindow):
                     lay.addWidget(w, 40, 0, 1, 3, Qt.AlignHCenter)
                 elif isinstance(ctrl, Keypad):
                     w = KeypadWidget(ctrl, show_lsk=not has_screen)
+                    lay.addWidget(w, 50 + k, 0, 1, 3)
+                elif isinstance(ctrl, AnnunciatorPanel):    # sur toute la largeur
+                    w = AnnoncesWidget(ctrl)
                     lay.addWidget(w, 50 + k, 0, 1, 3)
                 elif isinstance(ctrl, (SimLeds, Commands)):  # sur toute la largeur
                     w = {SimLeds: SimLedsWidget, Commands: CommandsWidget}[type(ctrl)](ctrl)

@@ -32,3 +32,6 @@ cards:
     usb: 1a86:7523            # puce USB de la carte (CH340, très répandue : la prise précise)
     usb_port: "1-14"
     vitesse: 115200
+  ecran_annonces:
+    product: ECRAN            # écran du PC (HDMI) : panneau d'annonces dessiné par Pepit ;
+                              # sortie vidéo réglée dans l'onglet de l'instrument

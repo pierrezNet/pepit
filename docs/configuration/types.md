@@ -121,6 +121,26 @@ livret:
 
 Voir [Cartes wifi (IOCP)](../materiel/cartes-wifi.md).
 
+## Panneau d'annonces : `annunciator_panel`
+
+Des voyants d'alarme dessinés sur un écran du PC (carte `product: ECRAN`), chacun allumé selon un élément d'un tableau de datarefs (sa luminosité, de 0 à 1). Le panneau se décrit rangée par rangée, de gauche à droite ; `~` laisse une case vide.
+
+```yaml
+annonces:
+  type: annunciator_panel
+  dataref: thranda/TCAS/AnnLtA     # un élément par voyant
+  premier: 1                       # indice du premier voyant dans le tableau
+  colonnes: 4
+  pas: [27.5, 11]                  # mm d'un voyant au suivant
+  voyants:
+    - {texte: "ENG 1 FIRE|HANDLE"}                        # blanc par défaut ; | : à la ligne
+    - {texte: "ENG 1|FIRE", couleur: rouge, barres: 2}    # repères de part et d'autre
+    - {texte: "ELECT", couleur: ambre, barres: 1, fleche: true}
+    - ~
+```
+
+Couleurs : `rouge`, `ambre`, `vert`, `blanc`, `bleu`. La sortie vidéo, la rotation et le cadrage se règlent dans l'onglet de l'instrument (page Simulateur) et restent dans `config/ecrans.yaml`. Exemple complet : le [BAe 146](../avions/bae146.md#panneau-dannonces).
+
 ## Radar météo : `weather_radar`
 
 Pepit demande à X-Plane les précipitations autour de l'avion (paquet UDP `RADR`, lecture seule), en tire l'image d'un secteur de ±60° devant l'avion et l'envoie, ligne par ligne, à un écran relié par le câble USB (carte `SERIE`, voir le [BAe 146](../avions/bae146.md#radar-meteo)).

@@ -1,0 +1,259 @@
+"""Dessin du panneau d'annonces (logic/annunciator_panel.py) : dans la page Simulateur en
+miniature, et sur l'écran physique choisi dans son onglet (config/ecrans.yaml), comme
+l'écran du CDU.
+
+Tout est calculé en mm par la logique ; ici on ne fait que dessiner, à l'échelle de la
+fenêtre, en gardant les proportions du vrai panneau. Les voyants éteints restent
+visibles (face sombre, texte gravé), comme sur l'avion.
+"""
+
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QGuiApplication, QLinearGradient,
+                           QPainter, QPainterPath, QPolygonF)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
+                               QSpinBox, QVBoxLayout, QWidget)
+
+from ..hw import screens
+from ..hw.screens import content_rect
+from .cdu_display import screen_names
+
+FOND = QColor(6, 6, 6)              # entre les voyants
+FACE_HAUT, FACE_BAS = QColor(26, 26, 28), QColor(18, 18, 20)   # face éteinte
+GRAVURE = (38, 38, 40)              # texte d'un voyant éteint
+POLICE = "Liberation Sans Narrow"
+HAUTEUR_LIGNE = 0.36                # hauteur des capitales / hauteur de la face
+BARRE = (1.9, 0.66)                 # repère : largeur (mm), hauteur relative à la face
+MARGE = 0.9                         # mm entre le bord de la face et le texte ou un repère
+
+
+def melange(a, b, k):
+    return QColor(*(round(x + (y - x) * k) for x, y in zip(a, b)))
+
+
+def _barre(p, x, y, l, h, gauche):
+    """Repère d'attention : bord droit côté extérieur, arrondi côté texte (◗ ◖)."""
+    path = QPainterPath()
+    if gauche:
+        path.moveTo(x, y)
+        path.lineTo(x + l * 0.35, y)
+        path.quadTo(x + l * 1.15, y + h / 2, x + l * 0.35, y + h)
+        path.lineTo(x, y + h)
+    else:
+        path.moveTo(x + l, y)
+        path.lineTo(x + l * 0.65, y)
+        path.quadTo(x - l * 0.15, y + h / 2, x + l * 0.65, y + h)
+        path.lineTo(x + l, y + h)
+    path.closeSubpath()
+    p.drawPath(path)
+
+
+def _fleche(p, cx, y, h, l):
+    """Flèche vers le haut : tige et pointe."""
+    p.drawRect(QRectF(cx - l * 0.13, y + h * 0.35, l * 0.26, h * 0.65))
+    p.drawPolygon(QPolygonF([QPointF(cx, y), QPointF(cx + l / 2, y + h * 0.4),
+                             QPointF(cx - l / 2, y + h * 0.4)]))
+
+
+def dessiner(p, ctrl, zone):
+    """Dessine le panneau `ctrl` dans `zone` (QRectF, pixels), proportions gardées."""
+    p.fillRect(zone, FOND)
+    lmm, hmm = ctrl.taille
+    k = min(zone.width() / lmm, zone.height() / hmm)          # pixels par mm
+    ox = zone.x() + (zone.width() - lmm * k) / 2
+    oy = zone.y() + (zone.height() - hmm * k) / 2
+    fl, fh = ctrl.case[0] * k, ctrl.case[1] * k
+    police = QFont(POLICE)
+    police.setBold(True)
+    police.setPixelSize(max(4, round(fh * HAUTEUR_LIGNE / 0.72)))   # capitales ≈ 72 % du corps
+    p.setFont(police)
+    fm = QFontMetricsF(police)
+    interligne = fh * HAUTEUR_LIGNE * 1.22
+    p.setRenderHint(QPainter.Antialiasing)
+    for n, (v, lumiere) in enumerate(zip(ctrl.cases, ctrl.etat())):
+        x, y = ctrl.position(n)
+        x, y = ox + x * k, oy + y * k
+        degrade = QLinearGradient(0, y, 0, y + fh)
+        degrade.setColorAt(0, FACE_HAUT)
+        degrade.setColorAt(1, FACE_BAS)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QBrush(degrade))
+        p.drawRoundedRect(QRectF(x, y, fl, fh), 0.6 * k, 0.6 * k)
+        if v is None:
+            continue
+        couleur = melange(GRAVURE, v.rvb, lumiere or 0.0)
+        p.setBrush(couleur)
+        gauche, droite = MARGE * k, MARGE * k
+        hb = fh * BARRE[1]
+        if v.barres >= 1:
+            _barre(p, x + MARGE * k, y + (fh - hb) / 2, BARRE[0] * k, hb, True)
+            gauche += (BARRE[0] + 0.4) * k
+        if v.barres == 2:
+            _barre(p, x + fl - (MARGE + BARRE[0]) * k, y + (fh - hb) / 2, BARRE[0] * k, hb, False)
+            droite += (BARRE[0] + 0.4) * k
+        if v.fleche:
+            lf = 2.0 * k
+            _fleche(p, x + fl - droite - lf / 2, y + fh * 0.2, fh * 0.6, lf)
+            droite += lf + 0.3 * k
+        p.setPen(couleur)
+        place = fl - gauche - droite
+        haut = y + fh / 2 - interligne * (len(v.lignes) - 1) / 2
+        for i, ligne in enumerate(v.lignes):
+            larg = fm.horizontalAdvance(ligne)
+            base = haut + i * interligne + fm.capHeight() / 2
+            p.save()
+            p.translate(x + gauche + place / 2, base)
+            if larg > place:                     # trop long : on serre, comme la gravure
+                p.scale(place / larg, 1)
+            p.drawText(QPointF(-larg / 2, 0), ligne)
+            p.restore()
+
+
+class Panneau(QWidget):
+    """Le panneau, tourné si l'écran est posé en portrait, dans la zone que laissent les
+    marges (pour tomber dans la découpe de la façade)."""
+
+    def __init__(self, ctrl, parent=None):
+        super().__init__(parent)
+        self.ctrl = ctrl
+        self.rotation, self.marges = 0, (0, 0, 0, 0)
+        self.setAttribute(Qt.WA_OpaquePaintEvent)
+
+    def regler(self, rotation, marges):
+        self.rotation, self.marges = rotation, tuple(marges)
+        self.update()
+
+    def paintEvent(self, _ev):
+        p = QPainter(self)
+        p.fillRect(self.rect(), QColor(0, 0, 0))
+        x, y, w, h = content_rect(self.width(), self.height(), self.marges)
+        p.translate(x + w / 2, y + h / 2)
+        p.rotate(self.rotation)
+        if self.rotation in (90, 270):
+            w, h = h, w
+        p.translate(-w / 2, -h / 2)
+        dessiner(p, self.ctrl, QRectF(0, 0, w, h))
+        p.end()
+
+
+class EcranAnnonces(QWidget):
+    """Fenêtre sans bordure qui occupe toute la sortie vidéo de l'écran du panneau. Comme
+    pour le CDU, pas de mode plein écran (image figée sur la 2e carte graphique, voir
+    cdu_display.py). Fenêtre enfant de `owner` : elle disparaît avec lui."""
+
+    def __init__(self, ctrl, owner):
+        super().__init__(owner, Qt.Window | Qt.FramelessWindowHint)
+        self.setWindowTitle(f"Pepit — {ctrl.name}")
+        self.setCursor(Qt.BlankCursor)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.panneau = Panneau(ctrl)
+        lay.addWidget(self.panneau)
+
+    def place(self, output):
+        """Affiche la fenêtre sur la sortie `output` ; False si elle est absente."""
+        screen = next((s for s in QGuiApplication.screens() if s.name() == output), None)
+        if screen is None:
+            self.hide()
+            return False
+        self.setGeometry(screen.geometry())
+        self.show()
+        handle = self.windowHandle()
+        if handle is not None:
+            handle.setScreen(screen)
+        self.setGeometry(screen.geometry())
+        return True
+
+
+class AnnoncesWidget(QWidget):
+    """Dans la page Simulateur : le panneau en miniature, l'essai des voyants et le réglage
+    de l'écran physique (sortie vidéo, rotation, cadrage), gardé dans config/ecrans.yaml."""
+
+    ECHELLE = 2.2            # px par mm de la miniature
+
+    def __init__(self, ctrl):
+        super().__init__()
+        self.ctrl = ctrl
+        outer = QHBoxLayout(self)
+        self.miniature = Panneau(ctrl)
+        lmm, hmm = ctrl.taille
+        self.miniature.setFixedSize(round(lmm * self.ECHELLE), round(hmm * self.ECHELLE))
+        outer.addWidget(self.miniature, 0, Qt.AlignTop)
+        droite = QVBoxLayout()
+        droite.addWidget(QLabel(f"<b>{ctrl.name}</b> — {ctrl.describe()}"))
+        self.essai = QCheckBox("Allumer tous les voyants (réglage)")
+        self.essai.toggled.connect(self._essai)
+        droite.addWidget(self.essai)
+        self.allumes = QLabel("—")
+        self.allumes.setWordWrap(True)
+        droite.addWidget(self.allumes)
+        self._build_physical(droite)
+        droite.addStretch()
+        outer.addLayout(droite, 1)
+
+    def _essai(self, on):
+        self.ctrl.essai = on            # la logique le prend en compte au prochain tour
+
+    # ------------------------------------------------------------ écran physique
+    def _build_physical(self, outer):
+        self.key = self.ctrl.name
+        self.setups = screens.load_screens()
+        setup = self.setups.get(self.key, screens.ScreenSetup())
+        self.window = EcranAnnonces(self.ctrl, self)
+        box = QGroupBox("Écran physique")
+        g = QGridLayout(box)
+        self.output = QComboBox()
+        self.output.addItem("aucun", "")
+        for name, label in screen_names():
+            self.output.addItem(label, name)
+        if setup.output and self.output.findData(setup.output) < 0:
+            self.output.addItem(f"{setup.output} (absent)", setup.output)
+        self.output.setCurrentIndex(max(0, self.output.findData(setup.output)))
+        g.addWidget(QLabel("Sortie vidéo"), 0, 0)
+        g.addWidget(self.output, 0, 1, 1, 3)
+        self.rotation = QComboBox()
+        for r in screens.ROTATIONS:
+            self.rotation.addItem(f"{r}°", r)
+        self.rotation.setCurrentIndex(max(0, self.rotation.findData(setup.rotation)))
+        self.rotation.setToolTip("écran posé en portrait : 90° ou 270° selon le côté de sa prise")
+        g.addWidget(QLabel("Rotation"), 1, 0)
+        g.addWidget(self.rotation, 1, 1)
+        self.margins = []
+        for k, label in enumerate(("Marge gauche", "Marge haute", "Marge droite", "Marge basse")):
+            spin = QSpinBox(maximum=4000, suffix=" px", value=setup.margins[k])
+            spin.setToolTip("pour faire tomber le panneau dans la découpe de la façade"
+                            " (marges de l'écran tel qu'il est posé, avant rotation)")
+            g.addWidget(QLabel(label), 2 + k // 2, (k % 2) * 2)
+            g.addWidget(spin, 2 + k // 2, (k % 2) * 2 + 1)
+            self.margins.append(spin)
+        self.state = QLabel()
+        g.addWidget(self.state, 4, 0, 1, 4)
+        outer.addWidget(box)
+        self.output.currentIndexChanged.connect(self._changed)
+        self.rotation.currentIndexChanged.connect(self._changed)
+        for spin in self.margins:
+            spin.valueChanged.connect(self._changed)
+        self._apply(save=False)
+
+    def _changed(self, *_):
+        self._apply(save=True)
+
+    def _apply(self, save):
+        output = self.output.currentData() or ""
+        margins = [s.value() for s in self.margins]
+        rotation = self.rotation.currentData() or 0
+        self.window.panneau.regler(rotation, margins)
+        if save:
+            self.setups[self.key] = screens.ScreenSetup(output, margins, rotation)
+            screens.save_screens(self.setups)
+        if not output:
+            self.window.hide()
+            self.state.setText("<span style='color:#888'>pas d'écran physique</span>")
+        elif self.window.place(output):
+            self.state.setText(f"<span style='color:#4c4'>affiché sur {output}</span>")
+        else:
+            self.state.setText(f"<span style='color:#e55'>sortie {output} absente</span>")
+
+    def show_value(self, value):
+        self.allumes.setText(str(value or "—"))
+        self.miniature.update()
+        self.window.panneau.update()

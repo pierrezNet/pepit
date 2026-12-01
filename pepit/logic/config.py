@@ -174,6 +174,9 @@ def parse(data, calibrations=None):
                     ctrl.resolve(calibrations)
                 except ValueError as e:
                     raise ConfigError(f"{iid}.{name} : {e}") from None
+            if getattr(ctrl, "ecran", False) and classify(cards[card].product).protocol != "ecran":
+                raise ConfigError(f"{iid}.{name} : {ctrl.type} se dessine sur un écran du PC"
+                                  " (carte « product: ECRAN »)")
             if hasattr(ctrl, "on_key") and out != "usbfmc":
                 raise ConfigError(f"{iid}.{name} : {ctrl.type} demande un clavier (CDU)")
             if ctrl.led is not None and (out != "mcp" or ctrl.led not in mcp.LEDS):

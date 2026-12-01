@@ -254,6 +254,9 @@ class Engine:
             if classify(spec.product).protocol == "serie":
                 self._open_serial(cid, spec)
                 continue
+            if classify(spec.product).protocol == "ecran":     # dessiné par la page Simulateur
+                self.status[cid] = "connectée (écran du PC, réglé dans l'onglet de l'instrument)"
+                continue
             if cid in self.cards:
                 continue
             match = next((d for d in present

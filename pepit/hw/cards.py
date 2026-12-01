@@ -137,13 +137,23 @@ SERIE = CardType(
     verified="Arduino Mega 2560 (puce CH340) et écran du radar météo, 2026-12-01",
 )
 
+ECRAN = CardType(
+    key="ecran",
+    label="Écran du PC (HDMI, DisplayPort) : Pepit y dessine un instrument",
+    products=("ECRAN",),
+    protocol="ecran",          # rien à ouvrir : sortie vidéo réglée dans config/ecrans.yaml
+    active_level=1,
+    inputs=0, outputs=0, axes=0,
+    init=False,
+)
+
 UNKNOWN = CardType(
     key="unknown", label="Carte inconnue", products=(), protocol="unknown",
     active_level=1, inputs=0, outputs=0, axes=0, send_init=False,
 )
 
 KNOWN = (MASTERCARD, EFDE_IO32, OC_MCP, EFDE_DME, OC_USBFMC, OC_RADIO_AIRBUS, EFDE_FDBUS,
-         TCA_QENG, IOCP, SERIE)
+         TCA_QENG, IOCP, SERIE, ECRAN)
 
 
 def classify(product: str) -> CardType:
