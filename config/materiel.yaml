@@ -33,5 +33,6 @@ cards:
     usb_port: "1-14"
     vitesse: 115200
   ecran_annonces:
-    product: ECRAN            # écran du PC (HDMI) : panneau d'annonces dessiné par Pepit ;
-                              # sortie vidéo réglée dans l'onglet de l'instrument
+    product: WEB              # tablette 10" en wifi : panneau d'annonces dessiné par Pepit,
+    port: 8093                # page à ouvrir dans son navigateur (http://<PC>:8093/) ;
+                              # « product: ECRAN » pour un écran branché au PC

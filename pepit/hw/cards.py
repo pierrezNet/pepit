@@ -147,13 +147,23 @@ ECRAN = CardType(
     init=False,
 )
 
+WEB = CardType(
+    key="web",
+    label="Écran en réseau : une tablette affiche la page que Pepit sert (wifi)",
+    products=("WEB",),
+    protocol="web",            # serveur HTTP : la tablette vient chercher l'image (hw/page_web.py)
+    active_level=1,
+    inputs=0, outputs=0, axes=0,
+    init=False,
+)
+
 UNKNOWN = CardType(
     key="unknown", label="Carte inconnue", products=(), protocol="unknown",
     active_level=1, inputs=0, outputs=0, axes=0, send_init=False,
 )
 
 KNOWN = (MASTERCARD, EFDE_IO32, OC_MCP, EFDE_DME, OC_USBFMC, OC_RADIO_AIRBUS, EFDE_FDBUS,
-         TCA_QENG, IOCP, SERIE, ECRAN)
+         TCA_QENG, IOCP, SERIE, ECRAN, WEB)
 
 
 def classify(product: str) -> CardType:

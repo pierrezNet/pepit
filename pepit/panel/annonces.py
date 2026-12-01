@@ -7,9 +7,9 @@ fenêtre, en gardant les proportions du vrai panneau. Les voyants éteints reste
 visibles (face sombre, texte gravé), comme sur l'avion.
 """
 
-from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QGuiApplication, QLinearGradient,
-                           QPainter, QPainterPath, QPolygonF)
+from PySide6.QtCore import QBuffer, QIODevice, QPointF, QRectF, Qt, QTimer
+from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QGuiApplication, QImage,
+                           QLinearGradient, QPainter, QPainterPath, QPolygonF)
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
                                QSpinBox, QVBoxLayout, QWidget)
 
@@ -21,6 +21,7 @@ FOND = QColor(6, 6, 6)              # entre les voyants
 FACE_HAUT, FACE_BAS = QColor(26, 26, 28), QColor(18, 18, 20)   # face éteinte
 GRAVURE = (38, 38, 40)              # texte d'un voyant éteint
 POLICE = "Liberation Sans Narrow"
+TABLETTE = "tablette"               # « sortie » d'une tablette dans config/ecrans.yaml
 HAUTEUR_LIGNE = 0.36                # hauteur des capitales / hauteur de la face
 BARRE = (1.9, 0.66)                 # repère : largeur (mm), hauteur relative à la face
 MARGE = 0.9                         # mm entre le bord de la face et le texte ou un repère
@@ -124,15 +125,32 @@ class Panneau(QWidget):
 
     def paintEvent(self, _ev):
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor(0, 0, 0))
-        x, y, w, h = content_rect(self.width(), self.height(), self.marges)
-        p.translate(x + w / 2, y + h / 2)
-        p.rotate(self.rotation)
-        if self.rotation in (90, 270):
-            w, h = h, w
-        p.translate(-w / 2, -h / 2)
-        dessiner(p, self.ctrl, QRectF(0, 0, w, h))
+        peindre(p, self.ctrl, self.width(), self.height(), self.rotation, self.marges)
         p.end()
+
+
+def peindre(p, ctrl, largeur, hauteur, rotation=0, marges=(0, 0, 0, 0)):
+    """Tout l'écran : fond noir, panneau dans la zone laissée par les marges, tourné."""
+    p.fillRect(QRectF(0, 0, largeur, hauteur), QColor(0, 0, 0))
+    x, y, w, h = content_rect(largeur, hauteur, marges)
+    p.translate(x + w / 2, y + h / 2)
+    p.rotate(rotation)
+    if rotation in (90, 270):
+        w, h = h, w
+    p.translate(-w / 2, -h / 2)
+    dessiner(p, ctrl, QRectF(0, 0, w, h))
+
+
+def image_png(ctrl, largeur, hauteur, rotation=0, marges=(0, 0, 0, 0)):
+    """L'écran entier en PNG (pour la tablette)."""
+    img = QImage(largeur, hauteur, QImage.Format_RGB32)
+    p = QPainter(img)
+    peindre(p, ctrl, largeur, hauteur, rotation, marges)
+    p.end()
+    tampon = QBuffer()
+    tampon.open(QIODevice.WriteOnly)
+    img.save(tampon, "PNG")
+    return bytes(tampon.data())
 
 
 class EcranAnnonces(QWidget):
@@ -170,9 +188,16 @@ class AnnoncesWidget(QWidget):
 
     ECHELLE = 2.2            # px par mm de la miniature
 
-    def __init__(self, ctrl):
+    TAILLE_TABLETTE = (800, 1280)    # px, tant que la tablette n'a pas donné la sienne
+
+    def __init__(self, ctrl, page=None):
+        """`page` : None (écran du PC) ou une fonction qui rend la hw.page_web.PageWeb de
+        la tablette (None tant que le moteur ne l'a pas ouverte)."""
         super().__init__()
         self.ctrl = ctrl
+        self.page = page
+        self._publie = None              # (version de l'état, taille, réglage) déjà envoyés
+        self._version = 0
         outer = QHBoxLayout(self)
         self.miniature = Panneau(ctrl)
         lmm, hmm = ctrl.taille
@@ -189,9 +214,33 @@ class AnnoncesWidget(QWidget):
         self._build_physical(droite)
         droite.addStretch()
         outer.addLayout(droite, 1)
+        if page is not None:                 # tablette : on publie l'image à chaque changement
+            self._minuterie = QTimer(self, interval=200, timeout=self._publier)
+            self._minuterie.start()
 
     def _essai(self, on):
         self.ctrl.essai = on            # la logique le prend en compte au prochain tour
+
+    def _publier(self):
+        page = self.page()
+        if page is None:
+            return
+        taille = page.taille or self.TAILLE_TABLETTE
+        reglage = (self.rotation.currentData() or 0, tuple(s.value() for s in self.margins))
+        cle = (self._version, taille, reglage)
+        if cle != self._publie:
+            page.publier(image_png(self.ctrl, taille[0], taille[1], *reglage))
+            self._publie = cle
+        vus = page.clients()
+        if vus:
+            ip, t = vus[-1]
+            ecran = f", écran {t[0]} × {t[1]} px" if t else ""
+            texte = f"<span style='color:#4c4'>tablette {ip}{ecran}</span>"
+        else:
+            texte = (f"<span style='color:#e0a030'>en attente : ouvrir {page.adresse()}"
+                     " dans le navigateur de la tablette</span>")
+        if texte != self.state.text():
+            self.state.setText(texte)
 
     # ------------------------------------------------------------ écran physique
     def _build_physical(self, outer):
@@ -199,17 +248,20 @@ class AnnoncesWidget(QWidget):
         self.setups = screens.load_screens()
         setup = self.setups.get(self.key, screens.ScreenSetup())
         self.window = EcranAnnonces(self.ctrl, self)
-        box = QGroupBox("Écran physique")
+        box = QGroupBox("Écran physique" if self.page is None else "Tablette (réseau)")
         g = QGridLayout(box)
         self.output = QComboBox()
-        self.output.addItem("aucun", "")
-        for name, label in screen_names():
-            self.output.addItem(label, name)
-        if setup.output and self.output.findData(setup.output) < 0:
-            self.output.addItem(f"{setup.output} (absent)", setup.output)
-        self.output.setCurrentIndex(max(0, self.output.findData(setup.output)))
-        g.addWidget(QLabel("Sortie vidéo"), 0, 0)
-        g.addWidget(self.output, 0, 1, 1, 3)
+        if self.page is not None:
+            self.output.addItem("tablette", TABLETTE)
+        else:
+            self.output.addItem("aucun", "")
+            for name, label in screen_names():
+                self.output.addItem(label, name)
+            if setup.output and self.output.findData(setup.output) < 0:
+                self.output.addItem(f"{setup.output} (absent)", setup.output)
+            self.output.setCurrentIndex(max(0, self.output.findData(setup.output)))
+            g.addWidget(QLabel("Sortie vidéo"), 0, 0)
+            g.addWidget(self.output, 0, 1, 1, 3)
         self.rotation = QComboBox()
         for r in screens.ROTATIONS:
             self.rotation.addItem(f"{r}°", r)
@@ -245,7 +297,10 @@ class AnnoncesWidget(QWidget):
         if save:
             self.setups[self.key] = screens.ScreenSetup(output, margins, rotation)
             screens.save_screens(self.setups)
-        if not output:
+        if output == TABLETTE:
+            self.window.hide()
+            self.state.setText("tablette : en attente du moteur")
+        elif not output:
             self.window.hide()
             self.state.setText("<span style='color:#888'>pas d'écran physique</span>")
         elif self.window.place(output):
@@ -254,6 +309,7 @@ class AnnoncesWidget(QWidget):
             self.state.setText(f"<span style='color:#e55'>sortie {output} absente</span>")
 
     def show_value(self, value):
+        self._version += 1               # nouvelle image pour la tablette
         self.allumes.setText(str(value or "—"))
         self.miniature.update()
         self.window.panneau.update()

@@ -838,7 +838,9 @@ class PanelWindow(QMainWindow):
                     w = KeypadWidget(ctrl, show_lsk=not has_screen)
                     lay.addWidget(w, 50 + k, 0, 1, 3)
                 elif isinstance(ctrl, AnnunciatorPanel):    # sur toute la largeur
-                    w = AnnoncesWidget(ctrl)
+                    web = cockpit.cards[inst.card].product == "WEB"     # tablette en réseau
+                    w = AnnoncesWidget(ctrl, (lambda cid=inst.card: self.engine and
+                                              self.engine.web_page(cid)) if web else None)
                     lay.addWidget(w, 50 + k, 0, 1, 3)
                 elif isinstance(ctrl, (SimLeds, Commands)):  # sur toute la largeur
                     w = {SimLeds: SimLedsWidget, Commands: CommandsWidget}[type(ctrl)](ctrl)

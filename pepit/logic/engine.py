@@ -45,6 +45,7 @@ class Engine:
         self.servers = {}          # port -> serveur IOCP, partagé par les cartes réseau de ce port
         self._iocp_port = {}       # id de carte IOCP -> port
         self.links = {}            # id de carte série -> hw.serial_link.SerialLink
+        self.pages = {}            # id de carte WEB -> hw.page_web.PageWeb (tablette)
         self._serial_retry = {}    # id de carte série -> heure du prochain essai (carte muette)
         self.radar = None          # radar météo d'X-Plane (sim/xplane_radar), à la demande
         self.status = {cid: "non trouvée" for cid in cockpit.cards}
@@ -254,6 +255,9 @@ class Engine:
             if classify(spec.product).protocol == "serie":
                 self._open_serial(cid, spec)
                 continue
+            if classify(spec.product).protocol == "web":
+                self._serve_page(cid, spec)
+                continue
             if classify(spec.product).protocol == "ecran":     # dessiné par la page Simulateur
                 self.status[cid] = "connectée (écran du PC, réglé dans l'onglet de l'instrument)"
                 continue
@@ -278,6 +282,30 @@ class Engine:
             self.resend_all(cid)
             self.status[cid] = f"connectée ({match.info.path}, port {match.info.usb_port})"
         return dict(self.status)
+
+    def _serve_page(self, cid, spec):
+        """Écran en réseau : on sert la page ; la tablette vient chercher l'image, que la
+        page Simulateur dessine et publie (web_page)."""
+        from ..hw.page_web import DEFAULT_PORT, PageWeb
+        page = self.pages.get(cid)
+        if page is None:
+            port = DEFAULT_PORT if spec.tcp_port is None else spec.tcp_port
+            try:
+                page = self.pages[cid] = PageWeb(port).start()
+            except OSError as e:
+                self.status[cid] = f"erreur : port {port} indisponible ({e})"
+                return
+        vus = page.clients()
+        if vus:
+            ip, taille = vus[-1]
+            ecran = f", écran {taille[0]} × {taille[1]}" if taille else ""
+            self.status[cid] = f"connectée (tablette {ip}{ecran})"
+        else:
+            self.status[cid] = f"en attente de la tablette : ouvrir {page.adresse()}"
+
+    def web_page(self, cid):
+        """Page servie à la tablette de la carte `cid` (None tant qu'elle n'est pas ouverte)."""
+        return self.pages.get(cid)
 
     def _serve_iocp(self, cid, spec):
         """Carte réseau IOCP : on ouvre le serveur ; la carte se connecte quand elle veut."""
@@ -450,6 +478,9 @@ class Engine:
         for link in self.links.values():
             link.stop()
         self.links.clear()
+        for page in self.pages.values():
+            page.stop()
+        self.pages.clear()
         if self.radar is not None:
             self.radar.close()
             self.radar = None

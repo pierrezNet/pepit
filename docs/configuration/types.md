@@ -123,7 +123,7 @@ Voir [Cartes wifi (IOCP)](../materiel/cartes-wifi.md).
 
 ## Panneau d'annonces : `annunciator_panel`
 
-Des voyants d'alarme dessinés sur un écran du PC (carte `product: ECRAN`), chacun allumé selon un élément d'un tableau de datarefs (sa luminosité, de 0 à 1). Le panneau se décrit rangée par rangée, de gauche à droite ; `~` laisse une case vide.
+Des voyants d'alarme dessinés sur un écran du PC (carte `product: ECRAN`) ou sur une tablette en wifi (carte `product: WEB`, `port: 8093` : Pepit sert une page que la tablette affiche), chacun allumé selon un élément d'un tableau de datarefs (sa luminosité, de 0 à 1). Le panneau se décrit rangée par rangée, de gauche à droite ; `~` laisse une case vide.
 
 ```yaml
 annonces:
@@ -139,7 +139,7 @@ annonces:
     - ~
 ```
 
-Couleurs : `rouge`, `ambre`, `vert`, `blanc`, `bleu`. La sortie vidéo, la rotation et le cadrage se règlent dans l'onglet de l'instrument (page Simulateur) et restent dans `config/ecrans.yaml`. Exemple complet : le [BAe 146](../avions/bae146.md#panneau-dannonces).
+Couleurs : `rouge`, `ambre`, `vert`, `blanc`, `bleu`. La sortie vidéo (écran du PC), la rotation et le cadrage se règlent dans l'onglet de l'instrument (page Simulateur) et restent dans `config/ecrans.yaml`. Exemple complet : le [BAe 146](../avions/bae146.md#panneau-dannonces).
 
 ## Radar météo : `weather_radar`
 

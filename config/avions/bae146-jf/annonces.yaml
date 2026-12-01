@@ -1,7 +1,8 @@
-# Panneau d'annonces du 146 (4 × 19 voyants, 110 × 209 mm), dessiné par Pepit sur un écran
-# du PC. Voyants relevés dans le 146 de Thranda : le tableau thranda/TCAS/AnnLtA (indices
-# 1 à 76, rangée par rangée) donne la luminosité de chacun. Sortie vidéo, rotation et
-# cadrage : onglet « Panneau d'annonces » de la page Simulateur (config/ecrans.yaml).
+# Panneau d'annonces du 146 (4 × 19 voyants, 110 × 209 mm), dessiné par Pepit sur une
+# tablette en wifi (ou un écran du PC, selon la carte ecran_annonces de materiel.yaml).
+# Voyants relevés dans le 146 de Thranda : le tableau thranda/TCAS/AnnLtA (indices 1 à
+# 76, rangée par rangée) donne la luminosité de chacun. Rotation et cadrage : onglet
+# « Panneau d'annonces » de la page Simulateur (config/ecrans.yaml).
 instruments:
   panneau_annonces:
     label: Panneau d'annonces

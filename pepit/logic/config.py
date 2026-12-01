@@ -134,7 +134,7 @@ def parse(data, calibrations=None):
         if spec["product"] == "SERIE" and not spec.get("usb"):
             raise ConfigError(f"carte {cid} : une carte série demande « usb: VID:PID » (puce USB)")
         cards[cid] = CardSpec(cid, spec["product"], spec.get("usb_port"),
-                              int(spec["port"]) if spec.get("port") else None,
+                              int(spec["port"]) if spec.get("port") is not None else None,
                               str(spec["usb"]).lower() if spec.get("usb") else None,
                               int(spec.get("vitesse", 115200)))
     dictionary = _dictionary(data)
@@ -174,9 +174,9 @@ def parse(data, calibrations=None):
                     ctrl.resolve(calibrations)
                 except ValueError as e:
                     raise ConfigError(f"{iid}.{name} : {e}") from None
-            if getattr(ctrl, "ecran", False) and classify(cards[card].product).protocol != "ecran":
+            if getattr(ctrl, "ecran", False) and classify(cards[card].product).protocol not in ("ecran", "web"):
                 raise ConfigError(f"{iid}.{name} : {ctrl.type} se dessine sur un écran du PC"
-                                  " (carte « product: ECRAN »)")
+                                  " (carte « product: ECRAN ») ou une tablette (« product: WEB »)")
             if hasattr(ctrl, "on_key") and out != "usbfmc":
                 raise ConfigError(f"{iid}.{name} : {ctrl.type} demande un clavier (CDU)")
             if ctrl.led is not None and (out != "mcp" or ctrl.led not in mcp.LEDS):
