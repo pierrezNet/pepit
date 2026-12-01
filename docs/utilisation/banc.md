@@ -58,6 +58,8 @@ Pour un interrupteur relié à une commande, Pepit propose la paire de commandes
 
 Pour un poussoir, **« Répéter tant que le bouton est enfoncé »** (cochée d'office pour un trim) renvoie la commande après 0,4 s d'appui, dix fois par seconde, puis de plus en plus vite : deux fois plus au bout d'une seconde, cinq fois au bout de 2,5 s (`repeter: 0.1` ; `accelerer: false` pour garder le même rythme). Le bouton « Essayer » se maintient alors appuyé, comme le vrai bouton.
 
+Un poussoir peut aussi **écrire une valeur tant qu'on appuie** quand l'avion n'a pas de commande pour ce bouton, seulement un dataref. C'est le cas d'ENGINES START du 146 : `thranda/electrical/StartEngineSw` vaut 2 pendant l'appui et 1 une fois relâché. Le repérage remplit ces deux valeurs. « Essayer » se maintient appuyé.
+
 Dans les résultats de la recherche, la description vient d'abord : « Rudder right » braque la gouverne, « Yaw trim right » est le trim.
 
 `assignations.yaml` reste un fichier ordinaire, qu'on peut ouvrir pour aller plus loin ; ses commentaires ne sont pas conservés quand l'assistant y ajoute une commande.

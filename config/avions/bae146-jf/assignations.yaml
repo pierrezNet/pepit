@@ -36,3 +36,12 @@ instruments:
           'OFF': 2
           '3': 3
           '4': 4
+      engines_start:
+        type: selector
+        positions:
+          APPUYE: 5
+        default: RELACHE
+        dataref: thranda/electrical/StartEngineSw
+        dataref_values:
+          APPUYE: 2
+          RELACHE: 1

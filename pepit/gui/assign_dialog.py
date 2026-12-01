@@ -354,7 +354,7 @@ class AssignDialog(QDialog):
         for ref in refs[:REPERAGE_MAX]:
             self._suivi.subscribe(ref)
         self._suivi.start()
-        self._depart, self._bouges, self._bruit = {}, {}, set()
+        self._depart, self._bouges, self._bruit, self._vus = {}, {}, set(), {}
         self._calage, self._calage_annonce = None, False                      # fin du calage, dès les premières valeurs
         self._suivi_timer.start()
         trop = f" (les {REPERAGE_MAX} premiers sur {len(refs)} : précisez la recherche)" \
@@ -380,6 +380,9 @@ class AssignDialog(QDialog):
             elif ref not in self._bruit:  # X-Plane n'envoie que ce qui change : il a bougé,
                 neuf = neuf or ref not in self._bouges   # même s'il est revenu (ressort)
                 self._bouges[ref] = (self._depart[ref], v)
+                vus = self._vus.setdefault(ref, [])
+                if v not in vus:
+                    vus.append(v)
         if self._calage is not None and not calage and not getattr(self, "_calage_annonce", False):
             self._calage_annonce = True
             ecartes = f" ({len(self._bruit)} écartés : ils bougent tout seuls)" if self._bruit else ""
@@ -449,7 +452,19 @@ class AssignDialog(QDialog):
         e, d = self.cible, self.detection
         if e is None or d is None:
             return
-        if d.kind == "poussoir":
+        if d.kind == "poussoir" and e.is_writable_value and not e.is_command:
+            ref = self._dataref_de(e)
+            avant, apres = self._bouges.get(ref, (None, None))
+            vus = [v for v in getattr(self, "_vus", {}).get(ref, []) if v != avant]
+            for cle, lib, defaut in (("valeur_on", "Valeur tant qu'on appuie", vus[0] if vus else 1),
+                                     ("valeur_off", "Valeur relâché", avant if avant is not None else 0)):
+                champ = QDoubleSpinBox()
+                champ.setRange(-1e6, 1e6)
+                champ.setDecimals(3)
+                champ.setValue(float(defaut) if isinstance(defaut, (int, float)) else 0)
+                self.options_lay.addRow(f"{lib} :", champ)
+                self.champs[cle] = champ
+        elif d.kind == "poussoir":
             repete = QCheckBox("Répéter tant que le bouton est enfoncé (trim, compensateur)")
             repete.setChecked("trim" in e.name.lower())
             self.options_lay.addRow(repete)
@@ -603,7 +618,8 @@ class AssignDialog(QDialog):
         self.ou.setText(texte)
         kind = self.detection.kind
         self.essai_on.setText("Essayer ON" if kind == "interrupteur" else
-                              "Essayer (maintenir appuyé)" if self.spec.get("repeter") else "Essayer")
+                              "Essayer (maintenir appuyé)" if self.spec.get("repeter")
+                              or self._poussoir_valeur() else "Essayer")
         self.essai_on.setVisible(kind in ("poussoir", "interrupteur"))
         self.essai_off.setVisible(kind == "interrupteur")
         self.resultat.clear()
@@ -615,10 +631,16 @@ class AssignDialog(QDialog):
             self.yaml.setPlainText(assign.apercu(self.nom.text().strip() or "commande", self.spec))
 
     def _est_poussoir(self):
-        return getattr(self, "spec", {}).get("type") == "commands"
+        return getattr(self, "spec", {}).get("type") == "commands" or self._poussoir_valeur()
+
+    def _poussoir_valeur(self):
+        return getattr(self, "spec", {}).get("positions", {}).keys() == {"APPUYE"}
 
     def _essai_appui(self):
         if not self._est_poussoir():
+            return
+        if self._poussoir_valeur():                  # valeur tant qu'on appuie
+            self._ecrire("APPUYE")
             return
         self._essayer(True)                          # l'appui : une commande tout de suite
         cockpit = self.ctx.cockpit() if self.ctx else None
@@ -629,7 +651,21 @@ class AssignDialog(QDialog):
             self._essai_n = 1
             self._essai_timer.start()
 
+    def _ecrire(self, label):
+        sim = self.ctx.sim() if self.ctx else None
+        if sim is None or not getattr(sim, "connected", False):
+            self.resultat.setText("X-Plane n'est pas relié : rien n'a été envoyé.")
+            return
+        cockpit = self.ctx.cockpit()
+        spec = cockpit.dictionary.resolve(self.spec, "essai") if cockpit else self.spec
+        v = spec["dataref_values"][label]
+        sim.write(spec["dataref"], v)
+        self.resultat.setText(f"Écrit : {spec['dataref']} = {v}")
+
     def _essai_relache(self):
+        if self._poussoir_valeur():
+            self._ecrire("RELACHE")
+            return
         if self._essai_timer.isActive():
             self._essai_timer.stop()
             self.resultat.setText(f"{self.resultat.text().split(' (')[0]} ({self._essai_n} envois)")

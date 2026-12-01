@@ -138,8 +138,8 @@ class Catalogue:
 
 # ce que chaque commande du cockpit peut piloter
 def acceptables(kind):
-    if kind == "poussoir":
-        return lambda e: e.is_command
+    if kind == "poussoir":                       # une commande, ou une valeur tant qu'on appuie
+        return lambda e: e.is_command or e.is_writable_value
     if kind == "interrupteur":
         return lambda e: e.is_command or e.is_switch_function or e.is_writable_value
     return lambda e: e.is_writable_value          # sélecteur, encodeur : une valeur à écrire

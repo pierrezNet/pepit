@@ -79,7 +79,7 @@ class TestCatalogue(unittest.TestCase):
 
     def test_filtre_selon_la_commande_du_cockpit(self):
         poussoir = self.cat.rechercher("landing", acceptables("poussoir"))
-        self.assertTrue(poussoir and all(e.kind == COMMANDE for e in poussoir))
+        self.assertEqual([e.kind for e in poussoir][:3], [COMMANDE] * 3)   # commandes d'abord
         encodeur = self.cat.rechercher("landing", acceptables("encodeur"))
         self.assertEqual([e.name for e in encodeur], ["sim/cockpit2/switches/landing_lights_on"])
 
@@ -235,10 +235,27 @@ class TestYaml(unittest.TestCase):
         self.assertEqual((spec["inputs"], spec["wrap"]), ([6, 7], True))
         self.accepte(nom, spec)
 
+    def test_poussoir_sur_un_dataref(self):
+        # ENGINES START du 146 : 2 tant qu'on appuie, 1 relâché
+        nom, spec = assign.construire(Detection("poussoir", [27]),
+                                      Element(DATAREF, "thranda/electrical/StartEngineSw",
+                                              writable=True, value_type="float"),
+                                      {"valeur_on": 2, "valeur_off": 1})
+        self.assertEqual(spec["dataref_values"], {"APPUYE": 2, "RELACHE": 1})
+        c = self.accepte(nom, spec)
+        c.sim_connected = True
+        ecrits = []
+        for t, appui in ((0.0, 0), (1.0, 1), (2.0, 0)):
+            bits = [0] * 32
+            bits[27] = appui
+            c.update(bits, t)
+            c.poll(t + 0.1)
+            ecrits += [a[2] for a in c.take_sim_actions()]
+        self.assertEqual(ecrits, [1.0, 2.0, 1.0])
+
     def test_refus(self):
         with self.assertRaises(assign.AssignError):
-            assign.construire(Detection("poussoir", [5]),
-                              Element(DATAREF, "sim/x", writable=True, value_type="int"))
+            assign.construire(Detection("encodeur", [5, 6]), Element(COMMANDE, "sim/x"))
 
 
 class TestFichiers(unittest.TestCase):

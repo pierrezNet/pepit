@@ -7,7 +7,8 @@ compléter. Une carte absente de config/materiel.yaml y est ajoutée.
 
 Correspondance entre la commande reconnue (logic/learn.py) et le type de commande :
 
-- poussoir → `commands` (une commande X-Plane à chaque appui) ;
+- poussoir → `commands` (une commande X-Plane à chaque appui), ou `selector` à une
+  position quand il écrit une valeur tant qu'on appuie (ENGINES START du 146) ;
 - interrupteur → `switch` (commandes on / off, ou fonction du dictionnaire), ou
   `selector` à une position quand il écrit une valeur (dataref) ;
 - sélecteur → `selector` (une valeur par position) ;
@@ -48,8 +49,13 @@ def construire(detection, cible, options=None, card_active_level=1):
     nom = o.get("nom") or nom_court(cible.name)
     invert = detection.active_level != card_active_level   # actionné = entrée au repos électrique
     if kind == "poussoir":
+        if cible.is_writable_value and not cible.is_command:   # une valeur tant qu'on appuie
+            return nom, {"type": "selector", "positions": {"APPUYE": inputs[0]},
+                         "default": "RELACHE", "dataref": cible.name,
+                         "dataref_values": {"APPUYE": o.get("valeur_on", 1),
+                                            "RELACHE": o.get("valeur_off", 0)}}
         if not cible.is_command:
-            raise AssignError("un poussoir envoie une commande : choisir une commande")
+            raise AssignError("un poussoir envoie une commande ou écrit une valeur")
         spec = {"type": "commands", "inputs": {inputs[0]: cible.name}}
         if o.get("repeter"):                     # trim : répétée tant qu'on appuie
             spec["repeter"] = 0.1
