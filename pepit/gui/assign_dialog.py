@@ -529,10 +529,13 @@ class AssignDialog(QDialog):
             if cle == "positions":
                 noms = [n.text().strip() or f"POS{k}" for k, (n, _v) in enumerate(champ)]
                 valeurs = [v.value() for _n, v in champ]
-                if noms[0] in noms[1:]:      # une position s'appelle comme le repos (« OFF » au
-                    noms[0] = "AUCUNE"       # centre d'un rotatif) : le repos change de nom
-                o["defaut"], o["libelles"] = noms[0], noms[1:]
                 o["valeurs"] = {n: _nombre(v) for n, v in zip(noms, valeurs)}
+                if noms[0] in noms[1:]:      # une position s'appelle comme le repos (« OFF » au
+                    noms[0] = "AUCUNE"       # centre d'un rotatif) : chaque position a son
+                    o["valeurs"] = {n: _nombre(v) for n, v in zip(noms[1:], valeurs[1:])}
+                    # entrée ; « aucune » n'est que l'instant entre deux crans : sans valeur,
+                    # rien n'est écrit et l'avion garde sa position (pas de passage par OFF)
+                o["defaut"], o["libelles"] = noms[0], noms[1:]
             elif isinstance(champ, QLineEdit):
                 o[cle] = champ.text().strip() or None
             elif isinstance(champ, QCheckBox):

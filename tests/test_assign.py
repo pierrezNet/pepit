@@ -209,6 +209,24 @@ class TestYaml(unittest.TestCase):
         self.assertEqual(spec["positions"], {"STBY": 20, "ON": 21, "ALT": 22})
         self.accepte(nom, spec)
 
+    def test_rotatif_entre_deux_crans_rien_n_est_ecrit(self):
+        spec = {"type": "selector", "positions": {"1": 25, "2": 24, "OFF": 23}, "default": "AUCUNE",
+                "dataref": "thranda/electrical/StarterSel", "dataref_values": {"1": 0, "2": 1, "OFF": 2}}
+        c = controls.make("demarrage", spec)
+        c.sim_connected = True
+        ecrits = []
+        def etat(*actives, t):
+            bits = [0] * 32
+            for i in actives:
+                bits[i] = 1
+            c.update(bits, t)
+            c.poll(t + 0.1)                      # après l'anti-rebond du groupe
+            ecrits.extend(a[2] for a in c.take_sim_actions())
+        etat(25, t=0.0)                          # position 1
+        etat(t=1.0)                              # entre deux crans : rien
+        etat(24, t=2.0)                          # position 2
+        self.assertEqual(ecrits, [0.0, 1.0])
+
     def test_encodeur(self):
         nom, spec = assign.construire(Detection("encodeur", [6, 7]),
                                       Element(DATAREF, "sim/cockpit2/autopilot/heading_dial_deg_mag_pilot",
