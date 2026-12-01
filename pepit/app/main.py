@@ -15,6 +15,7 @@ Lancement : python -m pepit.app --page cartes|simulateur|peripheriques [--fond] 
 """
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -63,6 +64,44 @@ class _HideOnClose(QObject):
             window.hide()
             return True
         return False
+
+
+class AssignContext:
+    """Ce que l'application offre à l'assistant « Assigner » de la page Cartes : le profil
+    chargé dans la page Simulateur, son cockpit, la liaison X-Plane, le rechargement."""
+
+    def __init__(self, pepit):
+        self.pepit = pepit
+
+    def _panel(self):
+        return self.pepit.page("simulateur")
+
+    def _engine(self):
+        return getattr(self._panel(), "engine", None)
+
+    def cockpit(self):
+        e = self._engine()
+        return e.cockpit if e is not None else None
+
+    def sim(self):
+        e = self._engine()
+        return e.sim if e is not None else None
+
+    def profile_path(self):
+        path = self._panel().path
+        return path if os.path.isabs(path) else os.path.join(ROOT, path)
+
+    def materiel_path(self):
+        from ..logic.config import find_materiel
+        return find_materiel(self.profile_path()) or os.path.join(ROOT, "config", "materiel.yaml")
+
+    def web_address(self):
+        c = self.cockpit()
+        sim = c.sim if c is not None else None
+        return (sim["host"], sim["web_port"]) if sim else ("127.0.0.1", 8086)
+
+    def reload(self):
+        self._panel().load()
 
 
 class PepitWindow(QMainWindow):
@@ -125,7 +164,7 @@ class Pepit(QObject):
                 settings().setValue("profil", self.profile)
             elif name == "cartes":
                 from ..gui.app import MainWindow
-                window = MainWindow(self.hub)
+                window = MainWindow(self.hub, AssignContext(self))
             else:
                 window = PeripheriquesPage(self.usb)
                 window.renamed.connect(self._renamed)

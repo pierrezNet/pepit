@@ -9,6 +9,7 @@ import sys
 from PySide6.QtCore import QSettings, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout, QLabel, QListWidget,
+                               QMessageBox,
                                QListWidgetItem, QMainWindow, QPushButton, QSplitter,
                                QStackedWidget, QVBoxLayout, QWidget)
 
@@ -44,9 +45,10 @@ def card_key(detected):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, hub=None):
+    def __init__(self, hub=None, contexte=None):
         super().__init__()
         self.hub = hub if hub is not None else DeviceHub()   # partagé avec le cockpit
+        self.contexte = contexte  # assistant « Assigner » : profil, cockpit, X-Plane (app/main.py)
         self.setWindowTitle("Pepit — cartes")
         remember(self, "banc_de_test", (1200, 700))   # position et taille mémorisées
         self.settings = QSettings("pepit", "app")
@@ -64,8 +66,17 @@ class MainWindow(QMainWindow):
         self.follow.setToolTip("Affiche la carte dont on vient d'actionner une commande."
                                " Décochez si une carte a des entrées instables.")
         self.follow.setChecked(True)
+        self.assigner = QPushButton("Assigner une commande…")
+        self.assigner.setToolTip("Actionnez une commande de la carte affichée, choisissez ce"
+                                 " qu'elle fait dans X-Plane : Pepit écrit la configuration.")
+        self.assigner.clicked.connect(self.assign)
+        if contexte is None:
+            self.assigner.setEnabled(False)
+            self.assigner.setToolTip("Disponible dans l'application Pepit (bin/pepit-cartes),"
+                                     " avec le profil de l'avion chargé")
         bar.addWidget(self.found, 1)
         bar.addWidget(self.follow)
+        bar.addWidget(self.assigner)
         bar.addWidget(refresh)
         lay.addLayout(bar)
 
@@ -178,6 +189,22 @@ class MainWindow(QMainWindow):
             if self.views.get(self.list.item(r).data(ROLE_KEY)) is view:
                 self.list.setCurrentRow(r)
                 return
+
+    def assign(self):
+        """Assistant « Assigner une commande » sur la carte affichée."""
+        from .assign_dialog import AssignDialog
+        view = self.stack.currentWidget()
+        if not isinstance(view, CardView):
+            return
+        if view.detected.type.protocol not in ("mastercard", "bitmap", "dme", "evdev"):
+            QMessageBox.information(self, "Assigner une commande",
+                                    "Cette carte n'a pas d'entrées à assigner de cette façon"
+                                    " (clavier du CDU, jauges, carte non prise en charge).")
+            return
+        self.follow.setChecked(False)         # ne pas changer de carte pendant l'assistant
+        dialog = AssignDialog(view, self.contexte, self)
+        dialog.setAttribute(Qt.WA_DeleteOnClose)
+        dialog.show()
 
     def closeEvent(self, event):
         for view in self.views.values():

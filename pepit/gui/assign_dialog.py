@@ -1,0 +1,461 @@
+"""Assistant « Assigner une commande » de la page Cartes : on actionne une commande du
+cockpit, on choisit ce qu'elle fait dans X-Plane, Pepit écrit le YAML.
+
+L'affichage seulement : la reconnaissance (logic/learn.py), la recherche
+(logic/catalogue.py) et l'écriture (logic/assign.py) sont ailleurs.
+"""
+
+import os
+import threading
+
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import (QCheckBox, QDialog, QDoubleSpinBox, QFormLayout, QGridLayout,
+                               QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+                               QPlainTextEdit, QPushButton, QStackedWidget, QVBoxLayout, QWidget)
+
+from ..logic import assign
+from ..logic.catalogue import COMMANDE, DATAREF, FONCTION, Catalogue, acceptables
+from ..logic.learn import Learner
+from ..sim import xplane_catalog
+
+CONSIGNES = {
+    None: "Actionnez la commande du cockpit à assigner.",
+    "interrupteur": "Interrupteur : laissez-le dans sa nouvelle position.",
+    "poussoir": "Poussoir : un appui bref suffit.",
+    "encodeur": "Encodeur : tournez de quelques crans vers la droite (sens horaire).",
+    "selecteur": "Sélecteur : passez par toutes ses positions, dans l'ordre.",
+}
+ETIQUETTES = {FONCTION: "fonction", COMMANDE: "commande", DATAREF: "dataref"}
+
+
+class _Arrivee(QObject):
+    """Résultats des lectures faites dans un fil (liste d'X-Plane, valeur en direct)."""
+    catalogue = Signal(object, str)        # Catalogue, message d'erreur
+    valeur = Signal(str, object)           # nom, valeur (ou texte d'erreur)
+
+
+class AssignDialog(QDialog):
+    """`view` : la vue de la carte (gui/card_view.CardView) ; `contexte` : ce qu'offre
+    l'application (profil, cockpit chargé, X-Plane), voir app/main.AssignContext."""
+
+    def __init__(self, view, contexte, parent=None):
+        super().__init__(parent)
+        self.view, self.ctx = view, contexte
+        d = view.detected
+        self.setWindowTitle(f"Assigner une commande — {d.label.split(' (')[0]} [{d.info.usb_port}]")
+        self.resize(820, 560)
+        self.learner = Learner([v if v is not None else 0 for v in view.state])
+        self.detection = None
+        self.cible = None
+        self.catalogue = None
+        self._arrivee = _Arrivee()
+        self._arrivee.catalogue.connect(self._catalogue_pret)
+        self._arrivee.valeur.connect(self._valeur_lue)
+        self.pages = QStackedWidget()
+        lay = QVBoxLayout(self)
+        self.titre = QLabel()
+        f = self.titre.font()
+        f.setPointSize(f.pointSize() + 4)
+        f.setBold(True)
+        self.titre.setFont(f)
+        lay.addWidget(self.titre)
+        lay.addWidget(self.pages, 1)
+        boutons = QHBoxLayout()
+        self.precedent = QPushButton("Précédent")
+        self.suivant = QPushButton("Suivant")
+        fermer = QPushButton("Fermer")
+        self.precedent.clicked.connect(lambda: self._aller(self.pages.currentIndex() - 1))
+        self.suivant.clicked.connect(lambda: self._aller(self.pages.currentIndex() + 1))
+        fermer.clicked.connect(self.close)
+        boutons.addWidget(fermer)
+        boutons.addStretch()
+        boutons.addWidget(self.precedent)
+        boutons.addWidget(self.suivant)
+        lay.addLayout(boutons)
+        self.pages.addWidget(self._page_geste())
+        self.pages.addWidget(self._page_cible())
+        self.pages.addWidget(self._page_fin())
+        view.input_seen.connect(self._entree)
+        self._valeur_timer = QTimer(self, interval=700, timeout=self._lire_valeur)
+        self._charger_catalogue()
+        self._aller(0)
+
+    # ------------------------------------------------------------ navigation
+    def _aller(self, n):
+        n = max(0, min(n, self.pages.count() - 1))
+        if n == 2 and not self._preparer_fin():
+            return
+        if n == 0:
+            self._recommencer()                      # une nouvelle commande à reconnaître
+        self.pages.setCurrentIndex(n)
+        self.titre.setText(["1. Actionnez la commande", "2. Que doit-elle faire dans X-Plane ?",
+                            "3. Vérifier et enregistrer"][n])
+        self.precedent.setEnabled(n > 0)
+        self.suivant.setVisible(n < 2)
+        self._etat_suivant()
+        if n == 1:
+            self.recherche.setFocus()
+            self._chercher()
+
+    def _etat_suivant(self):
+        n = self.pages.currentIndex()
+        self.suivant.setEnabled((n == 0 and self.detection is not None)
+                                or (n == 1 and self.cible is not None))
+
+    def closeEvent(self, event):
+        self._valeur_timer.stop()
+        try:
+            self.view.input_seen.disconnect(self._entree)
+        except (RuntimeError, TypeError):
+            pass
+        super().closeEvent(event)
+
+    # ------------------------------------------------------------ 1. le geste
+    def _page_geste(self):
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        self.consigne = QLabel(CONSIGNES[None] + "\n\n" + "\n".join(
+            v for k, v in CONSIGNES.items() if k))
+        self.consigne.setWordWrap(True)
+        lay.addWidget(self.consigne)
+        self.reconnu = QLabel("En attente…")
+        f = self.reconnu.font()
+        f.setPointSize(f.pointSize() + 6)
+        f.setBold(True)
+        self.reconnu.setFont(f)
+        self.reconnu.setAlignment(Qt.AlignCenter)
+        lay.addWidget(self.reconnu, 1)
+        self.avertissement = QLabel()
+        self.avertissement.setWordWrap(True)
+        self.avertissement.setStyleSheet("color:#e0a030; font-weight:bold;")
+        lay.addWidget(self.avertissement)
+        again = QPushButton("Recommencer")
+        again.clicked.connect(self._recommencer)
+        lay.addWidget(again, 0, Qt.AlignLeft)
+        return w
+
+    def _recommencer(self):
+        self.learner.reset([v if v is not None else 0 for v in self.view.state])
+        self.detection = None
+        self.reconnu.setText("En attente…")
+        self.avertissement.clear()
+        self._etat_suivant()
+
+    def _entree(self, index, value, t):
+        if self.pages.currentIndex() != 0:
+            return
+        self.learner.feed(index, value, t)
+        self.detection = self.learner.result()
+        if self.detection is None:
+            return
+        self.reconnu.setText(self.detection.describe().capitalize())
+        notes = [self.detection.message] if self.detection.message else []
+        prises = self._entrees_prises()
+        if prises:
+            notes.append("Déjà utilisée dans le profil : " + ", ".join(
+                f"entrée {i} ({qui})" for i, qui in prises.items()))
+        self.avertissement.setText("\n".join(notes))
+        self._etat_suivant()
+
+    def _entrees_prises(self):
+        cockpit = self.ctx.cockpit() if self.ctx else None
+        if cockpit is None or self.detection is None:
+            return {}
+        d = self.view.detected
+        cid = assign.carte_du_profil(cockpit, d.info.product, d.info.usb_port)
+        if cid is None:
+            return {}
+        utilisees = assign.entrees_utilisees(cockpit, cid)
+        return {i: utilisees[i] for i in self.detection.inputs if i in utilisees}
+
+    # ------------------------------------------------------------ 2. la cible
+    def _page_cible(self):
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        self.recherche = QLineEdit()
+        self.recherche.setPlaceholderText("Mots-clés : « landing light », « transpondeur », « beacon »…")
+        self._recherche_timer = QTimer(self, singleShot=True, interval=250, timeout=self._chercher)
+        self.recherche.textChanged.connect(lambda _t: self._recherche_timer.start())
+        lay.addWidget(self.recherche)
+        self.source = QLabel("Lecture de la liste d'X-Plane…")
+        self.source.setStyleSheet("color:#999;")
+        lay.addWidget(self.source)
+        self.resultats = QListWidget()
+        self.resultats.currentItemChanged.connect(self._choisir)
+        lay.addWidget(self.resultats, 1)
+        self.detail = QLabel()
+        self.detail.setWordWrap(True)
+        self.detail.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        lay.addWidget(self.detail)
+        self.options = QWidget()
+        self.options_lay = QFormLayout(self.options)
+        lay.addWidget(self.options)
+        return w
+
+    def _charger_catalogue(self):
+        ctx = self.ctx
+        cockpit = ctx.cockpit() if ctx else None
+        host, port = ctx.web_address() if ctx else ("127.0.0.1", 8086)
+
+        def lire():
+            try:
+                commandes, datarefs = xplane_catalog.lister(host, port)
+                msg = ""
+            except OSError as e:
+                commandes, datarefs = [], []
+                msg = f"X-Plane ne répond pas ({e}) : seules les fonctions du dictionnaire sont proposées."
+            cat = Catalogue.construire(cockpit.dictionary if cockpit else None, commandes, datarefs)
+            self._arrivee.catalogue.emit(cat, msg)
+
+        threading.Thread(target=lire, daemon=True).start()
+
+    def _catalogue_pret(self, cat, msg):
+        self.catalogue = cat
+        n = {k: sum(1 for e in cat.elements if e.kind == k) for k in (FONCTION, COMMANDE, DATAREF)}
+        self.source.setText(msg or f"{n[FONCTION]} fonctions du dictionnaire, {n[COMMANDE]} commandes"
+                            f" et {n[DATAREF]} datarefs de l'avion chargé.")
+        self._chercher()
+
+    def _chercher(self):
+        self.resultats.clear()
+        if self.catalogue is None or self.detection is None:
+            return
+        found = self.catalogue.rechercher(self.recherche.text(), acceptables(self.detection.kind))
+        for e in found:
+            texte = f"[{ETIQUETTES[e.kind]}]  {e.name}"
+            if e.description:
+                texte += f"  —  {e.description}"
+            item = QListWidgetItem(texte)
+            item.setData(Qt.UserRole, e)
+            self.resultats.addItem(item)
+        if not found and self.recherche.text().strip():
+            self.resultats.addItem("Rien trouvé : essayez d'autres mots (en anglais pour X-Plane).")
+
+    def _choisir(self, item, _previous=None):
+        e = item.data(Qt.UserRole) if item is not None else None
+        self.cible = e
+        self._etat_suivant()
+        self._construire_options()
+        if e is None:
+            self.detail.clear()
+            self._valeur_timer.stop()
+            return
+        self.detail.setText(f"<b>{e.name}</b> ({ETIQUETTES[e.kind]})"
+                            + (f"<br>{e.description}" if e.description else ""))
+        self._valeur_dataref = self._dataref_de(e)
+        if self._valeur_dataref:
+            self._lire_valeur()
+            self._valeur_timer.start()
+        else:
+            self._valeur_timer.stop()
+
+    def _dataref_de(self, e):
+        if e.kind == DATAREF:
+            return e.name
+        if e.kind == FONCTION and self.ctx and self.ctx.cockpit():
+            entry = self.ctx.cockpit().dictionary.functions.get(e.name, {})
+            return entry.get("dataref") or entry.get("etat")
+        return None
+
+    def _lire_valeur(self):
+        nom = getattr(self, "_valeur_dataref", None)
+        if not nom or not self.ctx:
+            return
+        host, port = self.ctx.web_address()
+
+        def lire():
+            try:
+                v = xplane_catalog.valeur(nom, host, port)
+            except OSError as err:
+                v = f"illisible ({err})"
+            self._arrivee.valeur.emit(nom, v)
+
+        threading.Thread(target=lire, daemon=True).start()
+
+    def _valeur_lue(self, nom, v):
+        if nom == getattr(self, "_valeur_dataref", None) and self.cible is not None:
+            base = self.detail.text().split("<br><i>valeur")[0]
+            self.detail.setText(f"{base}<br><i>valeur actuelle dans X-Plane : {v}</i>")
+
+    def _construire_options(self):
+        while self.options_lay.rowCount():
+            self.options_lay.removeRow(0)
+        self.champs = {}
+        e, d = self.cible, self.detection
+        if e is None or d is None:
+            return
+        if d.kind == "interrupteur" and e.kind == COMMANDE:
+            off = QLineEdit(self.catalogue.oppose(e.name) or "")
+            off.setPlaceholderText("(aucune)")
+            self.options_lay.addRow("Commande pour OFF :", off)
+            self.champs["commande_off"] = off
+        elif d.kind == "interrupteur" and e.is_writable_value and not e.is_switch_function:
+            for cle, defaut in (("valeur_on", 1), ("valeur_off", 0)):
+                champ = QDoubleSpinBox()
+                champ.setRange(-1e6, 1e6)
+                champ.setDecimals(3)
+                champ.setValue(defaut)
+                self.options_lay.addRow(f"Valeur {'ON' if cle == 'valeur_on' else 'OFF'} :", champ)
+                self.champs[cle] = champ
+        elif d.kind == "selecteur":
+            grille = QWidget()
+            g = QGridLayout(grille)
+            g.addWidget(QLabel("Position"), 0, 0)
+            g.addWidget(QLabel("Nom"), 0, 1)
+            g.addWidget(QLabel("Valeur écrite"), 0, 2)
+            lignes = [("repos", "OFF", 0)] + [(f"entrée {i}", f"POS{k + 1}", k + 1)
+                                              for k, i in enumerate(d.positions)]
+            self.champs["positions"] = []
+            for r, (qui, lib, val) in enumerate(lignes, 1):
+                g.addWidget(QLabel(qui), r, 0)
+                nom = QLineEdit(lib)
+                valeur = QDoubleSpinBox()
+                valeur.setRange(-1e6, 1e6)
+                valeur.setDecimals(3)
+                valeur.setValue(val)
+                g.addWidget(nom, r, 1)
+                g.addWidget(valeur, r, 2)
+                self.champs["positions"].append((nom, valeur))
+            self.options_lay.addRow(grille)
+        elif d.kind == "encodeur":
+            for cle, lib, defaut in (("min", "Minimum", 0), ("max", "Maximum", 100), ("pas", "Pas", 1)):
+                champ = QDoubleSpinBox()
+                champ.setRange(-1e6, 1e6)
+                champ.setDecimals(3)
+                champ.setValue(defaut)
+                self.options_lay.addRow(f"{lib} :", champ)
+                self.champs[cle] = champ
+            boucle = QCheckBox("Boucler (359 → 0, pour un cap)")
+            self.options_lay.addRow(boucle)
+            self.champs["boucle"] = boucle
+
+    def _lire_options(self):
+        o = {}
+        for cle, champ in self.champs.items():
+            if cle == "positions":
+                noms = [n.text().strip() or f"POS{k}" for k, (n, _v) in enumerate(champ)]
+                valeurs = [v.value() for _n, v in champ]
+                o["defaut"], o["libelles"] = noms[0], noms[1:]
+                o["valeurs"] = {n: _nombre(v) for n, v in zip(noms, valeurs)}
+            elif isinstance(champ, QLineEdit):
+                o[cle] = champ.text().strip() or None
+            elif isinstance(champ, QCheckBox):
+                o[cle] = champ.isChecked()
+            else:
+                o[cle] = _nombre(champ.value())
+        return o
+
+    # ------------------------------------------------------------ 3. enregistrer
+    def _page_fin(self):
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        form = QFormLayout()
+        self.nom = QLineEdit()
+        form.addRow("Nom de la commande :", self.nom)
+        lay.addLayout(form)
+        self.ou = QLabel()
+        self.ou.setWordWrap(True)
+        lay.addWidget(self.ou)
+        self.yaml = QPlainTextEdit()
+        self.yaml.setReadOnly(True)
+        self.yaml.setFont(QFont("monospace"))
+        lay.addWidget(self.yaml, 1)
+        actions = QHBoxLayout()
+        self.essai_on = QPushButton("Essayer")
+        self.essai_off = QPushButton("Essayer OFF")
+        self.essai_on.clicked.connect(lambda: self._essayer(True))
+        self.essai_off.clicked.connect(lambda: self._essayer(False))
+        self.enregistrer_btn = QPushButton("Enregistrer")
+        self.enregistrer_btn.setDefault(True)
+        self.enregistrer_btn.clicked.connect(self._enregistrer)
+        actions.addWidget(self.essai_on)
+        actions.addWidget(self.essai_off)
+        actions.addStretch()
+        actions.addWidget(self.enregistrer_btn)
+        lay.addLayout(actions)
+        self.resultat = QLabel()
+        self.resultat.setWordWrap(True)
+        lay.addWidget(self.resultat)
+        self.nom.textChanged.connect(lambda _t: self._apercu())
+        return w
+
+    def _preparer_fin(self):
+        try:
+            nom, self.spec = assign.construire(self.detection, self.cible, self._lire_options(),
+                                               self.view.detected.type.active_level)
+        except assign.AssignError as e:
+            self.detail.setText(f"<span style='color:#e55'>{e}</span>")
+            return False
+        self.nom.setText(nom)
+        cockpit = self.ctx.cockpit() if self.ctx else None
+        d = self.view.detected
+        cid = assign.carte_du_profil(cockpit, d.info.product, d.info.usb_port) if cockpit else None
+        profil = self.ctx.profile_path() if self.ctx else "?"
+        texte = f"Sera ajoutée à <b>{os.path.join(profil, assign.FICHIER)}</b>"
+        if cid is None:
+            texte += (f"<br>La carte n'est pas encore déclarée : elle sera ajoutée à"
+                      f" config/materiel.yaml (produit {d.info.product}, port {d.info.usb_port}).")
+        self.ou.setText(texte)
+        kind = self.detection.kind
+        self.essai_on.setText("Essayer ON" if kind == "interrupteur" else "Essayer")
+        self.essai_on.setVisible(kind in ("poussoir", "interrupteur"))
+        self.essai_off.setVisible(kind == "interrupteur")
+        self.resultat.clear()
+        self._apercu()
+        return True
+
+    def _apercu(self):
+        if hasattr(self, "spec"):
+            self.yaml.setPlainText(assign.apercu(self.nom.text().strip() or "commande", self.spec))
+
+    def _essayer(self, on):
+        """Envoie à X-Plane ce que ferait la commande : c'est l'utilisateur qui le demande."""
+        sim = self.ctx.sim() if self.ctx else None
+        if sim is None or not getattr(sim, "connected", False):
+            self.resultat.setText("X-Plane n'est pas relié : rien n'a été envoyé.")
+            return
+        cockpit = self.ctx.cockpit()
+        spec = cockpit.dictionary.resolve(self.spec, "essai") if cockpit else self.spec
+        if spec["type"] == "commands":
+            cmd = next(iter(spec["inputs"].values()))
+            sim.command(cmd)
+            self.resultat.setText(f"Commande envoyée : {cmd}")
+        elif spec["type"] == "switch":
+            cmd = spec.get("command_on" if on else "command_off") or spec.get("toggle_command")
+            if cmd:
+                sim.command(cmd)
+                self.resultat.setText(f"Commande envoyée : {cmd}")
+            else:
+                self.resultat.setText("Pas de commande pour cette position.")
+        elif spec["type"] == "selector":
+            label = "ON" if on else "OFF"
+            v = spec["dataref_values"][label]
+            sim.write(spec["dataref"], v)
+            self.resultat.setText(f"Écrit : {spec['dataref']} = {v}")
+
+    def _enregistrer(self):
+        ctx = self.ctx
+        if ctx is None:
+            return
+        d = self.view.detected
+        cockpit = ctx.cockpit()
+        try:
+            cid = assign.carte_du_profil(cockpit, d.info.product, d.info.usb_port)
+            if cid is None:
+                cid = assign.ajouter_carte(ctx.materiel_path(), d.info.product, d.info.usb_port,
+                                           set(cockpit.cards))
+            nom = assign.enregistrer(ctx.profile_path(), cid,
+                                     self.nom.text().strip() or "commande", self.spec)
+        except OSError as e:
+            self.resultat.setText(f"<span style='color:#e55'>Impossible d'écrire : {e}</span>")
+            return
+        ctx.reload()
+        self.resultat.setText(f"Enregistrée sous « {nom} ». Le profil est rechargé : la commande"
+                              " fonctionne déjà. « Précédent » deux fois pour en assigner une autre.")
+        self.enregistrer_btn.setEnabled(False)
+        QTimer.singleShot(1500, lambda: self.enregistrer_btn.setEnabled(True))
+
+
+def _nombre(v):
+    return int(v) if float(v).is_integer() else float(v)

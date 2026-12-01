@@ -55,6 +55,8 @@ class CardView(QWidget):
     activity = Signal()
     # l'état de la carte a changé (voir health()) : pastille de la liste des cartes
     health_changed = Signal()
+    # une entrée a changé (n°, valeur, instant) : assistant « Assigner »
+    input_seen = Signal(int, int, float)
 
     def __init__(self, detected, hub, parent=None):
         super().__init__(parent)
@@ -672,6 +674,7 @@ class CardView(QWidget):
             self._memorize_rest()
         elif ev.kind == "input":
             self.activity.emit()
+            self.input_seen.emit(ev.index, ev.value, ev.t)
             self.state[ev.index] = ev.value
             self.changed_at[ev.index] = ev.t
             active = self._is_actuated(ev.index)

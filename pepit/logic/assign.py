@@ -34,7 +34,7 @@ def nom_court(text):
     """« sim/lights/landing_lights_on » → « landing_lights » ; nom de commande YAML."""
     base = text.rsplit("/", 1)[-1]
     base = re.sub(r"_(on|off|toggle|up|dn|down)$", "", base)
-    base = re.sub(r"[^a-z0-9_.]+", "_", base.lower()).strip("_.")
+    base = re.sub(r"[^a-z0-9_]+", "_", base.lower()).strip("_")      # fd.gauche → fd_gauche
     return base or "commande"
 
 

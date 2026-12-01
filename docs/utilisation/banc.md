@@ -39,6 +39,16 @@ Selon la carte, la vue propose en plus :
 !!! note "Carte pilotée par le cockpit"
     Le banc et le cockpit partagent la même carte. Quand le cockpit la pilote, un bandeau jaune le rappelle : ce que vous écrivez au banc est remplacé par les sorties du cockpit. Les entrées, elles, s'affichent normalement. Une carte que le cockpit ne fait que lire porte un bandeau bleu clair.
 
+## Assigner une commande, sans YAML
+
+« Assigner une commande… » (en haut de la page) relie une commande de la carte affichée à X-Plane, en trois étapes :
+
+1. **Actionnez la commande.** Pepit reconnaît l'entrée et le type : un interrupteur reste basculé, un poussoir revient seul, un encodeur se tourne de quelques crans vers la droite, un sélecteur se parcourt position par position. Il signale une entrée déjà utilisée par le profil.
+2. **Choisissez ce qu'elle fait.** Une recherche par mots-clés (« landing light », « transpondeur ») dans les fonctions du [dictionnaire](../configuration/dictionnaire.md) d'abord, puis dans les commandes et les datarefs de l'avion chargé, lus dans X-Plane. La valeur actuelle s'affiche pour un dataref. Selon le type : la commande de la position OFF (proposée d'office), les valeurs ON et OFF, le nom et la valeur de chaque position d'un sélecteur, le minimum, le maximum et le pas d'un encodeur.
+3. **Vérifiez et enregistrez.** Le YAML est montré avant d'être écrit ; « Essayer » l'envoie à X-Plane. « Enregistrer » l'ajoute à `assignations.yaml` dans le dossier de l'avion (et la carte à `config/materiel.yaml` si elle n'y est pas encore), puis recharge le profil : la commande fonctionne aussitôt.
+
+`assignations.yaml` reste un fichier ordinaire, qu'on peut ouvrir pour aller plus loin ; ses commentaires ne sont pas conservés quand l'assistant y ajoute une commande.
+
 ## Les jauges du bus FDBUS
 
 L'initialisation du bus se fait seule au branchement. La vue montre ensuite une colonne par jauge trouvée :
