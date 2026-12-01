@@ -126,13 +126,24 @@ IOCP = CardType(
     verified="protocole relu dans le programme de l'afficheur carburant ESP8266",
 )
 
+SERIE = CardType(
+    key="serie",
+    label="Carte série (Arduino) par le câble USB",
+    products=("SERIE",),
+    protocol="serie",          # port série : trames avec accusé de réception (hw/serial_link.py)
+    active_level=1,
+    inputs=0, outputs=0, axes=0,
+    init=False,
+    verified="Arduino Mega 2560 (puce CH340) et écran du radar météo, 2026-12-01",
+)
+
 UNKNOWN = CardType(
     key="unknown", label="Carte inconnue", products=(), protocol="unknown",
     active_level=1, inputs=0, outputs=0, axes=0, send_init=False,
 )
 
 KNOWN = (MASTERCARD, EFDE_IO32, OC_MCP, EFDE_DME, OC_USBFMC, OC_RADIO_AIRBUS, EFDE_FDBUS,
-         TCA_QENG, IOCP)
+         TCA_QENG, IOCP, SERIE)
 
 
 def classify(product: str) -> CardType:

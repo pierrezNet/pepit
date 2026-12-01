@@ -44,6 +44,9 @@ class Engine:
         self._queues = {}          # id -> file d'événements de l'abonnement
         self.servers = {}          # port -> serveur IOCP, partagé par les cartes réseau de ce port
         self._iocp_port = {}       # id de carte IOCP -> port
+        self.links = {}            # id de carte série -> hw.serial_link.SerialLink
+        self._serial_retry = {}    # id de carte série -> heure du prochain essai (carte muette)
+        self.radar = None          # radar météo d'X-Plane (sim/xplane_radar), à la demande
         self.status = {cid: "non trouvée" for cid in cockpit.cards}
         # état des sorties par carte (seul le protocole MCP est géré pour l'instant)
         makers = {"mcp": mcp.McpOutputs, "radio_airbus": radio_airbus.RadioOutputs,
@@ -222,6 +225,13 @@ class Engine:
                 self.web.start()
             for i in range(8):                       # code OACI de l'avion chargé
                 self.sim.subscribe(f"sim/aircraft/view/acf_ICAO[{i}]")
+            radars = [c for c in self._controls() if getattr(c, "needs_radar", False)]
+            if radars and self.radar is None:        # radar météo : flux RADR d'X-Plane
+                from ..sim.xplane_radar import XPlaneRadar
+                self.radar = XPlaneRadar(self.cockpit.sim["host"], self.cockpit.sim["port"],
+                                         max(c.points for c in radars)).start()
+                for c in radars:
+                    c.attach_radar(self.radar)
 
     @property
     def aircraft(self):
@@ -240,6 +250,9 @@ class Engine:
         for cid, spec in self.cockpit.cards.items():
             if classify(spec.product).protocol == "iocp":
                 self._serve_iocp(cid, spec)
+                continue
+            if classify(spec.product).protocol == "serie":
+                self._open_serial(cid, spec)
                 continue
             if cid in self.cards:
                 continue
@@ -298,6 +311,61 @@ class Engine:
                 out.append(NetDevice(ip, arp.get(ip, ""), port, tuple(sorted(wanted)), cards))
         return out, sorted(self.servers)
 
+    def _open_serial(self, cid, spec):
+        """Carte série : retrouvée par le VID:PID de sa puce USB (et sa prise), puis ouverte."""
+        link = self.links.get(cid)
+        if link is not None:
+            if link.alive or (link.ready and not link.error):
+                self.status[cid] = (f"connectée ({link.path}, {link.banner})" if link.ready
+                                    else f"en attente de la carte ({link.path})")
+                return
+            self.status[cid] = f"perdue : {link.error or 'arrêt'}"
+            link.stop()
+            del self.links[cid]
+            # pas de nouvel essai avant 30 s : ouvrir le port redémarre la carte, et ce
+            # n'est peut-être pas la bonne (une autre puce USB du même modèle)
+            self._serial_retry[cid] = time.monotonic() + 30
+            return
+        if time.monotonic() < self._serial_retry.get(cid, 0):
+            return
+        from ..hw import usb
+        from ..hw.serial_link import SerialLink
+        node = next((n.path for d in usb.scan() if d.vid_pid == spec.usb
+                     and (spec.usb_port is None or d.port == spec.usb_port)
+                     for n in d.nodes if n.kind == "serie"), None)
+        if node is None:
+            self.status[cid] = "non trouvée"
+            return
+        try:
+            self.links[cid] = SerialLink(node, spec.vitesse).start()
+        except OSError as e:
+            self.status[cid] = f"erreur : {e}"
+            return
+        for ctrl in self._card_controls(cid):
+            if hasattr(ctrl, "reset_display"):
+                ctrl.reset_display()
+        self.status[cid] = f"en attente de la carte ({node})"
+
+    def push_serial(self):
+        """Trames des commandes des cartes série → leur liaison ; tout renvoyer si la carte
+        vient de (re)démarrer."""
+        for cid, link in self.links.items():
+            controls = list(self._card_controls(cid))
+            if link.restarted:
+                link.restarted = False
+                self.status[cid] = f"connectée ({link.path}, {link.banner})"
+                for ctrl in controls:
+                    if hasattr(ctrl, "reset_display"):
+                        ctrl.reset_display()
+            for ctrl in controls:
+                take = getattr(ctrl, "take_serial", None)
+                if take is None:
+                    continue
+                frames = take()
+                if link.ready:
+                    for f in frames:
+                        link.send(f)
+
     def _card_controls(self, card_id):
         for inst in self.cockpit.instruments.values():
             if inst.card == card_id:
@@ -344,8 +412,11 @@ class Engine:
                 changed.update(self.web.poll())
             for action in self.sim_step(changed, self.sim.connected, now):
                 (self.sim.command if action[0] == "cmd" else self.sim.write)(*action[1:])
+        if self.radar is not None:
+            self.radar.poll(now)
         changes = self.poll(now)
         self.push_iocp()
+        self.push_serial()
         if self.sim is not None:                  # actions nées du poll (interrupteurs…)
             for action in self.sim_step({}, self.sim.connected, now):
                 (self.sim.command if action[0] == "cmd" else self.sim.write)(*action[1:])
@@ -372,6 +443,12 @@ class Engine:
         for server in self.servers.values():
             server.stop()
         self.servers.clear()
+        for link in self.links.values():
+            link.stop()
+        self.links.clear()
+        if self.radar is not None:
+            self.radar.close()
+            self.radar = None
         self._iocp_port.clear()
         if self.sim is not None:
             self.sim.close()

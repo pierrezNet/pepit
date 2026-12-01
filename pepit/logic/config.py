@@ -32,6 +32,8 @@ class CardSpec:
     product: str
     usb_port: str = None
     tcp_port: int = None      # carte réseau IOCP : port d'écoute (8092 par défaut)
+    usb: str = None           # carte série : VID:PID de sa puce USB (« 1a86:7523 »)
+    vitesse: int = 115200     # carte série : bauds
 
 
 @dataclass
@@ -129,8 +131,12 @@ def parse(data, calibrations=None):
         if spec.get("product") not in products:
             raise ConfigError(f"carte {cid} : produit {spec.get('product')!r} inconnu"
                               f" (connus : {sorted(products)})")
+        if spec["product"] == "SERIE" and not spec.get("usb"):
+            raise ConfigError(f"carte {cid} : une carte série demande « usb: VID:PID » (puce USB)")
         cards[cid] = CardSpec(cid, spec["product"], spec.get("usb_port"),
-                              int(spec["port"]) if spec.get("port") else None)
+                              int(spec["port"]) if spec.get("port") else None,
+                              str(spec["usb"]).lower() if spec.get("usb") else None,
+                              int(spec.get("vitesse", 115200)))
     dictionary = _dictionary(data)
     instruments = {}
     for iid, spec in (data.get("instruments") or {}).items():

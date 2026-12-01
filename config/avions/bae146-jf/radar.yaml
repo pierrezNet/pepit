@@ -1,0 +1,24 @@
+# Radar météo : Arduino Mega et écran 480 x 320, relié par le câble USB (carte « radar »).
+# Pepit demande à X-Plane les précipitations autour de l'avion (paquet RADR, lecture
+# seule), en tire l'image du secteur de ±60° devant l'avion et l'envoie à l'écran. Mode,
+# portée et inclinaison de l'antenne (tilt) suivent les boutons du radar du 146.
+# Programme de la carte : arduino/radar_bae146/.
+
+instruments:
+  radar:
+    label: Radar météo (écran série)
+    card: radar
+    controls:
+      image:
+        type: weather_radar
+        niveaux: [0.25, 0.8, 0.95, 0.995]   # vert, jaune, rouge, magenta (comparés au
+                                            # radar du 146 dans X-Plane, le 2026-12-01)
+        points: 400                   # points demandés à X-Plane par image
+        # boutons du radar du 146 dans X-Plane
+        bouton_mode: radar.mode
+        modes: {0: arret, 1: veille, 2: wx, 3: cyc, 4: carte}
+        bouton_portee: radar.portee
+        portees: [10, 25, 50, 100, 200, 300]     # NM, selon la position du bouton
+        bouton_tilt: radar.tilt
+        tilt: {0: -15, 56: 15}        # position du bouton → degrés (entre les deux : linéaire)
+        portee: 50                    # NM, en attendant la position du bouton

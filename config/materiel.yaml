@@ -27,3 +27,8 @@ cards:
   compas:
     product: IOCP             # compas magnétique : ESP32 + écran rond DFRobot 2,2" en wifi
     port: 8092                # (arduino/compas_bae146), même serveur IOCP
+  radar:
+    product: SERIE            # radar météo : Arduino Mega + écran 480 x 320, par le câble USB
+    usb: 1a86:7523            # puce USB de la carte (CH340, très répandue : la prise précise)
+    usb_port: "1-14"
+    vitesse: 115200

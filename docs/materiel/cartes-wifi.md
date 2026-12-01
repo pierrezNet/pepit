@@ -54,6 +54,7 @@ Ils sont dans le dossier `arduino/` du dépôt, un projet PlatformIO par carte :
 | `arduino/carburant_bae146/` | ESP8266 + écran OLED 128 × 64 | quantités de carburant gauche, droite, centrale et total, en kg |
 | `arduino/carte_vitesses_bae146/` | LilyGo T5 4,7" (ESP32, encre électronique) | carte des vitesses du BAe 146, à la verticale |
 | `arduino/compas_bae146/` | ESP32 + écran rond DFRobot 2,2" (DFR0529, 128 × 128) | compas magnétique de secours du BAe 146 : tambour qui tourne, penche et plonge |
+| `arduino/radar_bae146/` | Arduino Mega 2560 + shield écran ST7796S 480 × 320, **par le câble USB** | radar météo du BAe 146 |
 
 Pour en programmer une :
 
@@ -67,6 +68,19 @@ cd arduino/carte_vitesses_bae146
 ```
 
 Ensuite, le téléversement passe par le wifi (OTA) : `pio run -e ota -t upload`, avec l'adresse de la carte dans `platformio.ini`.
+
+## Une carte sans wifi : par le câble USB
+
+Une carte sans wifi (un Arduino Mega, par exemple) se déclare comme carte série : Pepit la retrouve par la puce USB qui la relie au PC, et elle doit se présenter par une ligne « PEPIT … » au démarrage. Les trames lui sont envoyées une à une, chacune attendant son accusé de réception.
+
+```yaml
+cards:
+  radar:
+    product: SERIE
+    usb: 1a86:7523      # VID:PID de sa puce USB (page Périphériques)
+    usb_port: "1-14"    # sa prise : indispensable si une autre carte a la même puce
+    vitesse: 115200
+```
 
 ## Pièges rencontrés en reprenant des cartes SIOC
 

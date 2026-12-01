@@ -136,3 +136,17 @@ fonctions:
     unite: 0 à 1
     dataref: sim/cockpit2/switches/instrument_brightness_ratio[3]
     verifie: "2026-11-30, BAe 146 Just Flight (0 sur OFF, 1 au maximum, de jour comme de nuit)"
+
+  # --- Radar météo (Sperry) : relevé en lecture seule le 2026-12-01
+  radar.mode:
+    description: boutons du radar météo (0 OFF, 1 STBY, 2 WX, 3 CYC, 4 MAP)
+    dataref: thranda/WR/WRpower
+    verifie: "2026-12-01, BAe 146 Just Flight (OFF 0, STBY 1, WX 2, MAP 4 ; CYC 3 supposé)"
+  radar.portee:
+    description: "bouton RANGE du radar météo (position 0 à 5 : 10, 25, 50, 100, 200, 300 NM)"
+    dataref: thranda/WR/WRrange
+    verifie: "2026-12-01, BAe 146 Just Flight (50 NM : 2, 100 NM : 3)"
+  radar.tilt:
+    description: bouton TILT du radar météo (0 = -15°, 28 = 0°, 56 = +15°)
+    dataref: thranda/WR/WRtilt
+    verifie: "2026-12-01, BAe 146 Just Flight (butées 0 et 56, 0° à 28, +10° vers 45)"

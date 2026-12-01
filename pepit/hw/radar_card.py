@@ -1,0 +1,77 @@
+"""Écran du radar météo (Arduino Mega + écran 480 x 320, arduino/radar_bae146) : géométrie
+et trames envoyées par le port série.
+
+L'image est découpée en cellules de 4 x 4 pixels : 120 colonnes, 80 lignes. Chaque cellule
+porte un niveau d'écho de 0 à 15 (0 rien, 1 vert, 2 jaune, 3 rouge, 4 magenta). Pepit
+n'envoie que les lignes qui ont changé ; la carte dessine, puis répond ACK (0x06), et la
+trame suivante part seulement alors (le Mega n'a que 64 octets de tampon série).
+
+Trame : 0xA5 0x5A, type, longueur, données, somme (ou exclusif des données).
+- « L » : ligne de cellules : n° de ligne, puis 60 octets (2 cellules par octet, la
+  première dans les 4 bits de poids fort) ;
+- « P » : paramètres : portée en NM (2 octets, poids fort d'abord), mode (0 OFF, 1 STBY,
+  2 WX, 3 CYC, 4 MAP), tilt en dixièmes de degré (2 octets signés ; 0x7FFF : inconnu) ;
+- « E » : effacer tous les échos.
+"""
+
+import math
+
+LARGEUR, HAUTEUR = 480, 320
+CELLULE = 4
+COLONNES, LIGNES = LARGEUR // CELLULE, HAUTEUR // CELLULE      # 120 x 80
+ANTENNE = (240, 304)            # pixel de l'antenne (bas, centre)
+RAYON = 280                     # portée maximale, en pixels
+SECTEUR = 60                    # ± degrés de part et d'autre de l'axe
+RAYON_MIN = 20                  # pixels : autour de l'antenne, le symbole de l'avion
+
+ACK = 0x06
+ENTETE = b"\xa5\x5a"
+MODES = {"arret": 0, "veille": 1, "wx": 2, "cyc": 3, "carte": 4}
+TILT_INCONNU = 0x7FFF
+
+
+def trame(kind, payload=b""):
+    somme = 0
+    for b in payload:
+        somme ^= b
+    return ENTETE + bytes([ord(kind), len(payload)]) + bytes(payload) + bytes([somme])
+
+
+def ligne(n, niveaux):
+    """Ligne n de cellules (COLONNES niveaux de 0 à 15)."""
+    if len(niveaux) != COLONNES:
+        raise ValueError(f"{COLONNES} cellules attendues, {len(niveaux)} reçues")
+    data = bytearray([n])
+    for i in range(0, COLONNES, 2):
+        data.append(((niveaux[i] & 0x0F) << 4) | (niveaux[i + 1] & 0x0F))
+    return trame("L", data)
+
+
+def parametres(portee_nm, mode="wx", tilt=None):
+    p = int(portee_nm)
+    t = TILT_INCONNU if tilt is None else int(round(tilt * 10)) & 0xFFFF
+    return trame("P", bytes([(p >> 8) & 0xFF, p & 0xFF, MODES[mode], (t >> 8) & 0xFF, t & 0xFF]))
+
+
+def effacer():
+    return trame("E")
+
+
+def cellules_du_secteur():
+    """{(ligne, colonne): (distance 0..1, angle en degrés depuis l'axe)} des cellules dont le
+    centre est dans le secteur balayé ; les autres restent noires."""
+    out = {}
+    cx, cy = ANTENNE
+    for row in range(LIGNES):
+        for col in range(COLONNES):
+            dx = col * CELLULE + CELLULE / 2 - cx
+            dy = cy - (row * CELLULE + CELLULE / 2)
+            if dy <= 0:
+                continue
+            r = (dx * dx + dy * dy) ** 0.5
+            if r > RAYON or r < RAYON_MIN:
+                continue
+            angle = math.degrees(math.atan2(dx, dy))
+            if abs(angle) <= SECTEUR:
+                out[(row, col)] = (r / RAYON, angle)
+    return out

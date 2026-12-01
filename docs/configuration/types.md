@@ -121,6 +121,25 @@ livret:
 
 Voir [Cartes wifi (IOCP)](../materiel/cartes-wifi.md).
 
+## Radar météo : `weather_radar`
+
+Pepit demande à X-Plane les précipitations autour de l'avion (paquet UDP `RADR`, lecture seule), en tire l'image d'un secteur de ±60° devant l'avion et l'envoie, ligne par ligne, à un écran relié par le câble USB (carte `SERIE`, voir le [BAe 146](../avions/bae146.md#radar-meteo)).
+
+```yaml
+image:
+  type: weather_radar
+  niveaux: [0.25, 0.8, 0.95, 0.995]   # précipitations (0 à 1) : vert, jaune, rouge, magenta
+  bouton_mode: radar.mode             # facultatif : boutons du radar de l'avion
+  modes: {0: arret, 1: veille, 2: wx, 3: cyc, 4: carte}
+  bouton_portee: radar.portee
+  portees: [10, 25, 50, 100, 200, 300]   # NM, selon la position du bouton
+  bouton_tilt: radar.tilt
+  tilt: {0: -15, 56: 15}              # position du bouton → degrés
+  portee: 50                          # NM, sans bouton de portée
+```
+
+Le tilt (inclinaison de l'antenne) est simulé : une pluie n'est vue que si le faisceau traverse sa colonne, du sol au sommet des nuages, et le sol renvoie un écho quand l'axe du faisceau le touche.
+
 ## DME : `dme_indicator`
 
 À la mise sous tension, test des segments puis distance (NM) et identifiant de la station. SEL fait défiler ID → KT (vitesse sol) → MIN (temps jusqu'à la station) ; PWR allume et éteint ; sans signal, des tirets. Le canal (voyant 1, 2 ou 3) est fixe, comme sur l'IND-42C. Le HLD (appui long sur SEL) n'est pas repris : le bouton du DME EFDE ne transmet pas la durée d'appui.

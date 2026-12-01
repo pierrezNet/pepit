@@ -461,8 +461,9 @@ def make(name, spec):
     from .throttle import ThrottleAxis
     from .iocp_outputs import IocpOutputs
     from .iocp_lookup import IocpLookup
+    from .weather_radar import WeatherRadar
     for cls in (DmeIndicator, RjAutopilot, Commands, Keypad, SimLeds, RadioPanel, CduScreen, Gauge,
-                UfmcScreen, ThrottleAxis, IocpOutputs, IocpLookup):
+                UfmcScreen, ThrottleAxis, IocpOutputs, IocpLookup, WeatherRadar):
         TYPES.setdefault(cls.type, cls)
     spec = dict(spec)
     kind = spec.pop("type", None)

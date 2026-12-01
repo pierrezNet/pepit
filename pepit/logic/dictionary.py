@@ -50,7 +50,7 @@ DOC_FIELDS = {"description", "unite", "verifie"}
 
 # paramètres qui attendent un dataref ou une commande : un nom logique y est résolu
 DATAREF_PARAMS = {"dataref", "state_dataref", "mach_dataref", "blank_unless", "source",
-                  "alimentation"}
+                  "alimentation", "bouton_mode", "bouton_portee", "bouton_tilt"}
 DATAREF_LIST_PARAMS = {"datarefs"}          # liste de datarefs (manette des gaz → moteurs)
 COMMAND_PARAMS = {"command_on", "command_off", "toggle_command"}
 # commandes dont un paramètre est un tableau {nom: commande ou dataref}
