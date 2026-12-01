@@ -82,6 +82,8 @@ cards:
     vitesse: 115200
 ```
 
+Pour reprogrammer une carte série, **quittez d'abord Pepit** (« Quitter Pepit ») : il occupe son port, et le téléversement échouerait.
+
 ## Pièges rencontrés en reprenant des cartes SIOC
 
 - **Annoncer ses variables.** Une carte qui n'envoie pas `Arn.Inicio` ne reçoit rien.

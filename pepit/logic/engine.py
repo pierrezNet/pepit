@@ -412,7 +412,8 @@ class Engine:
                 changed.update(self.web.poll())
             for action in self.sim_step(changed, self.sim.connected, now):
                 (self.sim.command if action[0] == "cmd" else self.sim.write)(*action[1:])
-        if self.radar is not None:
+        if self.radar is not None:                 # flux d'X-Plane : seulement s'il sert
+            self.radar.active = any(getattr(c, "wants_radar", False) for c in self._controls())
             self.radar.poll(now)
         changes = self.poll(now)
         self.push_iocp()

@@ -29,6 +29,34 @@ class TestXPlane(unittest.TestCase):
                          [(10.408, 47.533, 0.0, 15000.0, -1000.0), (13.0, 47.8, 0.9, 1750.0, 2250.0)])
         self.assertEqual(lire_paquet(b"DATA0"), [])
 
+    def test_zero_point_rien_n_est_envoye(self):
+        import socket
+        from pepit.sim.xplane_radar import XPlaneRadar
+        ecoute = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        ecoute.bind(("127.0.0.1", 0)); ecoute.settimeout(0.3)
+        r = XPlaneRadar("127.0.0.1", ecoute.getsockname()[1], points=0).start()
+        r.poll(100.0)
+        r.close()
+        with self.assertRaises(socket.timeout):              # ni demande, ni arrêt
+            ecoute.recvfrom(100)
+        ecoute.close()
+
+    def test_flux_arrete_quand_inutile(self):
+        import socket
+        from pepit.sim.xplane_radar import XPlaneRadar
+        ecoute = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        ecoute.bind(("127.0.0.1", 0)); ecoute.settimeout(0.5)
+        r = XPlaneRadar("127.0.0.1", ecoute.getsockname()[1], points=400).start()
+        r.poll(100.0)
+        self.assertEqual(ecoute.recvfrom(100)[0][:8], b"RADR\x00400")     # demande
+        r.active = False                                      # radar en STBY ou TEST
+        r.poll(101.0)
+        self.assertEqual(ecoute.recvfrom(100)[0][:6], b"RADR\x000")       # arrêt
+        r.poll(200.0)
+        with self.assertRaises(socket.timeout):              # plus rien ensuite
+            ecoute.recvfrom(100)
+        r.close(); ecoute.close()
+
     def test_maille_d_un_mille(self):
         self.assertEqual(cle(47.8, 13.0), cle(47.8 + 0.004, 13.0 + 0.006))   # même maille
         self.assertNotEqual(cle(47.8, 13.0), cle(47.8 + 1 / 60, 13.0))       # 1 NM au nord
@@ -135,6 +163,24 @@ class TestCommande(unittest.TestCase):
         self.assertIn("STBY", r.value)
         r.on_sim("portee", 3, 3)                                   # 100 NM
         self.assertEqual(r.portee, 100)
+
+    def test_position_test_mire_sans_flux(self):
+        r = WeatherRadar("image", bouton_portee="portee", portees=[10, 25, 50, "test"],
+                         bouton_mode="mode", modes={2: "wx"})
+        r.attach_radar(FakeRadar(pluie_au(48.0, 13.0, 1)))
+        for ref, v in ((LAT, 48.0), (LON, 13.0), (CAP, 0), ("mode", 2), ("portee", 3)):
+            r.on_sim(ref, v, 0)
+        self.assertTrue(r.test)
+        self.assertFalse(r.wants_radar)                         # pas besoin du flux d'X-Plane
+        r.poll(1.0)
+        trames = r.take_serial()
+        p = next(f for f in trames if f[2] == ord("P"))
+        self.assertEqual(p[4:6], b"\xff\xff")                  # portée : mire de TEST
+        niveaux = {v for l in r._image for v in l}
+        self.assertEqual(niveaux, {0, 1, 2, 3, 4})               # les quatre bandes
+        self.assertIn("TEST", r.value)
+        r.on_sim("portee", 1, 2)                                 # retour à 25 NM
+        self.assertTrue(r.wants_radar and not r.test and r.portee == 25)
 
     def test_cyc_le_rouge_clignote(self):
         r = self.radar()

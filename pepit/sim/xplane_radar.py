@@ -49,6 +49,8 @@ class XPlaneRadar:
         self.recus = 0             # points reçus depuis le début
         self._sock = None
         self._demande = -1e9
+        self.demande_envoyee = False   # le flux a été demandé (l'arrêt n'est envoyé qu'alors)
+        self.active = True             # faux : flux arrêté (radar OFF, STBY, TEST)
 
     def start(self):
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -61,9 +63,16 @@ class XPlaneRadar:
         if self._sock is None:
             return 0
         now = time.monotonic() if now is None else now
-        if now - self._demande > RENOUVELER:
+        if self.demande_envoyee and not (self.active and self.points > 0):
+            try:
+                self._sock.sendto(demande(0), self.addr)       # plus besoin : arrêt
+            except OSError:
+                pass
+            self.demande_envoyee, self._demande = False, -1e9
+        elif self.points > 0 and self.active and now - self._demande > RENOUVELER:
             try:
                 self._sock.sendto(demande(self.points), self.addr)
+                self.demande_envoyee = True
             except OSError:
                 pass
             self._demande = now
@@ -88,9 +97,10 @@ class XPlaneRadar:
 
     def close(self):
         if self._sock is not None:
-            try:
-                self._sock.sendto(demande(0), self.addr)       # arrêt de l'envoi
-            except OSError:
-                pass
+            if self.demande_envoyee:
+                try:
+                    self._sock.sendto(demande(0), self.addr)   # arrêt de l'envoi
+                except OSError:
+                    pass
             self._sock.close()
             self._sock = None

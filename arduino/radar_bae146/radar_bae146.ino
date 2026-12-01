@@ -121,9 +121,12 @@ void legendes() {
     return;
   }
   char t[10];
-  snprintf(t, sizeof(t), "%u", portee);
+  bool test = portee == 0xFFFF;                       // bouton RANGE sur TEST : mire
+  if (test) strcpy(t, "TEST");
+  else snprintf(t, sizeof(t), "%u", portee);
   int large = strlen(t) * 6 * 3;
   texte(t, 476 - large, 4, 3, CYAN);                  // portée, en haut à droite
+  if (test) texte("TEST", 6, 4, 3, CYAN);
   if (mode < 5) texte(NOMS_MODES[mode], 6, 296, 3, mode == 1 ? GRIS : VERT);
   if (tilt != 0x7FFF) {                               // tilt, en bas à droite
     int d = (tilt >= 0 ? tilt + 5 : tilt - 5) / 10;   // arrondi au degré
@@ -132,8 +135,9 @@ void legendes() {
   }
   for (uint8_t i = 0; i < 3; i++) {                   // distances des arcs, hors du secteur
     long a = ANNEAUX[i];
-    snprintf(t, sizeof(t), "%u", (unsigned)(portee * (i + 1) / 4));
     remplir(CX + a * 866 / 1000 + 8, CY - a / 2 - 2, 4 * 12, 14, NOIR);
+    if (test) continue;                               // mire : pas de distances
+    snprintf(t, sizeof(t), "%u", (unsigned)(portee * (i + 1) / 4));
     texte(t, CX + a * 866 / 1000 + 8, CY - a / 2 - 2, 2, TEXTE_ARC);
   }
 }

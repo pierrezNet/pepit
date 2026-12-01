@@ -9,7 +9,7 @@ l'avion), en cellules prêtes à envoyer à l'écran (hw/radar_card.py).
       bouton_mode: radar.mode       # facultatif : boutons du radar de l'avion
       modes: {0: arret, 1: veille, 2: wx, 3: cyc, 4: carte}
       bouton_portee: radar.portee
-      portees: [10, 25, 50, 100, 200, 300]   # NM, selon la position du bouton
+      portees: [10, 25, 50, 100, 200, 300, test]   # NM, selon la position ; test : mire
       bouton_tilt: radar.tilt
       tilt: {0: -15, 56: 15}        # position du bouton → degrés (linéaire entre les points)
       ouverture: 4                  # ± degrés : demi-ouverture du faisceau
@@ -26,7 +26,9 @@ quand l'axe du faisceau le touche.
 
 Modes : arret (écran noir), veille (STBY : cadre sans écho), wx, cyc (les zones rouges et
 magenta clignotent), carte (MAP : comme WX ; le relief n'est pas connu, seuls les échos
-du sol simulés le distinguent).
+du sol simulés le distinguent). Portée « test » : mire de bandes concentriques (vert,
+jaune, rouge, magenta), comme le TEST du radar du 146. Le flux d'X-Plane n'est demandé
+que si l'image en a besoin (pas en OFF, STBY ni TEST).
 """
 
 import math
@@ -146,6 +148,17 @@ def interpoler(table, x):
     return pts[-1][1]
 
 
+# Mire du TEST : bandes concentriques (distance 0..1 → niveau), comme le radar du 146
+BANDES_TEST = ((0.42, 1), (0.62, 2), (0.85, 3), (1.01, 4))
+
+
+def mire():
+    lignes = vide()
+    for (row, col), (d, _a) in radar_card.cellules_du_secteur(90, marge_bas=24).items():
+        lignes[row][col] = next(n for limite, n in BANDES_TEST if d < limite)
+    return lignes
+
+
 def vide():
     return [[0] * radar_card.COLONNES for _ in range(radar_card.LIGNES)]
 
@@ -169,7 +182,8 @@ class WeatherRadar(Control):
         for v in self.modes.values():
             if v not in MODES:
                 raise ValueError(f"{name} : mode {v!r} inconnu ({', '.join(MODES)})")
-        self.portees = [float(p) for p in (portees or [])]
+        self.portees = [None if str(p).lower() == "test" else float(p) for p in (portees or [])]
+        self.test = False             # bouton de portée sur TEST : mire
         self.table_tilt = {float(k): float(v) for k, v in (tilt or {}).items()}
         if bouton_tilt and len(self.table_tilt) < 2:
             raise ValueError(f"{name} : tilt = au moins deux points {{position: degrés}}")
@@ -201,8 +215,13 @@ class WeatherRadar(Control):
                 self._reglage()
         elif name == self.bouton_portee:
             i = int(round(float(value)))
-            if 0 <= i < len(self.portees) and self.portees[i] != self.portee:
-                self.portee = self.portees[i]
+            if not 0 <= i < len(self.portees):
+                return
+            test = self.portees[i] is None
+            if test != self.test or (not test and self.portees[i] != self.portee):
+                self.test = test
+                if not test:
+                    self.portee = self.portees[i]
                 self._reglage()
         elif name == self.bouton_tilt:
             tilt = round(interpoler(self.table_tilt, float(value)), 1)
@@ -217,7 +236,12 @@ class WeatherRadar(Control):
         pass
 
     def _parametres(self):
-        return radar_card.parametres(self.portee, self.mode, self.tilt)
+        return radar_card.parametres(None if self.test else self.portee, self.mode, self.tilt)
+
+    @property
+    def wants_radar(self):
+        """L'image a-t-elle besoin du flux d'X-Plane ?"""
+        return self.mode in AVEC_ECHOS and not self.test
 
     def _reglage(self):
         """Mode ou portée changés : écran effacé, nouvelle image tout de suite."""
@@ -241,7 +265,9 @@ class WeatherRadar(Control):
             return None
         if t - self._derniere >= PERIODE:
             self._derniere = t
-            if self.mode in AVEC_ECHOS and self.radar.grille:
+            if self.test and self.mode != "arret":
+                self._image = mire()
+            elif self.mode in AVEC_ECHOS and self.radar.grille:
                 echo = getattr(self.radar, "echo", None) or self.radar.precipitations
                 self._image = image(echo, self.position[LAT], self.position[LON],
                                     self.position[CAP], self.portee, self.seuils, self._geo,
@@ -260,7 +286,8 @@ class WeatherRadar(Control):
         self._envoyees = montree
         echos = sum(1 for l in self._image for v in l if v)
         tilt = f", tilt {self.tilt:+.1f}°" if self.tilt is not None else ""
-        value = f"{NOMS[self.mode]}, portée {self.portee:g} NM{tilt}, {echos} cellules d'échos"
+        portee = "TEST" if self.test else f"portée {self.portee:g} NM"
+        value = f"{NOMS[self.mode]}, {portee}{tilt}, {echos} cellules d'échos"
         if value != self.value:
             self.value = value
             return value

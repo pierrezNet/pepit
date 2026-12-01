@@ -9,7 +9,8 @@ trame suivante part seulement alors (le Mega n'a que 64 octets de tampon série)
 Trame : 0xA5 0x5A, type, longueur, données, somme (ou exclusif des données).
 - « L » : ligne de cellules : n° de ligne, puis 60 octets (2 cellules par octet, la
   première dans les 4 bits de poids fort) ;
-- « P » : paramètres : portée en NM (2 octets, poids fort d'abord), mode (0 OFF, 1 STBY,
+- « P » : paramètres : portée en NM (2 octets, poids fort d'abord ; 0xFFFF : mire de TEST),
+  mode (0 OFF, 1 STBY,
   2 WX, 3 CYC, 4 MAP), tilt en dixièmes de degré (2 octets signés ; 0x7FFF : inconnu) ;
 - « E » : effacer tous les échos.
 """
@@ -28,6 +29,7 @@ ACK = 0x06
 ENTETE = b"\xa5\x5a"
 MODES = {"arret": 0, "veille": 1, "wx": 2, "cyc": 3, "carte": 4}
 TILT_INCONNU = 0x7FFF
+PORTEE_TEST = 0xFFFF
 
 
 def trame(kind, payload=b""):
@@ -48,7 +50,8 @@ def ligne(n, niveaux):
 
 
 def parametres(portee_nm, mode="wx", tilt=None):
-    p = int(portee_nm)
+    """`portee_nm` : en NM, ou None pour la mire de TEST."""
+    p = PORTEE_TEST if portee_nm is None else int(portee_nm)
     t = TILT_INCONNU if tilt is None else int(round(tilt * 10)) & 0xFFFF
     return trame("P", bytes([(p >> 8) & 0xFF, p & 0xFF, MODES[mode], (t >> 8) & 0xFF, t & 0xFF]))
 
@@ -57,21 +60,22 @@ def effacer():
     return trame("E")
 
 
-def cellules_du_secteur():
+def cellules_du_secteur(secteur=SECTEUR, marge_bas=0):
     """{(ligne, colonne): (distance 0..1, angle en degrés depuis l'axe)} des cellules dont le
-    centre est dans le secteur balayé ; les autres restent noires."""
+    centre est dans le secteur balayé ; les autres restent noires. `marge_bas` : pixels
+    laissés libres au-dessus du bas de l'écran (légendes)."""
     out = {}
     cx, cy = ANTENNE
     for row in range(LIGNES):
         for col in range(COLONNES):
             dx = col * CELLULE + CELLULE / 2 - cx
             dy = cy - (row * CELLULE + CELLULE / 2)
-            if dy <= 0:
+            if dy <= marge_bas:
                 continue
             r = (dx * dx + dy * dy) ** 0.5
             if r > RAYON or r < RAYON_MIN:
                 continue
             angle = math.degrees(math.atan2(dx, dy))
-            if abs(angle) <= SECTEUR:
+            if abs(angle) <= secteur:
                 out[(row, col)] = (r / RAYON, angle)
     return out
