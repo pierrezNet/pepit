@@ -301,14 +301,18 @@ class AssignDialog(QDialog):
         found = self.catalogue.rechercher(self.recherche.text(), acceptables(self.detection.kind),
                                           limite=200)
         self._trouves = found
-        if self._bouges:                                 # repérage : ceux qui ont bougé d'abord
-            found = sorted(found, key=lambda e: self._dataref_de(e) not in self._bouges)
+        if self._bouges:             # repérage : ceux qui ont bougé d'abord, même hors du type
+            noms = {e.name for e in found}
+            bouges = [e for e in self.catalogue.elements
+                      if e.kind == DATAREF and e.name in self._bouges and e.name not in noms]
+            found = sorted(bouges + found, key=lambda e: self._dataref_de(e) not in self._bouges)
         for e in found[:60]:
             ref = self._dataref_de(e)
             if ref in self._bouges:
                 avant, apres = self._bouges[ref]
-                item = QListWidgetItem(f"★ a bougé ({_court(avant)} → {_court(apres)})   ·   "
-                                       f"{e.name}   [{ETIQUETTES[e.kind]}]")
+                quoi = f"a bougé, revenu à {_court(apres)}" if avant == apres else \
+                    f"a bougé ({_court(avant)} → {_court(apres)})"
+                item = QListWidgetItem(f"★ {quoi}   ·   {e.name}   [{ETIQUETTES[e.kind]}]")
                 item.setData(Qt.UserRole, e)
                 f = item.font()
                 f.setBold(True)
@@ -329,8 +333,10 @@ class AssignDialog(QDialog):
         if not actif:
             self.source.setText("Repérage arrêté.")
             return
-        refs = []
-        for e in getattr(self, "_trouves", []):
+        refs = []                     # tous les datarefs de la recherche, quel que soit le type
+        tous = self.catalogue.rechercher(self.recherche.text(), None, limite=1000) \
+            if self.catalogue else []
+        for e in tous:
             ref = self._dataref_de(e)
             if ref and ref not in refs:
                 refs.append(ref)
@@ -359,8 +365,8 @@ class AssignDialog(QDialog):
         for ref, v in changes.items():
             if ref not in self._depart:
                 self._depart[ref] = v                    # première valeur : la référence
-            elif v != self._depart[ref]:
-                neuf = neuf or ref not in self._bouges
+            else:                    # X-Plane n'envoie que ce qui change : il a bougé, même
+                neuf = neuf or ref not in self._bouges   # s'il est revenu depuis (ressort)
                 self._bouges[ref] = (self._depart[ref], v)
         if self._suivi.error and not self._suivi.connected:
             self.source.setText(f"Repérage : X-Plane ne répond pas ({self._suivi.error}).")
