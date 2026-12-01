@@ -100,8 +100,9 @@ class AssignDialog(QDialog):
 
     def _etat_suivant(self):
         n = self.pages.currentIndex()
-        self.suivant.setEnabled((n == 0 and self.detection is not None)
-                                or (n == 1 and self.cible is not None))
+        libre = self.detection is not None and not any(
+            not qui.startswith("assignations_") for qui in self._entrees_prises().values())
+        self.suivant.setEnabled((n == 0 and libre) or (n == 1 and self.cible is not None))
 
     def closeEvent(self, event):
         self._valeur_timer.stop()
@@ -130,6 +131,12 @@ class AssignDialog(QDialog):
         self.avertissement.setWordWrap(True)
         self.avertissement.setStyleSheet("color:#e0a030; font-weight:bold;")
         lay.addWidget(self.avertissement)
+        self.supprimer_btn = QPushButton("Supprimer cette affectation")
+        self.supprimer_btn.setToolTip("Retire de assignations.yaml la commande que l'assistant"
+                                      " avait mise sur cette entrée, et recharge le profil")
+        self.supprimer_btn.clicked.connect(self._supprimer)
+        self.supprimer_btn.hide()
+        lay.addWidget(self.supprimer_btn, 0, Qt.AlignLeft)
         again = QPushButton("Recommencer")
         again.clicked.connect(self._recommencer)
         lay.addWidget(again, 0, Qt.AlignLeft)
@@ -140,6 +147,7 @@ class AssignDialog(QDialog):
         self.detection = None
         self.reconnu.setText("En attente…")
         self.avertissement.clear()
+        self.supprimer_btn.hide()
         self._etat_suivant()
 
     def _entree(self, index, value, t):
@@ -152,18 +160,48 @@ class AssignDialog(QDialog):
         self.reconnu.setText(self.detection.describe().capitalize())
         notes = [self.detection.message] if self.detection.message else []
         prises = self._entrees_prises()
-        if prises:
-            notes.append("Déjà utilisée dans le profil : " + ", ".join(
-                f"entrée {i} ({qui})" for i, qui in prises.items()))
+        self._miennes = self._affectations()
+        if self._miennes:
+            notes.append("Déjà affectée par l'assistant : " + ", ".join(n for _i, n in self._miennes)
+                         + ". En continuant, la nouvelle affectation la remplacera.")
+        autres = {i: qui for i, qui in prises.items()
+                  if not qui.startswith("assignations_")}
+        if autres:
+            notes.append("Utilisée dans un fichier du profil écrit à la main : " + ", ".join(
+                f"entrée {i} ({qui})" for i, qui in autres.items())
+                + ". L'assistant ne peut pas l'assigner ; modifiez ce fichier.")
         self.avertissement.setText("\n".join(notes))
+        self.supprimer_btn.setVisible(bool(self._miennes))
         self._etat_suivant()
+
+    def _carte(self):
+        """Nom de la carte dans config/materiel.yaml (toutes les cartes), ou None."""
+        if not self.ctx:
+            return None
+        d = self.view.detected
+        return assign.carte_du_materiel(self.ctx.materiel_path(), d.info.product, d.info.usb_port)
+
+    def _affectations(self):
+        cid = self._carte()
+        if cid is None or self.detection is None:
+            return []
+        return assign.assignations(self.ctx.profile_path(), self.detection.inputs, cid)
+
+    def _supprimer(self):
+        noms = []
+        for iid, nom in self._affectations():
+            if assign.supprimer(self.ctx.profile_path(), iid, nom):
+                noms.append(nom)
+        self.ctx.reload()
+        self._recommencer()
+        self.avertissement.setText(f"Supprimée : {', '.join(noms)}. Le profil est rechargé."
+                                   if noms else "Rien à supprimer.")
 
     def _entrees_prises(self):
         cockpit = self.ctx.cockpit() if self.ctx else None
         if cockpit is None or self.detection is None:
             return {}
-        d = self.view.detected
-        cid = assign.carte_du_profil(cockpit, d.info.product, d.info.usb_port)
+        cid = self._carte()
         if cid is None:
             return {}
         utilisees = assign.entrees_utilisees(cockpit, cid)
@@ -223,9 +261,8 @@ class AssignDialog(QDialog):
             return
         found = self.catalogue.rechercher(self.recherche.text(), acceptables(self.detection.kind))
         for e in found:
-            texte = f"[{ETIQUETTES[e.kind]}]  {e.name}"
-            if e.description:
-                texte += f"  —  {e.description}"
+            texte = (f"{e.description}   ·   {e.name}" if e.description else e.name) \
+                + f"   [{ETIQUETTES[e.kind]}]"
             item = QListWidgetItem(texte)
             item.setData(Qt.UserRole, e)
             self.resultats.addItem(item)
@@ -285,7 +322,12 @@ class AssignDialog(QDialog):
         e, d = self.cible, self.detection
         if e is None or d is None:
             return
-        if d.kind == "interrupteur" and e.kind == COMMANDE:
+        if d.kind == "poussoir":
+            repete = QCheckBox("Répéter tant que le bouton est enfoncé (trim, compensateur)")
+            repete.setChecked("trim" in e.name.lower())
+            self.options_lay.addRow(repete)
+            self.champs["repeter"] = repete
+        elif d.kind == "interrupteur" and e.kind == COMMANDE:
             off = QLineEdit(self.catalogue.oppose(e.name) or "")
             off.setPlaceholderText("(aucune)")
             self.options_lay.addRow("Commande pour OFF :", off)
@@ -388,9 +430,8 @@ class AssignDialog(QDialog):
             self.detail.setText(f"<span style='color:#e55'>{e}</span>")
             return False
         self.nom.setText(nom)
-        cockpit = self.ctx.cockpit() if self.ctx else None
         d = self.view.detected
-        cid = assign.carte_du_profil(cockpit, d.info.product, d.info.usb_port) if cockpit else None
+        cid = self._carte()
         profil = self.ctx.profile_path() if self.ctx else "?"
         texte = f"Sera ajoutée à <b>{os.path.join(profil, assign.FICHIER)}</b>"
         if cid is None:
@@ -441,18 +482,20 @@ class AssignDialog(QDialog):
         d = self.view.detected
         cockpit = ctx.cockpit()
         try:
-            cid = assign.carte_du_profil(cockpit, d.info.product, d.info.usb_port)
+            cid = self._carte()
             if cid is None:
                 cid = assign.ajouter_carte(ctx.materiel_path(), d.info.product, d.info.usb_port,
                                            set(cockpit.cards))
-            nom = assign.enregistrer(ctx.profile_path(), cid,
-                                     self.nom.text().strip() or "commande", self.spec)
+            nom, remplacees = assign.enregistrer(ctx.profile_path(), cid,
+                                                 self.nom.text().strip() or "commande", self.spec)
         except OSError as e:
             self.resultat.setText(f"<span style='color:#e55'>Impossible d'écrire : {e}</span>")
             return
         ctx.reload()
-        self.resultat.setText(f"Enregistrée sous « {nom} ». Le profil est rechargé : la commande"
-                              " fonctionne déjà. « Précédent » deux fois pour en assigner une autre.")
+        remplace = f" Elle remplace : {', '.join(remplacees)}." if remplacees else ""
+        self.resultat.setText(f"Enregistrée sous « {nom} ».{remplace} Le profil est rechargé : la"
+                              " commande fonctionne déjà. « Précédent » deux fois pour en"
+                              " assigner une autre.")
         self.enregistrer_btn.setEnabled(False)
         QTimer.singleShot(1500, lambda: self.enregistrer_btn.setEnabled(True))
 

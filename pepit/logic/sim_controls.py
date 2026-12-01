@@ -1,6 +1,7 @@
 """Commandes reliées directement au simulateur (X-Plane).
 
-- `commands` : chaque poussoir déclenche une commande X-Plane à l'appui ;
+- `commands` : chaque poussoir déclenche une commande X-Plane à l'appui ; avec `repeter`
+  (secondes), elle est répétée tant que le poussoir reste enfoncé (trim, compensateur) ;
 - `sim_leds` : chaque voyant (du MCP) suit un dataref (allumé si la valeur est non nulle).
 
 C'est l'avion simulé qui décide de l'état des modes : Pepit transmet les appuis
@@ -10,17 +11,20 @@ et recopie les voyants, comme un vrai MCP relié à ses calculateurs.
 from .controls import Control
 
 LOCKOUT = 0.15     # s : un rebond dans ce délai n'est pas un nouvel appui
+DELAI_REPETITION = 0.4   # s : appui maintenu au-delà duquel la commande se répète
 
 
 class Commands(Control):
     type = "commands"
 
-    def __init__(self, name, inputs, level=1, **kw):
+    def __init__(self, name, inputs, level=1, repeter=None, **kw):
         self.commands = {int(i): c for i, c in dict(inputs).items()}   # entrée → commande
         super().__init__(name, list(self.commands), **kw)
         self.level = level                      # valeur de l'entrée pendant l'appui
+        self.repeat = float(repeter) if repeter else None   # s entre deux répétitions
         self._down = None
         self._last = {}
+        self._held = {}                         # entrée → début de l'appui en cours
         self._pressed = None
 
     def update(self, active, t):
@@ -29,7 +33,10 @@ class Commands(Control):
             for i, d in down.items():
                 if d and not self._down[i] and t - self._last.get(i, -1e9) >= LOCKOUT:
                     self._last[i] = t
+                    self._held[i] = t
                     self.press(i)
+                elif not d:
+                    self._held.pop(i, None)
         self._down = down
 
     def press(self, index):
@@ -40,6 +47,11 @@ class Commands(Control):
         self._pressed = cmd
 
     def poll(self, t):
+        if self.repeat and self.sim_connected:   # appui maintenu : la commande se répète
+            for i, debut in self._held.items():
+                if t - debut >= DELAI_REPETITION and t - self._last.get(i, debut) >= self.repeat:
+                    self._last[i] = t
+                    self._sim("cmd", self.commands[i])
         if self._pressed is None:
             return None
         cmd, self._pressed = self._pressed, None

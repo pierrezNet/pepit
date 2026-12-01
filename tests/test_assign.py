@@ -105,6 +105,27 @@ class TestYaml(unittest.TestCase):
         self.assertEqual(nom, "landing_lights")
         self.accepte(nom, spec)
 
+    def test_poussoir_repete_tant_qu_on_appuie(self):
+        nom, spec = assign.construire(Detection("poussoir", [18]),
+                                      Element(COMMANDE, "sim/flight_controls/rudder_trim_right"),
+                                      {"repeter": True})
+        c = self.accepte(nom, spec)
+        c.sim_connected = True
+        etat = [0] * 32
+        c.update(etat, 0.0)
+        etat[18] = 1
+        c.update(etat, 1.0)                                  # appui : une commande
+        c.poll(1.0)
+        envoyees = [a for a in c.take_sim_actions()]
+        for t in (1.2, 1.45, 1.5, 1.6, 1.72):                # maintenu : répétée après 0,4 s
+            c.poll(t)
+            envoyees += c.take_sim_actions()
+        self.assertEqual(len(envoyees), 4)
+        etat[18] = 0
+        c.update(etat, 1.75)                                 # relâché : plus rien
+        c.poll(2.5)
+        self.assertEqual(c.take_sim_actions(), [])
+
     def test_interrupteur_deux_commandes(self):
         nom, spec = assign.construire(Detection("interrupteur", [12]),
                                       Element(COMMANDE, "sim/lights/landing_lights_on"),
@@ -172,16 +193,30 @@ class TestFichiers(unittest.TestCase):
         libre = next(i for i in range(32) if i not in assign.entrees_utilisees(ck, cid))
         nom, spec = assign.construire(Detection("poussoir", [libre]),
                                       Element(COMMANDE, "sim/lights/landing_lights_toggle"))
-        self.assertEqual(assign.enregistrer(self.avion, cid, nom, spec), "landing_lights")
+        self.assertEqual(assign.enregistrer(self.avion, cid, nom, spec), ("landing_lights", []))
         ck2 = config.load(self.avion)
         inst = ck2.instruments["assignations_io32"]
         self.assertEqual(inst.card, "io32")
         self.assertIn("landing_lights", inst.controls)
         self.assertIn(libre, assign.entrees_utilisees(ck2, "io32"))
-        # même nom, autre chose : un suffixe
+        # même entrée, autre commande : l'ancienne est remplacée (sinon le profil serait refusé)
         _n, autre = assign.construire(Detection("poussoir", [libre]),
                                       Element(COMMANDE, "sim/lights/landing_lights_on"))
-        self.assertEqual(assign.enregistrer(self.avion, cid, "landing_lights", autre), "landing_lights_2")
+        self.assertEqual(assign.enregistrer(self.avion, cid, "landing_on", autre),
+                         ("landing_on", ["landing_lights"]))
+        config.load(self.avion)                                  # le profil se charge
+        # supprimer
+        self.assertEqual(assign.assignations(self.avion, [libre], cid),
+                         [("assignations_io32", "landing_on")])
+        self.assertTrue(assign.supprimer(self.avion, "assignations_io32", "landing_on"))
+        self.assertNotIn("assignations_io32", config.load(self.avion).instruments)
+
+    def test_carte_cherchee_dans_tout_le_materiel(self):
+        materiel = os.path.join(self.tmp, "materiel.yaml")
+        # la TCA n'est pas utilisée par le 737, mais elle est déclarée : pas de doublon
+        self.assertNotIn("tq", config.load(self.avion).cards)
+        self.assertEqual(assign.carte_du_materiel(materiel, "TCA Q-Eng 1&2", "1-4.1.6"), "tq")
+        self.assertIsNone(assign.carte_du_materiel(materiel, "Inconnue", "1-1"))
 
     def test_ajouter_une_carte_a_materiel(self):
         materiel = os.path.join(self.tmp, "materiel.yaml")

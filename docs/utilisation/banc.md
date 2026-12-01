@@ -47,6 +47,15 @@ Selon la carte, la vue propose en plus :
 2. **Choisissez ce qu'elle fait.** Une recherche par mots-clés (« landing light », « transpondeur ») dans les fonctions du [dictionnaire](../configuration/dictionnaire.md) d'abord, puis dans les commandes et les datarefs de l'avion chargé, lus dans X-Plane. La valeur actuelle s'affiche pour un dataref. Selon le type : la commande de la position OFF (proposée d'office), les valeurs ON et OFF, le nom et la valeur de chaque position d'un sélecteur, le minimum, le maximum et le pas d'un encodeur.
 3. **Vérifiez et enregistrez.** Le YAML est montré avant d'être écrit ; « Essayer » l'envoie à X-Plane. « Enregistrer » l'ajoute à `assignations.yaml` dans le dossier de l'avion (et la carte à `config/materiel.yaml` si elle n'y est pas encore), puis recharge le profil : la commande fonctionne aussitôt.
 
+Une entrée ne sert qu'à une commande :
+
+- déjà affectée par l'assistant, elle est signalée à l'étape 1, avec un bouton **« Supprimer cette affectation »** ; en continuant, la nouvelle affectation remplace l'ancienne ;
+- utilisée dans un fichier du profil écrit à la main, l'assistant le dit et s'arrête : c'est ce fichier qu'il faut modifier.
+
+Pour un poussoir, **« Répéter tant que le bouton est enfoncé »** (cochée d'office pour un trim) renvoie la commande tous les dixièmes de seconde après 0,4 s d'appui (`repeter: 0.1`).
+
+Dans les résultats de la recherche, la description vient d'abord : « Rudder right » braque la gouverne, « Yaw trim right » est le trim.
+
 `assignations.yaml` reste un fichier ordinaire, qu'on peut ouvrir pour aller plus loin ; ses commentaires ne sont pas conservés quand l'assistant y ajoute une commande.
 
 ## Les jauges du bus FDBUS

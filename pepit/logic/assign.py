@@ -49,7 +49,10 @@ def construire(detection, cible, options=None, card_active_level=1):
     if kind == "poussoir":
         if not cible.is_command:
             raise AssignError("un poussoir envoie une commande : choisir une commande")
-        return nom, {"type": "commands", "inputs": {inputs[0]: cible.name}}
+        spec = {"type": "commands", "inputs": {inputs[0]: cible.name}}
+        if o.get("repeter"):                     # trim : répétée tant qu'on appuie
+            spec["repeter"] = 0.1
+        return nom, spec
     if kind == "interrupteur":
         if cible.is_switch_function:
             spec = {"type": "switch", "input": inputs[0], "fonction": cible.name}
@@ -98,6 +101,21 @@ def carte_du_profil(cockpit, product, usb_port):
     return None
 
 
+def carte_du_materiel(materiel, product, usb_port):
+    """Nom de la carte dans config/materiel.yaml (toutes les cartes, même celles que l'avion
+    chargé n'utilise pas), ou None."""
+    try:
+        with open(materiel, encoding="utf-8") as f:
+            cards = (yaml.safe_load(f) or {}).get("cards") or {}
+    except OSError:
+        return None
+    for cid, spec in cards.items():
+        if isinstance(spec, dict) and spec.get("product") == product and \
+                (spec.get("usb_port") is None or str(spec.get("usb_port")) == usb_port):
+            return cid
+    return None
+
+
 def entrees_utilisees(cockpit, cid):
     """{entrée: « instrument.commande »} des entrées de la carte déjà assignées."""
     out = {}
@@ -114,6 +132,8 @@ def ajouter_carte(materiel, product, usb_port, existantes):
     """Ajoute la carte à config/materiel.yaml (texte ajouté à la fin, commentaires gardés).
     Retourne son nom."""
     base = re.sub(r"[^a-z0-9]+", "_", product.lower()).strip("_") or "carte"
+    with open(materiel, encoding="utf-8") as f:                 # toutes les cartes du fichier
+        existantes = set(existantes) | set(((yaml.safe_load(f) or {}).get("cards") or {}))
     cid, n = base, 2
     while cid in existantes:
         cid, n = f"{base}_{n}", n + 1
@@ -131,27 +151,78 @@ def ajouter_carte(materiel, product, usb_port, existantes):
 
 
 def enregistrer(dossier, cid, nom, spec):
-    """Ajoute (ou remplace) la commande `nom` de la carte `cid` dans assignations.yaml.
-    Retourne le nom final (un suffixe est ajouté s'il est déjà pris par autre chose)."""
-    chemin = os.path.join(dossier, FICHIER)
-    data = {}
-    if os.path.exists(chemin):
-        with open(chemin, encoding="utf-8") as f:
-            data = yaml.safe_load(f) or {}
+    """Ajoute la commande `nom` de la carte `cid` à assignations.yaml. Une commande que
+    l'assistant y avait mise sur les mêmes entrées est remplacée (une entrée ne sert qu'à
+    une commande). Retourne (nom final, noms remplacés)."""
+    chemin, data = _lire(dossier)
     instruments = data.setdefault("instruments", {})
     iid = f"assignations_{cid}"
     inst = instruments.setdefault(iid, {"label": f"Assignations ({cid})", "card": cid,
                                         "controls": {}})
     controls = inst.setdefault("controls", {})
-    final, n = nom, 2
-    while final in controls and controls[final] != spec:
-        final, n = f"{nom}_{n}", n + 1
+    remplacees = [n for n, s_ in controls.items() if _entrees_de(s_) & _entrees_de(spec)]
+    for n in remplacees:
+        del controls[n]
+    final, k = nom, 2
+    while final in controls:
+        final, k = f"{nom}_{k}", k + 1
     controls[final] = spec
+    _ecrire(chemin, data)
+    return final, remplacees
+
+
+def _entrees_de(spec):
+    """Entrées utilisées par une commande (paramètres input, inputs, positions)."""
+    out = set()
+    if "input" in spec:
+        out.add(int(spec["input"]))
+    v = spec.get("inputs")
+    out |= {int(k) for k in (v.keys() if isinstance(v, dict) else v or [])}
+    out |= {int(x) for x in (spec.get("positions") or {}).values()}
+    return out
+
+
+def _lire(dossier):
+    chemin = os.path.join(dossier, FICHIER)
+    if not os.path.exists(chemin):
+        return chemin, {}
+    with open(chemin, encoding="utf-8") as f:
+        return chemin, yaml.safe_load(f) or {}
+
+
+def _ecrire(chemin, data):
     with open(chemin + ".tmp", "w", encoding="utf-8") as f:
         f.write(ENTETE)
         yaml.safe_dump(data, f, allow_unicode=True, sort_keys=False, default_flow_style=False)
     os.replace(chemin + ".tmp", chemin)
-    return final
+
+
+def assignations(dossier, entrees, cid):
+    """Commandes de assignations.yaml (écrites par l'assistant) qui utilisent ces entrées
+    de la carte `cid` : [(instrument, nom)]. Les autres fichiers ne sont pas concernés."""
+    _chemin, data = _lire(dossier)
+    out = []
+    for iid, inst in (data.get("instruments") or {}).items():
+        if inst.get("card") != cid:
+            continue
+        for nom, spec in (inst.get("controls") or {}).items():
+            if _entrees_de(spec) & set(entrees):
+                out.append((iid, nom))
+    return out
+
+
+def supprimer(dossier, iid, nom):
+    """Retire la commande `nom` de l'instrument `iid` de assignations.yaml (et l'instrument
+    s'il n'a plus de commande). Retourne vrai si elle y était."""
+    chemin, data = _lire(dossier)
+    inst = (data.get("instruments") or {}).get(iid)
+    if not inst or nom not in (inst.get("controls") or {}):
+        return False
+    del inst["controls"][nom]
+    if not inst["controls"]:
+        del data["instruments"][iid]
+    _ecrire(chemin, data)
+    return True
 
 
 def apercu(nom, spec):
