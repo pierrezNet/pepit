@@ -25,6 +25,7 @@ from ..sim import xplane_catalog
 from ..sim.xplane_web import XPlaneWeb
 
 REPERAGE_MAX = 60        # datarefs suivis au plus pendant un repérage (jamais tout l'avion)
+CALAGE = 1.5             # s : au début du repérage, ce qui bouge tout seul (mesures) est écarté
 
 CONSIGNES = {
     None: "Actionnez la commande du cockpit à assigner.",
@@ -350,7 +351,8 @@ class AssignDialog(QDialog):
         for ref in refs[:REPERAGE_MAX]:
             self._suivi.subscribe(ref)
         self._suivi.start()
-        self._depart, self._bouges = {}, {}
+        self._depart, self._bouges, self._bruit = {}, {}, set()
+        self._calage, self._calage_annonce = None, False                      # fin du calage, dès les premières valeurs
         self._suivi_timer.start()
         trop = f" (les {REPERAGE_MAX} premiers sur {len(refs)} : précisez la recherche)" \
             if len(refs) > REPERAGE_MAX else ""
@@ -362,12 +364,24 @@ class AssignDialog(QDialog):
             return
         changes = self._suivi.poll()
         neuf = False
+        maintenant = time.monotonic()
+        if changes and self._calage is None:
+            self._calage = maintenant + CALAGE
+        calage = self._calage is not None and maintenant < self._calage
         for ref, v in changes.items():
             if ref not in self._depart:
                 self._depart[ref] = v                    # première valeur : la référence
-            else:                    # X-Plane n'envoie que ce qui change : il a bougé, même
-                neuf = neuf or ref not in self._bouges   # s'il est revenu depuis (ressort)
+            elif calage:                                 # bouge tout seul (température,
+                self._bruit.add(ref)                     # carburant…) : écarté
+                self._depart[ref] = v
+            elif ref not in self._bruit:  # X-Plane n'envoie que ce qui change : il a bougé,
+                neuf = neuf or ref not in self._bouges   # même s'il est revenu (ressort)
                 self._bouges[ref] = (self._depart[ref], v)
+        if self._calage is not None and not calage and not getattr(self, "_calage_annonce", False):
+            self._calage_annonce = True
+            ecartes = f" ({len(self._bruit)} écartés : ils bougent tout seuls)" if self._bruit else ""
+            self.source.setText(f"Repérage prêt{ecartes}. Actionnez maintenant la commande à la"
+                                " souris dans le cockpit d'X-Plane.")
         if self._suivi.error and not self._suivi.connected:
             self.source.setText(f"Repérage : X-Plane ne répond pas ({self._suivi.error}).")
         if neuf:
