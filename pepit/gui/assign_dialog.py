@@ -7,6 +7,7 @@ L'affichage seulement : la reconnaissance (logic/learn.py), la recherche
 
 import os
 import threading
+import time
 
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QFont
@@ -17,6 +18,7 @@ from PySide6.QtWidgets import (QCheckBox, QDialog, QDoubleSpinBox, QFormLayout, 
 from ..logic import assign
 from ..logic.catalogue import COMMANDE, DATAREF, FONCTION, Catalogue, acceptables
 from ..logic.learn import Learner
+from ..logic.sim_controls import cadence
 from ..sim import xplane_catalog
 
 CONSIGNES = {
@@ -406,7 +408,10 @@ class AssignDialog(QDialog):
         actions = QHBoxLayout()
         self.essai_on = QPushButton("Essayer")
         self.essai_off = QPushButton("Essayer OFF")
-        self.essai_on.clicked.connect(lambda: self._essayer(True))
+        self.essai_on.pressed.connect(self._essai_appui)        # poussoir : tant qu'on
+        self.essai_on.released.connect(self._essai_relache)     # appuie (trim répété)
+        self.essai_on.clicked.connect(lambda: None if self._est_poussoir() else self._essayer(True))
+        self._essai_timer = QTimer(self, interval=20, timeout=self._essai_repete)
         self.essai_off.clicked.connect(lambda: self._essayer(False))
         self.enregistrer_btn = QPushButton("Enregistrer")
         self.enregistrer_btn.setDefault(True)
@@ -439,7 +444,8 @@ class AssignDialog(QDialog):
                       f" config/materiel.yaml (produit {d.info.product}, port {d.info.usb_port}).")
         self.ou.setText(texte)
         kind = self.detection.kind
-        self.essai_on.setText("Essayer ON" if kind == "interrupteur" else "Essayer")
+        self.essai_on.setText("Essayer ON" if kind == "interrupteur" else
+                              "Essayer (maintenir appuyé)" if self.spec.get("repeter") else "Essayer")
         self.essai_on.setVisible(kind in ("poussoir", "interrupteur"))
         self.essai_off.setVisible(kind == "interrupteur")
         self.resultat.clear()
@@ -449,6 +455,37 @@ class AssignDialog(QDialog):
     def _apercu(self):
         if hasattr(self, "spec"):
             self.yaml.setPlainText(assign.apercu(self.nom.text().strip() or "commande", self.spec))
+
+    def _est_poussoir(self):
+        return getattr(self, "spec", {}).get("type") == "commands"
+
+    def _essai_appui(self):
+        if not self._est_poussoir():
+            return
+        self._essayer(True)                          # l'appui : une commande tout de suite
+        cockpit = self.ctx.cockpit() if self.ctx else None
+        spec = cockpit.dictionary.resolve(self.spec, "essai") if cockpit else self.spec
+        self._essai_cmd = next(iter(spec["inputs"].values()))   # nom X-Plane (fonction résolue)
+        if self.spec.get("repeter"):                 # puis répétée, comme le vrai bouton
+            self._essai_debut = self._essai_dernier = time.monotonic()
+            self._essai_n = 1
+            self._essai_timer.start()
+
+    def _essai_relache(self):
+        if self._essai_timer.isActive():
+            self._essai_timer.stop()
+            self.resultat.setText(f"{self.resultat.text().split(' (')[0]} ({self._essai_n} envois)")
+
+    def _essai_repete(self):
+        sim = self.ctx.sim() if self.ctx else None
+        t = time.monotonic()
+        pas = cadence(float(self.spec["repeter"]), t - self._essai_debut,
+                      self.spec.get("accelerer", True))
+        if sim is None or pas is None or t - self._essai_dernier < pas:
+            return
+        self._essai_dernier = t
+        sim.command(self._essai_cmd)
+        self._essai_n += 1
 
     def _essayer(self, on):
         """Envoie à X-Plane ce que ferait la commande : c'est l'utilisateur qui le demande."""

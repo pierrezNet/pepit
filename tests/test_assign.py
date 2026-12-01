@@ -126,6 +126,32 @@ class TestYaml(unittest.TestCase):
         c.poll(2.5)
         self.assertEqual(c.take_sim_actions(), [])
 
+    def test_repetition_acceleree(self):
+        from pepit.logic.sim_controls import cadence
+        self.assertIsNone(cadence(0.1, 0.2))                 # pas encore
+        self.assertEqual(cadence(0.1, 0.5), 0.1)
+        self.assertEqual(cadence(0.1, 1.5), 0.05)            # 2× plus vite après 1 s
+        self.assertEqual(cadence(0.1, 3.0), 0.02)            # 5× après 2,5 s
+        self.assertEqual(cadence(0.1, 3.0, accelerer=False), 0.1)
+        nom, spec = assign.construire(Detection("poussoir", [18]),
+                                      Element(COMMANDE, "sim/flight_controls/rudder_trim_left"),
+                                      {"repeter": True})
+        c = self.accepte(nom, spec)
+        c.sim_connected = True
+        etat = [0] * 32
+        c.update(etat, 0.0)
+        etat[18] = 1
+        c.update(etat, 0.0)
+        def envois(debut, fin):                               # au rythme du moteur (20 ms)
+            n, t = 0, debut
+            while t < fin:
+                c.poll(t)
+                n += len(c.take_sim_actions())
+                t += 0.02
+            return n
+        lent, rapide = envois(0.4, 0.9), envois(3.0, 3.5)
+        self.assertGreater(rapide, 3 * lent)                 # nettement plus vite au bout de 3 s
+
     def test_interrupteur_deux_commandes(self):
         nom, spec = assign.construire(Detection("interrupteur", [12]),
                                       Element(COMMANDE, "sim/lights/landing_lights_on"),

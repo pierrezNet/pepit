@@ -52,7 +52,7 @@ Une entrée ne sert qu'à une commande :
 - déjà affectée par l'assistant, elle est signalée à l'étape 1, avec un bouton **« Supprimer cette affectation »** ; en continuant, la nouvelle affectation remplace l'ancienne ;
 - utilisée dans un fichier du profil écrit à la main, l'assistant le dit et s'arrête : c'est ce fichier qu'il faut modifier.
 
-Pour un poussoir, **« Répéter tant que le bouton est enfoncé »** (cochée d'office pour un trim) renvoie la commande tous les dixièmes de seconde après 0,4 s d'appui (`repeter: 0.1`).
+Pour un poussoir, **« Répéter tant que le bouton est enfoncé »** (cochée d'office pour un trim) renvoie la commande après 0,4 s d'appui, dix fois par seconde, puis de plus en plus vite : deux fois plus au bout d'une seconde, cinq fois au bout de 2,5 s (`repeter: 0.1` ; `accelerer: false` pour garder le même rythme). Le bouton « Essayer » se maintient alors appuyé, comme le vrai bouton.
 
 Dans les résultats de la recherche, la description vient d'abord : « Rudder right » braque la gouverne, « Yaw trim right » est le trim.
 
