@@ -1,0 +1,38 @@
+# Commandes assignées avec l'assistant de la page Cartes (Pepit). Fichier ordinaire :
+# on peut le modifier à la main (les commentaires ne sont pas conservés).
+instruments:
+  assignations_tq:
+    label: Assignations (tq)
+    card: tq
+    controls:
+      rudder_trim_right:
+        type: commands
+        inputs:
+          18: sim/flight_controls/rudder_trim_right
+        repeter: 0.1
+      rudder_trim_left:
+        type: commands
+        inputs:
+          17: sim/flight_controls/rudder_trim_left
+        repeter: 0.1
+      park_brake:
+        type: switch
+        input: 19
+        command_on: sim/flight_controls/park_brake_set
+        command_off: sim/flight_controls/park_brake_release
+      selecteur_demarrage:
+        type: selector
+        positions:
+          '2': 21
+          'OFF': 22
+          '3': 23
+          '4': 24
+          INUTILISEE: 25
+        default: '1'
+        dataref: thranda/electrical/StarterSel
+        dataref_values:
+          '1': 0
+          '2': 1
+          'OFF': 2
+          '3': 3
+          '4': 4
