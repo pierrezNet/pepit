@@ -512,6 +512,8 @@ class AssignDialog(QDialog):
             if cle == "positions":
                 noms = [n.text().strip() or f"POS{k}" for k, (n, _v) in enumerate(champ)]
                 valeurs = [v.value() for _n, v in champ]
+                if noms[0] in noms[1:]:      # une position s'appelle comme le repos (« OFF » au
+                    noms[0] = "AUCUNE"       # centre d'un rotatif) : le repos change de nom
                 o["defaut"], o["libelles"] = noms[0], noms[1:]
                 o["valeurs"] = {n: _nombre(v) for n, v in zip(noms, valeurs)}
             elif isinstance(champ, QLineEdit):

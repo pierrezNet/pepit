@@ -821,6 +821,7 @@ class PanelWindow(QMainWindow):
             outer = QVBoxLayout(page)
             outer.addWidget(QLabel(f"<i>carte « {inst.card} » ({cockpit.cards[inst.card].product})</i>"))
             lay = QGridLayout()
+            g = 0                    # rang parmi les commandes rangées en trois colonnes
             for k, (name, ctrl) in enumerate(inst.controls.items()):
                 if isinstance(ctrl, RjAutopilot):          # sur toute la largeur, sous les afficheurs
                     w = AutopilotWidget(ctrl)
@@ -840,7 +841,8 @@ class PanelWindow(QMainWindow):
                 else:
                     w = (DmeWidget(ctrl) if isinstance(ctrl, DmeIndicator)
                          else GaugeWidget(ctrl) if isinstance(ctrl, Gauge) else ControlWidget(ctrl))
-                    lay.addWidget(w, k // 3, k % 3)
+                    lay.addWidget(w, g // 3, g % 3)   # les commandes sur toute la largeur
+                    g += 1                             # ne comptent pas (sinon : trous)
                 self.widgets[(inst.id, name)] = w
             outer.addLayout(lay)
             outer.addStretch()
@@ -864,16 +866,27 @@ class PanelWindow(QMainWindow):
 
     def _show_status(self, status=None):
         status = status or self.engine.status
-        parts = [f"<b>{cid}</b> ({self.engine.cockpit.cards[cid].product}) : "
-                 f"<span style='color:{'#4c4' if st.startswith('connectée') else '#e55'}'>{st}</span>"
-                 for cid, st in status.items()]
+        # un résumé ici ; le détail carte par carte au survol (et page Périphériques)
+        detail = [f"{cid} ({self.engine.cockpit.cards[cid].product}) : {st}"
+                  for cid, st in status.items()]
+        n = len(status)
+        ok_cartes = sum(1 for st in status.values() if st.startswith("connectée"))
+        attente = sum(1 for st in status.values() if st.startswith("en attente"))
+        absentes = n - ok_cartes - attente
+        resume = [f"<b>Cartes</b> : <span style='color:#4c4'>{ok_cartes} connectée(s)</span> sur {n}"]
+        if attente:
+            resume.append(f"<span style='color:#e0a030'>{attente} en attente</span>")
+        if absentes:
+            resume.append(f"<span style='color:#e55'>{absentes} non trouvée(s) ou en erreur</span>")
+        texte = ", ".join(resume)
         if self.engine.cockpit.sim:
             ok = self.engine.sim_connected
             plane = self.engine.aircraft
-            parts.append("<b>X-Plane</b> : " + (
+            texte += " &nbsp;·&nbsp; <b>X-Plane</b> : " + (
                 f"<span style='color:#4c4'>connecté{' — avion ' + plane if plane else ''}</span>" if ok else
-                "<span style='color:#e55'>en attente (lancez X-Plane)</span>"))
-        self.cards_label.setText(" &nbsp; ".join(parts))
+                "<span style='color:#e55'>en attente (lancez X-Plane)</span>")
+        self.cards_label.setText(texte)
+        self.cards_label.setToolTip("\n".join(detail) + "\n\nDétail des périphériques : page Périphériques")
 
     def _step(self):
         if not self.engine:
