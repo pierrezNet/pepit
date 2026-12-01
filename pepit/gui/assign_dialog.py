@@ -22,6 +22,9 @@ from ..logic.catalogue import COMMANDE, DATAREF, FONCTION, Catalogue, acceptable
 from ..logic.learn import Learner
 from ..logic.sim_controls import cadence
 from ..sim import xplane_catalog
+from ..sim.xplane_web import XPlaneWeb
+
+REPERAGE_MAX = 60        # datarefs suivis au plus pendant un repérage (jamais tout l'avion)
 
 CONSIGNES = {
     None: "Actionnez la commande du cockpit à assigner.",
@@ -92,6 +95,8 @@ class AssignDialog(QDialog):
             return
         if n == 0:
             self._recommencer()                      # une nouvelle commande à reconnaître
+        if n != 1 and hasattr(self, "reperer_btn"):
+            self.reperer_btn.setChecked(False)       # le repérage ne survit pas à l'étape 2
         self.pages.setCurrentIndex(n)
         self.titre.setText(["1. Actionnez la commande", "2. Que doit-elle faire dans X-Plane ?",
                             "3. Vérifier et enregistrer"][n])
@@ -110,6 +115,7 @@ class AssignDialog(QDialog):
 
     def closeEvent(self, event):
         self._valeur_timer.stop()
+        self._arreter_suivi()
         try:
             self.view.input_seen.disconnect(self._entree)
         except (RuntimeError, TypeError):
@@ -236,7 +242,19 @@ class AssignDialog(QDialog):
         self.recherche.setPlaceholderText("Mots-clés : « landing light », « transpondeur », « beacon »…")
         self._recherche_timer = QTimer(self, singleShot=True, interval=250, timeout=self._chercher)
         self.recherche.textChanged.connect(lambda _t: self._recherche_timer.start())
-        lay.addWidget(self.recherche)
+        ligne = QHBoxLayout()
+        ligne.addWidget(self.recherche, 1)
+        self.reperer_btn = QPushButton("Repérer dans le cockpit")
+        self.reperer_btn.setCheckable(True)
+        self.reperer_btn.setToolTip("Suit les datarefs de la recherche (au plus 60) : actionnez la"
+                                    " commande à la souris dans le cockpit d'X-Plane, ceux qui"
+                                    " bougent passent en tête")
+        self.reperer_btn.toggled.connect(self._reperer)
+        ligne.addWidget(self.reperer_btn)
+        lay.addLayout(ligne)
+        self._suivi = None            # XPlaneWeb pendant un repérage
+        self._depart, self._bouges = {}, {}
+        self._suivi_timer = QTimer(self, interval=200, timeout=self._suivi_poll)
         self.source = QLabel("Lecture de la liste d'X-Plane…")
         self.source.setStyleSheet("color:#999;")
         lay.addWidget(self.source)
@@ -280,8 +298,23 @@ class AssignDialog(QDialog):
         self.resultats.clear()
         if self.catalogue is None or self.detection is None:
             return
-        found = self.catalogue.rechercher(self.recherche.text(), acceptables(self.detection.kind))
-        for e in found:
+        found = self.catalogue.rechercher(self.recherche.text(), acceptables(self.detection.kind),
+                                          limite=200)
+        self._trouves = found
+        if self._bouges:                                 # repérage : ceux qui ont bougé d'abord
+            found = sorted(found, key=lambda e: self._dataref_de(e) not in self._bouges)
+        for e in found[:60]:
+            ref = self._dataref_de(e)
+            if ref in self._bouges:
+                avant, apres = self._bouges[ref]
+                item = QListWidgetItem(f"★ a bougé ({_court(avant)} → {_court(apres)})   ·   "
+                                       f"{e.name}   [{ETIQUETTES[e.kind]}]")
+                item.setData(Qt.UserRole, e)
+                f = item.font()
+                f.setBold(True)
+                item.setFont(f)
+                self.resultats.addItem(item)
+                continue
             texte = (f"{e.description}   ·   {e.name}" if e.description else e.name) \
                 + f"   [{ETIQUETTES[e.kind]}]"
             item = QListWidgetItem(texte)
@@ -289,6 +322,56 @@ class AssignDialog(QDialog):
             self.resultats.addItem(item)
         if not found and self.recherche.text().strip():
             self.resultats.addItem("Rien trouvé : essayez d'autres mots (en anglais pour X-Plane).")
+
+    # ------------------------------------------------------------ repérage à la souris
+    def _reperer(self, actif):
+        self._arreter_suivi()
+        if not actif:
+            self.source.setText("Repérage arrêté.")
+            return
+        refs = []
+        for e in getattr(self, "_trouves", []):
+            ref = self._dataref_de(e)
+            if ref and ref not in refs:
+                refs.append(ref)
+        if not refs:
+            self.source.setText("Rien à suivre : tapez d'abord des mots-clés qui trouvent des datarefs"
+                                " (« start », « brake »…).")
+            self.reperer_btn.setChecked(False)
+            return
+        host, port = self.ctx.web_address() if self.ctx else ("127.0.0.1", 8086)
+        self._suivi = XPlaneWeb(host, port)
+        for ref in refs[:REPERAGE_MAX]:
+            self._suivi.subscribe(ref)
+        self._suivi.start()
+        self._depart, self._bouges = {}, {}
+        self._suivi_timer.start()
+        trop = f" (les {REPERAGE_MAX} premiers sur {len(refs)} : précisez la recherche)" \
+            if len(refs) > REPERAGE_MAX else ""
+        self.source.setText(f"Repérage : {min(len(refs), REPERAGE_MAX)} datarefs suivis{trop}."
+                            " Actionnez la commande à la souris dans le cockpit d'X-Plane.")
+
+    def _suivi_poll(self):
+        if self._suivi is None:
+            return
+        changes = self._suivi.poll()
+        neuf = False
+        for ref, v in changes.items():
+            if ref not in self._depart:
+                self._depart[ref] = v                    # première valeur : la référence
+            elif v != self._depart[ref]:
+                neuf = neuf or ref not in self._bouges
+                self._bouges[ref] = (self._depart[ref], v)
+        if self._suivi.error and not self._suivi.connected:
+            self.source.setText(f"Repérage : X-Plane ne répond pas ({self._suivi.error}).")
+        if neuf:
+            self._chercher()
+
+    def _arreter_suivi(self):
+        self._suivi_timer.stop()
+        if self._suivi is not None:
+            self._suivi.close()
+            self._suivi = None
 
     def _choisir(self, item, _previous=None):
         e = item.data(Qt.UserRole) if item is not None else None
@@ -582,6 +665,15 @@ class AssignDialog(QDialog):
                               " assigner une autre.")
         self.enregistrer_btn.setEnabled(False)
         QTimer.singleShot(1500, lambda: self.enregistrer_btn.setEnabled(True))
+
+
+def _court(v):
+    """Valeur en peu de caractères (un tableau : ses premiers éléments)."""
+    if isinstance(v, list):
+        return "[" + ", ".join(_court(x) for x in v[:4]) + (", …]" if len(v) > 4 else "]")
+    if isinstance(v, float):
+        return f"{v:.3g}"
+    return str(v)
 
 
 def _nombre(v):

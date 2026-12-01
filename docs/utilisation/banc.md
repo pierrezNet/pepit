@@ -52,6 +52,8 @@ Une entrée ne sert qu'à une commande :
 - déjà affectée par l'assistant, elle est signalée à l'étape 1, avec un bouton **« Supprimer cette affectation »** ; en continuant, la nouvelle affectation remplace l'ancienne ;
 - utilisée dans un fichier du profil écrit à la main, l'assistant le dit et s'arrête : c'est ce fichier qu'il faut modifier.
 
+**Repérer dans le cockpit.** Si l'on ne connaît pas le nom de la commande de l'avion, on tape des mots-clés larges (« start », « brake »), on clique « Repérer dans le cockpit », puis on actionne la commande **à la souris** dans le cockpit 3D d'X-Plane : les datarefs qui bougent passent en tête, marqués « ★ a bougé (0 → 1) ». Seuls les datarefs de la recherche sont suivis, 60 au plus, jamais tout l'avion (lire en masse les valeurs d'un avion peut le faire planter). X-Plane ne dit pas quelle commande a été déclenchée : on trouve le dataref, puis les commandes voisines par leurs noms.
+
 Pour un interrupteur relié à une commande, Pepit propose la paire de commandes ON et OFF qu'X-Plane fournit (`…_on` / `…_off`, `…_set` / `…_release`…). Une bascule (`…_toggle`) ne sert qu'à défaut de paire, et alors avec un dataref d'état : elle n'est envoyée que si l'avion n'est pas déjà dans la position de l'interrupteur. Sans cela, un aller-retour de l'interrupteur ne ferait basculer qu'une fois.
 
 Pour un poussoir, **« Répéter tant que le bouton est enfoncé »** (cochée d'office pour un trim) renvoie la commande après 0,4 s d'appui, dix fois par seconde, puis de plus en plus vite : deux fois plus au bout d'une seconde, cinq fois au bout de 2,5 s (`repeter: 0.1` ; `accelerer: false` pour garder le même rythme). Le bouton « Essayer » se maintient alors appuyé, comme le vrai bouton.
