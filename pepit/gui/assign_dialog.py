@@ -341,6 +341,9 @@ class AssignDialog(QDialog):
             ref = self._dataref_de(e)
             if ref and ref not in refs:
                 refs.append(ref)
+        # ceux de l'avion d'abord (on clique presque toujours une commande de l'avion), puis
+        # ceux d'X-Plane (sim/…), nombreux et aux noms courts, qui passaient devant
+        refs.sort(key=lambda r: r.startswith("sim/"))
         if not refs:
             self.source.setText("Rien à suivre : tapez d'abord des mots-clés qui trouvent des datarefs"
                                 " (« start », « brake »…).")
