@@ -83,6 +83,27 @@ class TestCatalogue(unittest.TestCase):
         encodeur = self.cat.rechercher("landing", acceptables("encodeur"))
         self.assertEqual([e.name for e in encodeur], ["sim/cockpit2/switches/landing_lights_on"])
 
+    def test_bascule_remplacee_par_sa_paire(self):
+        cat = Catalogue.construire(None, commandes=[
+            {"name": "sim/flight_controls/park_brake_set"}, {"name": "sim/flight_controls/park_brake_release"},
+            {"name": "sim/flight_controls/park_brake_toggle"}, {"name": "sim/lights/strobe_toggle"},
+            {"name": "sim/lights/landing_lights_off"}, {"name": "sim/lights/landing_lights_on"}],
+            datarefs=[{"name": "sim/cockpit2/switches/strobe_lights_on", "value_type": "int"},
+                      {"name": "sim/cockpit2/controls/parking_brake_ratio", "value_type": "float"}])
+        self.assertEqual(cat.paire("sim/flight_controls/park_brake_toggle"),
+                         ("sim/flight_controls/park_brake_set", "sim/flight_controls/park_brake_release"))
+        self.assertEqual(cat.paire("sim/lights/landing_lights_off"),
+                         ("sim/lights/landing_lights_on", "sim/lights/landing_lights_off"))
+        self.assertEqual(cat.paire("sim/lights/strobe_toggle"), (None, None))   # pas de paire
+        self.assertEqual(cat.etat_de("sim/lights/strobe_toggle"), "sim/cockpit2/switches/strobe_lights_on")
+        # sans paire : bascule et état
+        nom, spec = assign.construire(Detection("interrupteur", [19]),
+                                      Element(COMMANDE, "sim/lights/strobe_toggle"),
+                                      {"etat": "sim/cockpit2/switches/strobe_lights_on"})
+        self.assertEqual((spec["toggle_command"], spec["state_dataref"]),
+                         ("sim/lights/strobe_toggle", "sim/cockpit2/switches/strobe_lights_on"))
+        controls.make(nom, spec)
+
     def test_commande_opposee(self):
         self.assertEqual(self.cat.oppose("sim/lights/landing_lights_on"),
                          "sim/lights/landing_lights_off")

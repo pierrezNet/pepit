@@ -43,7 +43,7 @@ Selon la carte, la vue propose en plus :
 
 « Assigner une commande… » (en haut de la page) relie une commande de la carte affichée à X-Plane, en trois étapes :
 
-1. **Actionnez la commande.** Pepit reconnaît l'entrée et le type : un interrupteur reste basculé, un poussoir revient seul, un encodeur se tourne de quelques crans vers la droite, un sélecteur se parcourt position par position. Il signale une entrée déjà utilisée par le profil.
+1. **Actionnez la commande.** Pepit reconnaît l'entrée et le type : un interrupteur reste basculé, un poussoir revient seul, un encodeur se tourne de quelques crans vers la droite, un sélecteur se parcourt position par position. Pour un interrupteur, dites dans quelle position il est maintenant (ON ou OFF) : c'est ce qui fixe le sens. Pepit signale aussi une entrée déjà utilisée par le profil.
 2. **Choisissez ce qu'elle fait.** Une recherche par mots-clés (« landing light », « transpondeur ») dans les fonctions du [dictionnaire](../configuration/dictionnaire.md) d'abord, puis dans les commandes et les datarefs de l'avion chargé, lus dans X-Plane. La valeur actuelle s'affiche pour un dataref. Selon le type : la commande de la position OFF (proposée d'office), les valeurs ON et OFF, le nom et la valeur de chaque position d'un sélecteur, le minimum, le maximum et le pas d'un encodeur.
 3. **Vérifiez et enregistrez.** Le YAML est montré avant d'être écrit ; « Essayer » l'envoie à X-Plane. « Enregistrer » l'ajoute à `assignations.yaml` dans le dossier de l'avion (et la carte à `config/materiel.yaml` si elle n'y est pas encore), puis recharge le profil : la commande fonctionne aussitôt.
 
@@ -51,6 +51,8 @@ Une entrée ne sert qu'à une commande :
 
 - déjà affectée par l'assistant, elle est signalée à l'étape 1, avec un bouton **« Supprimer cette affectation »** ; en continuant, la nouvelle affectation remplace l'ancienne ;
 - utilisée dans un fichier du profil écrit à la main, l'assistant le dit et s'arrête : c'est ce fichier qu'il faut modifier.
+
+Pour un interrupteur relié à une commande, Pepit propose la paire de commandes ON et OFF qu'X-Plane fournit (`…_on` / `…_off`, `…_set` / `…_release`…). Une bascule (`…_toggle`) ne sert qu'à défaut de paire, et alors avec un dataref d'état : elle n'est envoyée que si l'avion n'est pas déjà dans la position de l'interrupteur. Sans cela, un aller-retour de l'interrupteur ne ferait basculer qu'une fois.
 
 Pour un poussoir, **« Répéter tant que le bouton est enfoncé »** (cochée d'office pour un trim) renvoie la commande après 0,4 s d'appui, dix fois par seconde, puis de plus en plus vite : deux fois plus au bout d'une seconde, cinq fois au bout de 2,5 s (`repeter: 0.1` ; `accelerer: false` pour garder le même rythme). Le bouton « Essayer » se maintient alors appuyé, comme le vrai bouton.
 

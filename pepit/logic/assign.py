@@ -40,7 +40,8 @@ def nom_court(text):
 
 def construire(detection, cible, options=None, card_active_level=1):
     """(nom proposé, paramètres YAML) de la commande. `cible` : catalogue.Element ;
-    `options` : commande_off, valeur_on, valeur_off (interrupteur sur un dataref),
+    `options` : commande_on, commande_off (interrupteur), etat, etat_on (bascule sans
+    paire : état lu dans X-Plane), valeur_on, valeur_off (interrupteur sur un dataref),
     libelles, defaut, valeurs (sélecteur), min, max, pas, boucle (encodeur)."""
     o = dict(options or {})
     kind, inputs = detection.kind, list(detection.inputs)
@@ -56,8 +57,14 @@ def construire(detection, cible, options=None, card_active_level=1):
     if kind == "interrupteur":
         if cible.is_switch_function:
             spec = {"type": "switch", "input": inputs[0], "fonction": cible.name}
+        elif cible.is_command and o.get("etat") and not o.get("commande_off"):
+            # bascule sans paire : envoyée tant que l'avion n'est pas dans la position
+            spec = {"type": "switch", "input": inputs[0],
+                    "toggle_command": o.get("commande_on") or cible.name,
+                    "state_dataref": o["etat"], "state_on": o.get("etat_on", 1)}
         elif cible.is_command:
-            spec = {"type": "switch", "input": inputs[0], "command_on": cible.name}
+            spec = {"type": "switch", "input": inputs[0],
+                    "command_on": o.get("commande_on") or cible.name}
             if o.get("commande_off"):
                 spec["command_off"] = o["commande_off"]
         elif cible.is_writable_value:

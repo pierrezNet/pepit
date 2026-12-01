@@ -8,12 +8,14 @@ L'affichage seulement : la reconnaissance (logic/learn.py), la recherche
 import os
 import threading
 import time
+from dataclasses import replace
 
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QFont
-from PySide6.QtWidgets import (QCheckBox, QDialog, QDoubleSpinBox, QFormLayout, QGridLayout,
-                               QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                               QPlainTextEdit, QPushButton, QStackedWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDoubleSpinBox, QFormLayout,
+                               QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+                               QListWidgetItem, QPlainTextEdit, QPushButton, QRadioButton,
+                               QStackedWidget, QVBoxLayout, QWidget)
 
 from ..logic import assign
 from ..logic.catalogue import COMMANDE, DATAREF, FONCTION, Catalogue, acceptables
@@ -23,7 +25,7 @@ from ..sim import xplane_catalog
 
 CONSIGNES = {
     None: "Actionnez la commande du cockpit à assigner.",
-    "interrupteur": "Interrupteur : laissez-le dans sa nouvelle position.",
+    "interrupteur": "Interrupteur : basculez-le, puis dites dans quelle position il est (ON ou OFF).",
     "poussoir": "Poussoir : un appui bref suffit.",
     "encodeur": "Encodeur : tournez de quelques crans vers la droite (sens horaire).",
     "selecteur": "Sélecteur : passez par toutes ses positions, dans l'ordre.",
@@ -129,6 +131,20 @@ class AssignDialog(QDialog):
         self.reconnu.setFont(f)
         self.reconnu.setAlignment(Qt.AlignCenter)
         lay.addWidget(self.reconnu, 1)
+        # interrupteur : sa position actuelle, pour ne pas inverser ON et OFF
+        self.position = QWidget()
+        pl = QHBoxLayout(self.position)
+        pl.setContentsMargins(0, 0, 0, 0)
+        pl.addWidget(QLabel("Dans quelle position est-il maintenant ?"))
+        self.pos_on, self.pos_off = QRadioButton("ON"), QRadioButton("OFF")
+        self.pos_on.setChecked(True)
+        groupe = QButtonGroup(self.position)
+        for b in (self.pos_on, self.pos_off):
+            groupe.addButton(b)
+            pl.addWidget(b)
+        pl.addStretch()
+        self.position.hide()
+        lay.addWidget(self.position)
         self.avertissement = QLabel()
         self.avertissement.setWordWrap(True)
         self.avertissement.setStyleSheet("color:#e0a030; font-weight:bold;")
@@ -150,6 +166,8 @@ class AssignDialog(QDialog):
         self.reconnu.setText("En attente…")
         self.avertissement.clear()
         self.supprimer_btn.hide()
+        self.position.hide()
+        self.pos_on.setChecked(True)
         self._etat_suivant()
 
     def _entree(self, index, value, t):
@@ -160,6 +178,7 @@ class AssignDialog(QDialog):
         if self.detection is None:
             return
         self.reconnu.setText(self.detection.describe().capitalize())
+        self.position.setVisible(self.detection.kind == "interrupteur")
         notes = [self.detection.message] if self.detection.message else []
         prises = self._entrees_prises()
         self._miennes = self._affectations()
@@ -330,10 +349,34 @@ class AssignDialog(QDialog):
             self.options_lay.addRow(repete)
             self.champs["repeter"] = repete
         elif d.kind == "interrupteur" and e.kind == COMMANDE:
-            off = QLineEdit(self.catalogue.oppose(e.name) or "")
-            off.setPlaceholderText("(aucune)")
-            self.options_lay.addRow("Commande pour OFF :", off)
-            self.champs["commande_off"] = off
+            on, off = self.catalogue.paire(e.name)
+            if on is None:                      # bascule sans paire : l'état fait foi
+                on = e.name
+                note = QLabel(f"« {e.name.rsplit('/', 1)[-1]} » bascule : envoyée seulement tant"
+                              " que l'avion n'est pas dans la position de l'interrupteur, d'après"
+                              " le dataref d'état ci-dessous.")
+                note.setWordWrap(True)
+                self.options_lay.addRow(note)
+            elif e.name.endswith("_toggle"):
+                note = QLabel(f"Plutôt que la bascule, la paire {on.rsplit('/', 1)[-1]} /"
+                              f" {off.rsplit('/', 1)[-1]} : l'interrupteur et l'avion restent d'accord.")
+                note.setWordWrap(True)
+                self.options_lay.addRow(note)
+            champ_on = QLineEdit(on)
+            champ_off = QLineEdit(off or "")
+            champ_off.setPlaceholderText("(aucune)")
+            self.options_lay.addRow("Commande pour ON :", champ_on)
+            self.options_lay.addRow("Commande pour OFF :", champ_off)
+            self.champs["commande_on"], self.champs["commande_off"] = champ_on, champ_off
+            if not off:
+                etat = QLineEdit(self.catalogue.etat_de(e.name) or "")
+                etat.setPlaceholderText("dataref d'état (ex. sim/cockpit2/controls/parking_brake_ratio)")
+                valeur = QDoubleSpinBox()
+                valeur.setRange(-1e6, 1e6)
+                valeur.setValue(1)
+                self.options_lay.addRow("État lu dans X-Plane :", etat)
+                self.options_lay.addRow("Valeur de l'état en ON :", valeur)
+                self.champs["etat"], self.champs["etat_on"] = etat, valeur
         elif d.kind == "interrupteur" and e.is_writable_value and not e.is_switch_function:
             for cle, defaut in (("valeur_on", 1), ("valeur_off", 0)):
                 champ = QDoubleSpinBox()
@@ -428,8 +471,12 @@ class AssignDialog(QDialog):
         return w
 
     def _preparer_fin(self):
+        detection = self.detection
+        if detection.kind == "interrupteur" and self.pos_off.isChecked():
+            # laissé sur OFF : la position ON est l'autre
+            detection = replace(detection, active_level=1 - detection.active_level)
         try:
-            nom, self.spec = assign.construire(self.detection, self.cible, self._lire_options(),
+            nom, self.spec = assign.construire(detection, self.cible, self._lire_options(),
                                                self.view.detected.type.active_level)
         except assign.AssignError as e:
             self.detail.setText(f"<span style='color:#e55'>{e}</span>")

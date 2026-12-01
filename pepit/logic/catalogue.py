@@ -12,6 +12,14 @@ from dataclasses import dataclass, field
 FONCTION, COMMANDE, DATAREF = "fonction", "commande", "dataref"
 ORDRE = {FONCTION: 0, COMMANDE: 1, DATAREF: 2}
 NUMERIQUES = {"int", "float", "double"}
+# commandes des deux positions d'un interrupteur, dans X-Plane (position ON d'abord)
+PAIRES = (("_on", "_off"), ("_set", "_release"), ("_open", "_close"), ("_engage", "_disengage"),
+          ("_arm", "_disarm"), ("_extend", "_retract"), ("_start", "_stop"), ("_up", "_dn"),
+          ("_up", "_down"))
+
+
+def est_bascule(commande):
+    return commande.endswith("_toggle")
 
 
 @dataclass(frozen=True)
@@ -82,15 +90,50 @@ class Catalogue:
         trouves.sort(key=lambda r: r[:4])
         return [r[-1] for r in trouves[:limite]]
 
+    def _commandes(self):
+        return {e.name for e in self.elements if e.kind == COMMANDE}
+
     def oppose(self, commande):
-        """Commande de l'autre position d'un interrupteur : …_on ↔ …_off, …_up ↔ …_down."""
-        paires = (("_on", "_off"), ("_up", "_dn"), ("_up", "_down"), ("on", "off"))
-        noms = {e.name for e in self.elements if e.kind == COMMANDE}
-        for a, b in paires:
+        """Commande de l'autre position d'un interrupteur : …_on ↔ …_off, …_set ↔ …_release…"""
+        noms = self._commandes()
+        for a, b in PAIRES:
             for x, y in ((a, b), (b, a)):
                 if commande.endswith(x) and commande[: -len(x)] + y in noms:
                     return commande[: -len(x)] + y
         return None
+
+    def paire(self, commande):
+        """(commande ON, commande OFF) pour un interrupteur. Une bascule (…_toggle) est
+        remplacée par la paire qui existe (park_brake_toggle → park_brake_set / _release) ;
+        sinon (None, None) : il faudra la bascule et l'état lu dans X-Plane."""
+        if est_bascule(commande):
+            base = commande[: -len("_toggle")]
+            noms = self._commandes()
+            for on, off in PAIRES:
+                if base + on in noms and base + off in noms:
+                    return base + on, base + off
+            return None, None
+        autre = self.oppose(commande)
+        for on, off in PAIRES:
+            if commande.endswith(off) and autre:             # « _off » choisi : on remet dans l'ordre
+                return autre, commande
+        return commande, autre
+
+    def etat_de(self, commande):
+        """Dataref qui donne l'état d'une bascule (pour garder l'interrupteur et l'avion
+        d'accord) : celui dont le nom reprend le plus de mots de la commande."""
+        mots = [m for m in sans_accents(commande.rsplit("/", 1)[-1]).split("_")
+                if m and m not in ("toggle", "cmd", "command")]
+        meilleur, score = None, 0
+        for e in self.elements:
+            if e.kind != DATAREF or e.value_type not in NUMERIQUES:
+                continue
+            nom = sans_accents(e.name)
+            n = sum(1 for m in mots if m in nom)
+            n += 0.5 if "/cockpit2/" in e.name else 0
+            if n > score and n >= len(mots) - 0.5:
+                meilleur, score = e.name, n
+        return meilleur
 
 
 # ce que chaque commande du cockpit peut piloter
