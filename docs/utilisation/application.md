@@ -8,7 +8,7 @@ bin/pepit-cartes          # le banc de test des cartes
 bin/pepit-peripheriques   # les périphériques USB, leur accès et leur historique
 ```
 
-Si Pepit tourne déjà, le lanceur n'ouvre pas un second programme : il ajoute sa page à celui qui est ouvert, puis s'arrête. Lancer `pepit-cartes` puis `pepit-peripheriques` donne donc une seule application avec deux pages.
+Les trois pages se partagent **une seule fenêtre**. Si Pepit tourne déjà, le lanceur n'ouvre pas un second programme : il affiche sa page dans la fenêtre de Pepit, puis s'arrête.
 
 | Page | Ce qu'elle montre | Détails |
 |---|---|---|
@@ -16,11 +16,15 @@ Si Pepit tourne déjà, le lanceur n'ouvre pas un second programme : il ajoute s
 | **Cartes** | chaque carte telle qu'elle est : entrées, axes, sorties, jauges | [La page Cartes](banc.md) |
 | **Périphériques** | tout ce qui est branché en USB, l'accès de Pepit, l'historique, le bouton « Autoriser » | [La page Périphériques](peripheriques.md) |
 
+## Changer de page
+
+Pepit pose une icône dans la barre du haut de l'écran. Son menu liste les trois pages ; une **coche** marque celle qui est affichée, et un clic en change. Au clavier, dans la fenêtre : **Ctrl+1** (Simulateur), **Ctrl+2** (Cartes), **Ctrl+3** (Périphériques). Un clic sur l'icône rouvre la fenêtre sur la dernière page.
+
 ## Fermer, ce n'est pas quitter
 
-Pepit pose une icône dans la barre du haut de l'écran. Fermer une page la cache seulement : le cockpit continue de tourner, relié aux cartes et à X-Plane. L'icône rouvre les pages, lance X-Plane, et son menu « Quitter Pepit » arrête tout.
+La croix de la fenêtre la cache seulement : le cockpit continue de tourner, relié aux cartes et à X-Plane. Le menu de l'icône la rouvre, lance X-Plane, et « Quitter Pepit » arrête tout.
 
-Sans barre d'icônes (certains bureaux), fermer la dernière page arrête Pepit.
+Sans barre d'icônes (certains bureaux), la fenêtre a son propre menu « Pages », et la fermer arrête Pepit.
 
 ## Les cartes partagées
 

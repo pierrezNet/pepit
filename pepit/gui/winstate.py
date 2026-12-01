@@ -45,3 +45,10 @@ def remember(window, key, default_size):
     if geometry is None or not window.restoreGeometry(geometry):
         window.resize(*default_size)
     window.installEventFilter(_Saver(window, key))
+
+
+def forget(window):
+    """La fenêtre devient une page d'une autre fenêtre : elle ne retient plus sa géométrie."""
+    for saver in window.findChildren(_Saver):
+        window.removeEventFilter(saver)
+        saver.deleteLater()

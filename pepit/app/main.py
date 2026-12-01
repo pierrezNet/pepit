@@ -1,4 +1,4 @@
-"""Pepit en tâche de fond : un seul processus, trois pages qu'on montre ou qu'on cache.
+"""Pepit en tâche de fond : un seul processus, une seule fenêtre, trois pages.
 
 - Simulateur : le cockpit (logique et liaison X-Plane). Il est créé au démarrage et tourne
   même fenêtre cachée.
@@ -6,8 +6,10 @@
 - Périphériques : les périphériques USB, leur accès et leur historique. Le veilleur
   tourne dès le démarrage, pour que l'historique soit tenu même page fermée.
 
-Fermer une fenêtre la cache ; seul « Quitter Pepit » (icône de la barre du haut) arrête
-tout. Sans barre d'icônes disponible, fermer la dernière fenêtre arrête Pepit.
+Les pages se partagent une seule fenêtre : on passe de l'une à l'autre par le menu de
+l'icône de la barre du haut (une coche marque la page affichée), ou Ctrl+1, 2, 3. Fermer
+la fenêtre la cache ; seul « Quitter Pepit » arrête tout. Sans barre d'icônes, la fenêtre
+a son propre menu « Pages », et la fermer arrête Pepit.
 
 Lancement : python -m pepit.app --page cartes|simulateur|peripheriques [--fond] [profil]
 """
@@ -17,18 +19,20 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QObject, QSettings, Qt
-from PySide6.QtGui import QAction, QIcon
-from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence, QShortcut
+from PySide6.QtWidgets import (QApplication, QMainWindow, QMenu, QStackedWidget,
+                               QSystemTrayIcon)
 
 from ..gui.peripheriques import PeripheriquesPage, UsbWatcher
 from ..gui.qtenv import prepare
+from ..gui.winstate import forget, remember
 from ..hw.hub import DeviceHub
 from ..logic.profiles import same as same_profile
 from . import instance
 
 ROOT = Path(__file__).resolve().parents[2]
 ICON = ROOT / "docs" / "assets" / "favicon.svg"
-PAGES = {"peripheriques": "Périphériques", "simulateur": "Simulateur", "cartes": "Cartes"}
+PAGES = {"simulateur": "Simulateur", "cartes": "Cartes", "peripheriques": "Périphériques"}
 DEFAULT_PROFILE = "config/avions/rj85-simule"
 
 
@@ -47,7 +51,7 @@ def settings():
 
 
 class _HideOnClose(QObject):
-    """Fermer une page la cache, tant que Pepit ne s'arrête pas."""
+    """Fermer la fenêtre la cache, tant que Pepit ne s'arrête pas."""
 
     def __init__(self, app):
         super().__init__()
@@ -61,6 +65,29 @@ class _HideOnClose(QObject):
         return False
 
 
+class PepitWindow(QMainWindow):
+    """La fenêtre de Pepit : ses pages empilées, une seule visible à la fois."""
+
+    def __init__(self):
+        super().__init__()
+        self.setWindowIcon(QIcon(str(ICON)))
+        self.stack = QStackedWidget()
+        self.setCentralWidget(self.stack)
+        remember(self, "pepit", (1250, 760))          # position et taille mémorisées
+        self.stack.currentChanged.connect(lambda _i: self._title())
+
+    def add(self, page):
+        forget(page)                                  # la fenêtre commune retient sa géométrie
+        page.setWindowFlags(Qt.Widget)
+        self.stack.addWidget(page)
+        page.windowTitleChanged.connect(lambda _t: self._title())
+
+    def _title(self):
+        page = self.stack.currentWidget()
+        if page is not None:
+            self.setWindowTitle(page.windowTitle())   # « Pepit — simulateur (…) »
+
+
 class Pepit(QObject):
     def __init__(self, app, profile=None):
         super().__init__()
@@ -72,9 +99,18 @@ class Pepit(QObject):
         self.usb.updated.connect(self.on_usb)
         self.usb.network_source = self._network
         self.usb.start()
+        self.window = PepitWindow()
+        self.current = "simulateur"
         self.tray = self._make_tray()
         app.setQuitOnLastWindowClosed(self.tray is None)
         self._hide_filter = _HideOnClose(self)
+        self.window.installEventFilter(self._hide_filter)
+        for i, name in enumerate(PAGES, 1):           # Ctrl+1, 2, 3 : changer de page
+            QShortcut(QKeySequence(f"Ctrl+{i}"), self.window, lambda n=name: self.show(n))
+        if self.tray is None:                         # pas d'icône : menu dans la fenêtre
+            menu = self.window.menuBar().addMenu("Pages")
+            for action in self._actions.values():
+                menu.addAction(action)
         self.profile = profile or settings().value("profil", DEFAULT_PROFILE)
         self.page("simulateur")              # le cockpit tourne dès le démarrage
 
@@ -93,18 +129,22 @@ class Pepit(QObject):
             else:
                 window = PeripheriquesPage(self.usb)
                 window.renamed.connect(self._renamed)
-            window.installEventFilter(self._hide_filter)
+            self.window.add(window)
             self.pages[name] = window
         return window
 
     def show(self, name, profile=None):
-        window = self.page(name)
-        if name == "simulateur" and profile and not same_profile(profile, window.path):
-            window.set_profile(profile)              # → _remember_profile
-        window.show()
-        window.setWindowState(window.windowState() & ~Qt.WindowMinimized)
-        window.raise_()
-        window.activateWindow()
+        page = self.page(name)
+        if name == "simulateur" and profile and not same_profile(profile, page.path):
+            page.set_profile(profile)                # → _remember_profile
+        self.current = name
+        self.window.stack.setCurrentWidget(page)
+        self._actions[name].setChecked(True)         # la coche du menu suit la page
+        w = self.window
+        w.show()
+        w.setWindowState(w.windowState() & ~Qt.WindowMinimized)
+        w.raise_()
+        w.activateWindow()
 
     def _remember_profile(self, path):
         self.profile = path
@@ -146,14 +186,20 @@ class Pepit(QObject):
 
     # ------------------------------------------------------------ barre du haut
     def _make_tray(self):
+        group = QActionGroup(self)                   # une seule page cochée à la fois
+        group.setExclusive(True)
+        self._actions = {}
+        for name, label in PAGES.items():
+            action = QAction(label, group)
+            action.setCheckable(True)
+            action.triggered.connect(lambda _=False, n=name: self.show(n))
+            self._actions[name] = action
         if not QSystemTrayIcon.isSystemTrayAvailable():
             return None
         tray = QSystemTrayIcon(QIcon(str(ICON)), self)
         tray.setToolTip("Pepit")
         menu = QMenu()
-        for name, label in PAGES.items():
-            action = QAction(label, menu)
-            action.triggered.connect(lambda _=False, n=name: self.show(n))
+        for action in self._actions.values():
             menu.addAction(action)
         menu.addSeparator()
         xplane = QAction("Lancer X-Plane", menu)
@@ -165,7 +211,7 @@ class Pepit(QObject):
         menu.addAction(quit_action)
         tray.setContextMenu(menu)
         self._menu = menu                    # garder une référence
-        tray.activated.connect(lambda reason: self.show("simulateur")
+        tray.activated.connect(lambda reason: self.show(self.current)
                                if reason == QSystemTrayIcon.Trigger else None)
         tray.show()
         return tray
@@ -173,8 +219,9 @@ class Pepit(QObject):
     def quit(self):
         self.quitting = True
         self.usb.stop()
-        for window in self.pages.values():
-            window.close()                   # chacun se désabonne ; le cockpit ferme sa liaison
+        for page in self.pages.values():
+            page.close()                     # chacune se désabonne ; le cockpit ferme sa liaison
+        self.window.close()
         self.hub.close()                     # puis les cartes elles-mêmes
         if self.tray is not None:
             self.tray.hide()

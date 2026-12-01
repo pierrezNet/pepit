@@ -158,6 +158,13 @@ class TestHistory(unittest.TestCase):
         s = later.seen["0000:0009@1-4.4"]
         self.assertEqual((s.plugged, s.last), (False, "2026-11-28 15:00:00"))
 
+    def test_oublier_un_debranche_seulement(self):
+        self.h.update([dev()])
+        self.assertFalse(self.h.forget("0000:0009@1-4.4"))          # branché : gardé
+        self.h.update([])
+        self.assertTrue(self.h.forget("0000:0009@1-4.4"))
+        self.assertNotIn("0000:0009@1-4.4", usb.History(self.path).seen)
+
     def test_numero_de_serie_suit_le_peripherique_de_port_en_port(self):
         self.h.update([dev(port="1-2", serial="A1")])
         self.h.update([dev(port="1-3", serial="A1")])

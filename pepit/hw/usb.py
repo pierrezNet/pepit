@@ -262,6 +262,18 @@ class History:
                            allow_unicode=True, sort_keys=False)
         os.replace(tmp, self.path)
 
+    def forget(self, key):
+        """Retire un périphérique débranché de l'historique (un branché y reviendrait aussitôt)."""
+        seen = self.seen.get(key)
+        if seen is None or seen.plugged:
+            return False
+        del self.seen[key]
+        try:
+            self.save()
+        except OSError:
+            pass
+        return True
+
     def update(self, devices, kind="usb"):
         """Prend en compte un relevé d'une sorte de périphériques (« usb » ou « wifi » :
         les autres sortes ne sont pas touchées). Retourne les changements, pour le journal :

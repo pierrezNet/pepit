@@ -256,7 +256,18 @@ class PeripheriquesPage(QMainWindow):
         menu.addAction("Renommer…", lambda: self.rename(key))
         if self.watcher.names.get(key):
             menu.addAction("Reprendre le nom annoncé", lambda: self._set_name(key, ""))
+        seen = self.watcher.history.seen.get(key)
+        if seen is not None and not seen.plugged:      # débranché : on peut l'oublier
+            menu.addSeparator()
+            menu.addAction("Oublier ce périphérique", lambda: self._forget(key))
         menu.exec(table.viewport().mapToGlobal(pos))
+
+    def _forget(self, key):
+        seen = self.watcher.history.seen.get(key)
+        name = self.display(seen, key) if seen else key
+        if self.watcher.history.forget(key):
+            self._journal(f"oublié : {name}")
+            self.fill()
 
     def rename(self, key):
         seen = self.watcher.history.seen.get(key)

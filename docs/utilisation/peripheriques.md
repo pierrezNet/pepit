@@ -25,7 +25,7 @@ Une ligne par périphérique déjà vu, les branchés en tête (matériel de sim
 
 L'accès ne porte que sur les nœuds dont Pepit se sert : une manette Thrustmaster se lit par son nœud joystick (`event`), même si son nœud `hidraw` est fermé. Tout joystick, manette des gaz ou palonnier compte comme matériel de simulation, quel que soit son fabricant.
 
-« Matériel de simulation seulement » cache le reste (clavier, souris, webcam…) ; « Montrer les débranchés » montre l'historique.
+« Matériel de simulation seulement » cache le reste (clavier, souris, webcam…) ; « Montrer les débranchés » montre l'historique. Un clic droit sur un périphérique débranché propose **« Oublier ce périphérique »** : il disparaît de l'historique, et reviendra s'il est rebranché.
 
 En bas, le **journal** note chaque branchement, débranchement et changement d'accès depuis le lancement de Pepit.
 
