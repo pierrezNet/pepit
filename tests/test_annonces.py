@@ -79,7 +79,7 @@ class TestProfil146(unittest.TestCase):
         self.assertEqual(p.cases[23].lignes, ("OIL 4", "LO PRESS"))
         self.assertEqual(p.cases[23].indice, 24)
         self.assertEqual(p.cases[66].lignes, ("PARK BRK", "ON"))
-        self.assertIsNone(p.cases[54])                                # case sans voyant
+        self.assertEqual(p.cases[54].lignes, ("CARGO", "SMOKE"))         # sur le panneau OEM
 
     def test_carte_ecran_obligatoire(self):
         data = {"cards": {"tq": {"product": "TCA Q-Eng 1&2"}},

@@ -52,8 +52,8 @@ instruments:
         default: 'OFF'
         dataref: thranda/electrical/StarterSw
         dataref_values:
-          'ON': 1
-          'OFF': 0
+          'ON': 2
+          'OFF': 1
       startstopapu:
         type: selector
         positions:

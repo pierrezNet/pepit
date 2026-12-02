@@ -5,7 +5,6 @@
 annonces:
   sortie: tablette
   marges: [0, 0, 0, 0]
-  rotation: 180
 cdu1:
   sortie: HDMI-2
   marges: [0, 0, 0, 0]

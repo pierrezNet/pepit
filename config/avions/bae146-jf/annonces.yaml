@@ -64,7 +64,7 @@ instruments:
           - {texte: "CONFIG", couleur: rouge, barres: 2}
           - {texte: "FLAP|INOP", couleur: ambre, barres: 2}
           - {texte: "WING NOT|DEICED", couleur: ambre, barres: 1}
-          - {texte: "ICE|DETECTED"}
+          - {texte: "ICE|DETECTED", couleur: ambre}
           # rangée 11
           - {texte: "ANTI|SKID", couleur: ambre, barres: 1, fleche: true}
           - {texte: "SPLR", couleur: ambre, barres: 1, fleche: true}
@@ -83,7 +83,7 @@ instruments:
           # rangée 14
           - {texte: "RUDDER|VALVE", couleur: ambre}
           - {texte: "LIFT SPLR|SEL OFF", couleur: ambre}
-          - ~                                   # pas de voyant
+          - {texte: "CARGO|SMOKE", couleur: rouge, barres: 2, fleche: true}   # version cargo
           - {texte: "AIR SEL|ON GRND", couleur: vert}
           # rangée 15
           - {texte: "FLAP|FAULT", couleur: ambre}
