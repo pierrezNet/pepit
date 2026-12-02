@@ -45,3 +45,21 @@ instruments:
         dataref_values:
           APPUYE: 2
           RELACHE: 1
+      startersw:
+        type: selector
+        positions:
+          'ON': 3
+        default: 'OFF'
+        dataref: thranda/electrical/StarterSw
+        dataref_values:
+          'ON': 1
+          'OFF': 0
+      startstopapu:
+        type: selector
+        positions:
+          'ON': 2
+        default: 'OFF'
+        dataref: thranda/electrical/StartStopAPU
+        dataref_values:
+          'ON': 1
+          'OFF': 0
