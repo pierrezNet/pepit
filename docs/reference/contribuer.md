@@ -1,5 +1,10 @@
 # Contribuer
 
+## Échanger
+
+- **Questions, montages, idées** : sur le [forum de Pepit](https://avrobb.org/forum/15-pepit). C'est le bon endroit pour montrer son cockpit ou demander comment brancher une carte.
+- **Défauts reproductibles** : une [issue GitHub](https://github.com/pierrezNet/pepit/issues), avec la carte, l'avion, ce qui était attendu et ce qui s'est passé (et, si possible, la sortie de `bin/pepit list`).
+
 ## Tests
 
 ```sh

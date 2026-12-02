@@ -5,6 +5,14 @@ repo_url: https://github.com/pierrezNet/pepit
 repo_name: pierrezNet/pepit
 edit_uri: edit/main/docs/
 copyright: Pepit est un logiciel libre sous licence GPL-3.0-or-later.
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/pierrezNet/pepit
+      name: Pepit sur GitHub
+    - icon: material/forum
+      link: https://avrobb.org/forum/15-pepit
+      name: Forum de Pepit
 
 theme:
   name: material

@@ -6,6 +6,8 @@ La logique du cockpit se décrit en YAML : transpondeur, pilote automatique, rad
 
 **Documentation : https://pierreznet.github.io/pepit/**
 
+**Forum (questions, montages, idées) : https://avrobb.org/forum/15-pepit**
+
 ## Installation (Ubuntu / Debian)
 
 ```sh

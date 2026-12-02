@@ -16,6 +16,7 @@ hide:
 [Installer](demarrage/installation.md){ .md-button .md-button--primary }
 [Premiers pas](demarrage/premiers-pas.md){ .md-button }
 [GitHub](https://github.com/pierrezNet/pepit){ .md-button }
+[Forum](https://avrobb.org/forum/15-pepit){ .md-button }
 </div>
 
 <ul class="pepit-hero__tags">
