@@ -3,6 +3,7 @@
 Lancement : .venv/bin/python -m pepit.panel [config/avions/rj85-simule | dossier d'avion | fichier .yaml]
 """
 
+import html
 import os
 import sys
 import time
@@ -11,8 +12,8 @@ from PySide6.QtCore import QRectF, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog,
                                QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QMainWindow,
-                               QPushButton, QScrollArea, QSpinBox, QTabWidget, QVBoxLayout,
-                               QWidget)
+                               QPushButton, QScrollArea, QSpinBox, QSplitter, QStackedWidget,
+                               QToolButton, QVBoxLayout, QWidget)
 
 from ..logic import config
 from ..hw import dme as dme_hw
@@ -30,6 +31,8 @@ from ..logic.ufmc_screen import UfmcScreen
 from ..hw import screens
 from .cdu_display import CduCanvas, CduDisplayWindow, screen_names
 from .annonces import AnnoncesWidget
+from .sommaire import COULEURS, Sommaire, legende
+from ..logic import sommaire
 from ..logic.annunciator_panel import AnnunciatorPanel
 from ..logic.rj_autopilot import RjAutopilot
 from ..gui.qtenv import prepare
@@ -680,12 +683,46 @@ class PanelWindow(QMainWindow):
         self.cards_label.setTextFormat(Qt.RichText)
         self.cards_label.setWordWrap(True)
         self.root.addWidget(self.cards_label)
-        self.tabs = QTabWidget()          # un onglet par instrument
-        self.root.addWidget(self.tabs, 1)
-        self.root.addWidget(QLabel("Journal de la logique métier"))
+
+        # les instruments : une liste à gauche (elle défile, quel que soit leur nombre),
+        # la vue de l'instrument choisi à droite
+        self.pages = {}                   # instrument -> sa vue
+        self.sommaire = Sommaire()
+        self.sommaire.choisi.connect(self._choisir)
+        self.stack = QStackedWidget()
+        side = QWidget()
+        side_lay = QVBoxLayout(side)
+        side_lay.setContentsMargins(0, 0, 0, 0)
+        side_lay.addWidget(self.sommaire, 1)
+        legend = QLabel(legende())
+        legend.setWordWrap(True)
+        legend.setStyleSheet("padding:2px 4px;")
+        side_lay.addWidget(legend)
+        self.split = QSplitter(Qt.Horizontal)
+        self.split.addWidget(side)
+        self.split.addWidget(self.stack)
+        self.split.setStretchFactor(1, 1)
+        self.split.setSizes([240, 960])
+        state = self.settings.value("simulateur/separateur")
+        if state is not None:
+            self.split.restoreState(state)
+        self.split.splitterMoved.connect(
+            lambda *_: self.settings.setValue("simulateur/separateur", self.split.saveState()))
+        self.root.addWidget(self.split, 1)
+
+        # le journal, replié par défaut : la hauteur va aux instruments
+        self.log_btn = QToolButton()
+        self.log_btn.setCheckable(True)
+        self.log_btn.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        self.log_btn.setAutoRaise(True)
         self.log = QListWidget()
         self.log.setMaximumHeight(160)
+        self._unseen = 0                  # messages arrivés journal replié
+        self.log_btn.toggled.connect(self._show_log)
+        self.root.addWidget(self.log_btn)
         self.root.addWidget(self.log)
+        self.log_btn.setChecked(self.settings.value("simulateur/journal", False, bool))
+        self._show_log(self.log_btn.isChecked())
         self.setCentralWidget(central)
 
         self.tick = QTimer(self, interval=20, timeout=self._step)
@@ -792,20 +829,29 @@ class PanelWindow(QMainWindow):
             self._watch_xplane()
 
     def _clear_body(self):
-        current = self.tabs.tabText(self.tabs.currentIndex()) if self.tabs.count() else None
-        while self.tabs.count():
-            w = self.tabs.widget(0)
-            self.tabs.removeTab(0)
+        """Retire les vues des instruments ; rend l'instrument affiché (pour le retrouver)."""
+        current = self.sommaire.choix() or self.settings.value("simulateur/instrument")
+        self.sommaire.remplir([])
+        for w in self.pages.values():
+            self.stack.removeWidget(w)
             w.deleteLater()
+        self.pages.clear()
         return current
+
+    def _choisir(self, inst_id):
+        page = self.pages.get(inst_id)
+        if page is not None:
+            self.stack.setCurrentWidget(page)
+            self.settings.setValue("simulateur/instrument", inst_id)
 
     def load(self):
         self.tick.stop()
         self.retry.stop()
         if self.engine:
             self.engine.close()
-        previous_tab = self._clear_body()
+        previous = self._clear_body()
         self.widgets.clear()
+        self._entetes = {}
         try:
             cockpit = config.load(self.path)
         except (OSError, config.ConfigError, Exception) as e:  # YAML invalide inclus
@@ -821,7 +867,11 @@ class PanelWindow(QMainWindow):
             keypad = next((c for c in inst.controls.values() if isinstance(c, Keypad)), None)
             has_screen = any(isinstance(c, (CduScreen, UfmcScreen)) for c in inst.controls.values())
             outer = QVBoxLayout(page)
-            outer.addWidget(QLabel(f"<i>carte « {inst.card} » ({cockpit.cards[inst.card].product})</i>"))
+            entete = QLabel()                      # nom, carte et son état (_show_status)
+            entete.setTextFormat(Qt.RichText)
+            entete.setWordWrap(True)
+            outer.addWidget(entete)
+            self._entetes[inst.id] = (entete, inst)
             lay = QGridLayout()
             g = 0                    # rang parmi les commandes rangées en trois colonnes
             for k, (name, ctrl) in enumerate(inst.controls.items()):
@@ -853,9 +903,9 @@ class PanelWindow(QMainWindow):
                 self.widgets[(inst.id, name)] = w
             outer.addLayout(lay)
             outer.addStretch()
-            self.tabs.addTab(scroll, inst.label)
-            if inst.label == previous_tab:
-                self.tabs.setCurrentWidget(scroll)
+            self.stack.addWidget(scroll)
+            self.pages[inst.id] = scroll
+        self.sommaire.remplir(sommaire.lignes(cockpit, self.engine.status), previous)
         self._log("configuration chargée : " + ", ".join(cockpit.instruments))
         self._connect()
         self.tick.start()
@@ -873,27 +923,31 @@ class PanelWindow(QMainWindow):
 
     def _show_status(self, status=None):
         status = status or self.engine.status
-        # un résumé ici ; le détail carte par carte au survol (et page Périphériques)
-        detail = [f"{cid} ({self.engine.cockpit.cards[cid].product}) : {st}"
-                  for cid, st in status.items()]
-        n = len(status)
-        ok_cartes = sum(1 for st in status.values() if st.startswith("connectée"))
-        attente = sum(1 for st in status.values() if st.startswith("en attente"))
-        absentes = n - ok_cartes - attente
-        resume = [f"<b>Cartes</b> : <span style='color:#4c4'>{ok_cartes} connectée(s)</span> sur {n}"]
-        if attente:
-            resume.append(f"<span style='color:#e0a030'>{attente} en attente</span>")
-        if absentes:
-            resume.append(f"<span style='color:#e55'>{absentes} non trouvée(s) ou en erreur</span>")
-        texte = ", ".join(resume)
-        if self.engine.cockpit.sim:
-            ok = self.engine.sim_connected
+        cockpit = self.engine.cockpit
+        # X-Plane d'abord, puis le compte des cartes ; le détail est dans la liste à gauche
+        parts = []
+        if cockpit.sim:
             plane = self.engine.aircraft
-            texte += " &nbsp;·&nbsp; <b>X-Plane</b> : " + (
-                f"<span style='color:#4c4'>connecté{' — avion ' + plane if plane else ''}</span>" if ok else
-                "<span style='color:#e55'>en attente (lancez X-Plane)</span>")
-        self.cards_label.setText(texte)
-        self.cards_label.setToolTip("\n".join(detail) + "\n\nDétail des périphériques : page Périphériques")
+            parts.append(f"<span style='color:{COULEURS[sommaire.OK]}'>●</span> <b>X-Plane</b> :"
+                         f" connecté{' — avion ' + plane if plane else ''}"
+                         if self.engine.sim_connected else
+                         f"<span style='color:{COULEURS[sommaire.ABSENTE]}'>●</span> <b>X-Plane</b> :"
+                         " en attente (lancez X-Plane)")
+        ok, n = sommaire.resume_cartes(status)
+        couleur = COULEURS[sommaire.OK if ok == n else sommaire.ATTENTE if ok else sommaire.ABSENTE]
+        parts.append(f"<span style='color:{couleur}'>●</span> <b>Cartes</b> : {ok} / {n} connectée(s)")
+        self.cards_label.setText(" &nbsp;&nbsp;&nbsp; ".join(parts))
+        self.cards_label.setToolTip("\n".join(f"{cid} ({cockpit.cards[cid].product}) : {st}"
+                                              for cid, st in status.items())
+                                    + "\n\nDétail des périphériques : page Périphériques")
+        self.sommaire.mettre_a_jour(sommaire.lignes(cockpit, status))
+        for entete, inst in self._entetes.values():
+            st = status.get(inst.card, "non trouvée")
+            couleur = COULEURS[sommaire.etat(st)]
+            entete.setText(f"<span style='font-size:large'><b>{html.escape(inst.label)}</b></span><br>"
+                           f"<span style='color:{couleur}'>●</span> carte « {html.escape(inst.card)} »"
+                           f" ({html.escape(sommaire.materiel(cockpit.cards[inst.card].product))})"
+                           f" : {html.escape(st)}")
 
     def _step(self):
         if not self.engine:
@@ -904,11 +958,11 @@ class PanelWindow(QMainWindow):
             self._log("X-Plane " + ("connecté" if self.engine.sim_connected else "perdu"))
             self._show_status()
             self._watch_xplane()
-        if self.engine.sim_connected and self._follow_aircraft():
-            return                                    # profil changé : moteur et vues recréés
             for w in self.widgets.values():           # données simulées inutiles avec X-Plane
                 if hasattr(w, "sim_group"):
                     w.sim_group.setEnabled(not self.engine.sim_connected)
+        if self.engine.sim_connected and self._follow_aircraft():
+            return                                    # profil changé : moteur et vues recréés
         for ch in changes:
             w = self.widgets.get((ch.instrument, ch.control))
             alert = getattr(getattr(w, "ctrl", None), "alert", None)
@@ -924,6 +978,21 @@ class PanelWindow(QMainWindow):
         self.log.insertItem(0, time.strftime("%H:%M:%S  ") + text)
         if self.log.count() > 300:
             self.log.takeItem(300)
+        if not self.log_btn.isChecked():
+            self._unseen += 1
+            self._log_title()
+
+    def _show_log(self, shown):
+        self.log.setVisible(shown)
+        self.log_btn.setArrowType(Qt.DownArrow if shown else Qt.RightArrow)
+        self.settings.setValue("simulateur/journal", shown)
+        if shown:
+            self._unseen = 0
+        self._log_title()
+
+    def _log_title(self):
+        new = f" ({self._unseen} nouveau{'x' if self._unseen > 1 else ''})" if self._unseen else ""
+        self.log_btn.setText("Journal de la logique métier" + new)
 
     def closeEvent(self, event):
         if self.engine:

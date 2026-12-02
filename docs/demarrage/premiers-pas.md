@@ -58,7 +58,7 @@ Lancez le cockpit sur ce dossier :
 bin/pepit-simulateur --dev config/avions/essai
 ```
 
-L'onglet « Essai » montre l'état de l'interrupteur, et le journal note chaque bascule. Avec `--dev`, Pepit se relance tout seul à chaque modification du YAML.
+L'instrument « Essai », dans la liste de gauche, montre l'état de l'interrupteur, et le journal note chaque bascule. Avec `--dev`, Pepit se relance tout seul à chaque modification du YAML.
 
 ## 5. Relier au simulateur
 

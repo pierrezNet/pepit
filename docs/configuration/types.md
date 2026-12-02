@@ -139,7 +139,7 @@ annonces:
     - ~
 ```
 
-Couleurs : `rouge`, `ambre`, `vert`, `blanc`, `bleu`. La sortie vidéo (écran du PC), la rotation et le cadrage se règlent dans l'onglet de l'instrument (page Simulateur) et restent dans `config/ecrans.yaml`. Exemple complet : le [BAe 146](../avions/bae146.md#panneau-dannonces).
+Couleurs : `rouge`, `ambre`, `vert`, `blanc`, `bleu`. La sortie vidéo (écran du PC), la rotation et le cadrage se règlent dans la vue de l'instrument (page Simulateur) et restent dans `config/ecrans.yaml`. Exemple complet : le [BAe 146](../avions/bae146.md#panneau-dannonces).
 
 ## Radar météo : `weather_radar`
 

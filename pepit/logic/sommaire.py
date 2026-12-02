@@ -1,0 +1,106 @@
+"""Sommaire de la page Simulateur : les instruments du profil, rangés par groupe, chacun avec
+l'état de sa carte (une pastille) et une ligne qui dit sur quel matériel il s'affiche.
+
+Rien à déclarer dans le YAML : le groupe se déduit des types de commandes de l'instrument,
+le matériel du produit de sa carte. Sans Qt : la page ne fait qu'afficher ces lignes.
+"""
+
+import re
+from dataclasses import dataclass
+
+from ..hw import cards
+
+# groupes, dans l'ordre de la liste ; un instrument va dans le premier qui le concerne
+ECRANS = "Écrans"
+COMMANDES = "Commandes"
+AFFICHEURS = "Jauges et afficheurs"
+GROUPES = (ECRANS, COMMANDES, AFFICHEURS)
+TYPES = {
+    ECRANS: {"annunciator_panel", "weather_radar", "cdu_screen", "ufmc_screen"},
+    AFFICHEURS: {"gauge", "iocp_outputs", "iocp_lookup", "dme_indicator"},
+}
+
+# état de la carte -> pastille
+OK, ATTENTE, ABSENTE = "ok", "attente", "absente"
+
+# matériel décrit par son protocole quand le nom du produit ne dit rien (« WEB », « SERIE »)
+PAR_PROTOCOLE = {
+    "web": "tablette wifi",
+    "ecran": "écran du PC",
+    "iocp": "carte wifi",
+    "serie": "carte USB série",
+}
+
+
+@dataclass(frozen=True)
+class Ligne:
+    id: str              # instrument
+    groupe: str
+    nom: str             # libellé sans sa précision entre parenthèses
+    detail: str          # matériel, et ce qui ne va pas
+    etat: str            # OK, ATTENTE ou ABSENTE
+    infobulle: str
+
+
+def groupe(instrument):
+    types = {c.type for c in instrument.controls.values()}
+    for g in (ECRANS, AFFICHEURS):
+        if types & TYPES[g]:
+            return g
+    return COMMANDES
+
+
+def nom_court(label):
+    """« Carburant (afficheur wifi) » → « Carburant » ; le reste du libellé est gardé tel quel."""
+    court = re.sub(r"\s*\([^()]*\)\s*$", "", label).strip()
+    return court or label
+
+
+def materiel(product):
+    t = cards.classify(product)
+    if t.protocol in PAR_PROTOCOLE:
+        return PAR_PROTOCOLE[t.protocol]
+    if t is cards.UNKNOWN:
+        return product
+    return t.label.split(" (")[0]
+
+
+def etat(statut):
+    """Texte d'état d'une carte (moteur) → OK, ATTENTE ou ABSENTE."""
+    s = statut or "non trouvée"
+    if s.startswith("connectée"):
+        return ATTENTE if "échouée" in s else OK
+    if s.startswith("en attente"):
+        return ATTENTE
+    return ABSENTE
+
+
+def _raison(statut, e):
+    """Ce qui ne va pas, en quelques mots (le détail est dans l'infobulle)."""
+    if e == OK:
+        return ""
+    s = statut or "non trouvée"
+    if s.startswith("en attente"):
+        return "en attente"
+    if "échouée" in s:
+        return "bus en erreur"
+    return s.split(" :")[0].split(" (")[0]        # « non trouvée », « erreur », « perdue »
+
+
+def lignes(cockpit, statuts):
+    """Les instruments du profil, groupe par groupe (ordre du profil dans un groupe)."""
+    out = []
+    for inst in cockpit.instruments.values():
+        spec = cockpit.cards[inst.card]
+        statut = statuts.get(inst.card, "non trouvée")
+        e = etat(statut)
+        detail = " · ".join(x for x in (_raison(statut, e), materiel(spec.product)) if x)   # le problème d'abord
+        infobulle = (f"{inst.label}\ncarte « {inst.card} » ({spec.product}) : {statut}")
+        out.append(Ligne(inst.id, groupe(inst), nom_court(inst.label), detail, e, infobulle))
+    rang = {g: n for n, g in enumerate(GROUPES)}
+    return sorted(out, key=lambda l: rang[l.groupe])     # tri stable : l'ordre du profil reste
+
+
+def resume_cartes(statuts):
+    """(connectées, total) : les cartes du profil reliées."""
+    return sum(1 for s in statuts.values() if etat(s) == OK), len(statuts)

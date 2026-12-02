@@ -37,7 +37,7 @@ cards:
 
 ## Un avion est un dossier
 
-Chaque fichier YAML du dossier apporte un ou plusieurs **instruments** (un onglet du cockpit), avec la carte qu'ils utilisent et leurs **commandes** :
+Chaque fichier YAML du dossier apporte un ou plusieurs **instruments** (une ligne de la liste de la page Simulateur), avec la carte qu'ils utilisent et leurs **commandes** :
 
 ```yaml
 instruments:
@@ -63,7 +63,7 @@ Dans le même dossier, on trouve aussi :
 - **`sim:`**, la liaison au simulateur, dans un des fichiers (en général `sim.yaml`). Sa clé `avion:` donne le ou les codes OACI de l'avion (`avion: B738`, ou `avion: [B461, B462]`) : quand X-Plane charge cet avion, la page Simulateur prend ce profil ;
 - **`fonctions:`**, les fonctions propres à l'avion, qui complètent le [dictionnaire](dictionnaire.md) (en général `fonctions.yaml`).
 
-Les onglets suivent l'ordre alphabétique des fichiers. Seules les cartes utilisées par l'avion sont ouvertes. Pour un nouvel avion, copiez un dossier existant et adaptez-le.
+Dans chaque groupe de la liste, les instruments suivent l'ordre alphabétique des fichiers. Seules les cartes utilisées par l'avion sont ouvertes. Pour un nouvel avion, copiez un dossier existant et adaptez-le.
 
 Les numéros d'entrées et de sorties sont ceux affichés par le [banc de test](../utilisation/banc.md).
 

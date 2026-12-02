@@ -15,9 +15,15 @@ La page Simulateur, c'est le cockpit : elle ouvre les cartes déclarées par le 
     - le **profil** d'avion, choisi dans la liste des dossiers de `config/avions/` (avec les avions que chacun déclare) ;
     - la case **« Selon l'avion chargé dans X-Plane »** (ci-dessous) ;
     - le bouton **« Lancer X-Plane »** et, à côté, « … » pour choisir son exécutable ;
-    - l'état de chaque carte (connectée, non trouvée, en attente) et de X-Plane, avec l'avion chargé.
-- **Un onglet par instrument** : afficheurs, voyants, écran du CDU, jauges, manettes, tels que la logique les voit. Les boutons qui remplacent le matériel absent sont rangés dans « Commandes virtuelles ».
-- **En bas**, le journal de la logique.
+    - l'état de X-Plane (avec l'avion chargé) et le nombre de cartes connectées ; le détail carte par carte s'affiche au survol.
+- **À gauche, la liste des instruments**, rangés en trois groupes : Écrans, Commandes, Jauges et afficheurs. Le groupe se déduit des commandes de l'instrument, rien à déclarer. Chaque ligne porte :
+    - une **pastille**, d'après la carte de l'instrument : verte si elle est connectée, orange si elle est en attente (carte wifi ou tablette pas encore venue), rouge si elle est introuvable ou en erreur ;
+    - le **nom** de l'instrument (son `label`, sans la précision entre parenthèses) ;
+    - en dessous, ce qui ne va pas (« non trouvée », « en attente ») puis le **matériel** (« tablette wifi », « OpenCockpits MCP »…).
+- **À droite, l'instrument choisi** : l'état de sa carte, puis ses afficheurs, voyants, écran du CDU, jauges, manettes, tels que la logique les voit. Les boutons qui remplacent le matériel absent sont rangés dans « Commandes virtuelles ».
+- **En bas**, le journal de la logique, replié : son titre compte les nouveaux messages, un clic le déplie.
+
+L'instrument choisi, la largeur de la liste et le journal déplié ou non sont retenus d'une séance à l'autre.
 
 Après une modification d'un YAML, cliquez sur « Recharger la configuration », ou lancez Pepit en mode développement :
 
@@ -57,7 +63,7 @@ Une fois X-Plane lancé et l'avion chargé, la page affiche « X-Plane : connect
 
 ## L'écran physique du CDU
 
-Un CDU OpenCockpits peut avoir son propre écran derrière la façade (par exemple un écran 1024 × 768 sur une seconde carte graphique). Dans l'onglet du CDU, « Écran physique du CDU » :
+Un CDU OpenCockpits peut avoir son propre écran derrière la façade (par exemple un écran 1024 × 768 sur une seconde carte graphique). Dans la vue du CDU, « Écran physique du CDU » :
 
 - choisit la **sortie vidéo** de cet écran (`xrandr --listmonitors` donne leurs noms) ;
 - ouvre une fenêtre sans bordure ni curseur, posée sur toute cette sortie, qui reprend l'écran du CDU lu dans X-Plane ;
