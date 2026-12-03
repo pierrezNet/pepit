@@ -303,6 +303,16 @@ class TestMoteur(unittest.TestCase):
         moteur.poll(3)
         self.assertEqual(len(moteur._pending["nano"]), 1)
 
+    def test_exemple_reassignable(self):
+        """Le profil d'exemple se charge ; ses encodeurs et son bouton sont dans le fichier
+        de l'assistant, qui peut donc les remplacer pour un autre câblage."""
+        ici = os.path.dirname(os.path.abspath(__file__))
+        dossier = os.path.join(ici, "..", "config", "avions", "exemple-nano")
+        c = config.load(dossier)
+        utilisees = assign.entrees_utilisees(c, "nano")
+        self.assertEqual(sorted(utilisees), [2, 3, 4, 5, 6, 7])
+        self.assertTrue(all(qui.startswith("assignations_") for qui in utilisees.values()))
+
     def test_ecran_sur_une_autre_carte(self):
         data = {"cards": {"t": {"product": "IOCard-MCP"}},
                 "instruments": {"p": {"card": "t", "controls": {

@@ -79,6 +79,7 @@ nav:
   - Démarrer:
       - Installation: demarrage/installation.md
       - Premiers pas: demarrage/premiers-pas.md
+      - "Tutoriel : radio sur Arduino Nano": demarrage/tutoriel-nano.md
   - Utiliser:
       - L'application: utilisation/application.md
       - Page Simulateur (cockpit et X-Plane): utilisation/cockpit.md

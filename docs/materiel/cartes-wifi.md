@@ -2,7 +2,7 @@
 
 Pepit parle **IOCP**, le protocole réseau de SIOC. Les cartes Arduino, ESP8266 ou ESP32 en wifi écrites à l'origine pour SIOC se connectent donc à Pepit comme elles se connectaient à SIOC. Une carte **sans wifi** (Arduino Nano, Uno, Mega) parle le même protocole par son **câble USB** : voir [plus bas](#une-carte-iocp-par-le-cable-usb).
 
-Pour un **nouveau montage sur Arduino Nano**, le plus simple est le [programme générique Pepit](#arduino-nano-sans-programmer-le-programme-generique-pepit) : on le téléverse une fois, et tout le reste se règle dans Pepit, sans écrire de code.
+Pour un **nouveau montage sur Arduino Nano**, le plus simple est le [programme générique Pepit](#arduino-nano-sans-programmer-le-programme-generique-pepit) : on le téléverse une fois, et tout le reste se règle dans Pepit, sans écrire de code. Le [tutoriel](../demarrage/tutoriel-nano.md) le met en œuvre pas à pas.
 
 ## Le principe
 
@@ -109,7 +109,7 @@ Le programme `arduino/pepit_nano/` ne sait pas ce qui est branché sur le Nano. 
 3. **« Assigner une commande… »** : on tourne l'encodeur, on appuie sur le bouton, on choisit ce qu'il fait dans X-Plane. Pour un encodeur, l'assistant propose 4 changements par cran (module KY-040) et, pour une commande `…_up`, trouve la commande `…_down`.
 4. L'écran s'écrit dans le YAML, avec [`lcd_text`](../configuration/types.md#ecran-lcd-dun-nano-pepit-lcd_text) : des lignes modèles remplies avec des valeurs du simulateur.
 
-**Un exemple complet** : la radio COM1 de `config/avions/exemple-nano/` (écran, deux encodeurs MHz et kHz, échange des fréquences), avec son propre `materiel.yaml`.
+**Un exemple complet** : la radio COM1 de `config/avions/exemple-nano/` (écran, deux encodeurs MHz et kHz, échange des fréquences), avec son propre `materiel.yaml`. L'écran est dans `radio.yaml` ; les encodeurs et le bouton sont dans `assignations.yaml`, le fichier de l'assistant, qui peut donc les réassigner pour un autre câblage. Pas à pas : le [tutoriel](../demarrage/tutoriel-nano.md).
 
 ```sh
 bin/pepit-simulateur config/avions/exemple-nano
