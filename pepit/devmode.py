@@ -5,6 +5,7 @@ modification des fichiers (aucune dépendance) et relance l'enfant après un cha
 Fermer la fenêtre arrête tout ; si le programme plante, on attend la correction suivante.
 """
 
+import os
 import signal
 import subprocess
 import sys
@@ -43,16 +44,21 @@ def _stop(child):
             child.wait()
 
 
+DEV = "PEPIT_DEV"                 # présent : le programme tourne en mode développement
+RELANCE = "PEPIT_DEV_RELANCE"     # présent : c'est une relance (reprendre où on en était)
+
+
 def run(module, args, watch=("pepit/**/*.py",)):
     """Lance `python -m module args` et le relance à chaque modification des fichiers `watch`."""
     cmd = [sys.executable, "-m", module, *args]
+    env = dict(os.environ, **{DEV: "1"})
     # arrêté par un signal (kill, fermeture du terminal) : on arrête aussi la fenêtre
     for sig in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(sig, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt))
     print(f"[dev] surveillance de {', '.join(watch)} — fermez la fenêtre pour arrêter",
           flush=True)
     files = _snapshot(watch)
-    child = subprocess.Popen(cmd, cwd=ROOT)
+    child = subprocess.Popen(cmd, cwd=ROOT, env=env)
     waiting = False      # True : le programme a planté, on attend une correction
     try:
         while True:
@@ -74,11 +80,30 @@ def run(module, args, watch=("pepit/**/*.py",)):
             print(f"[dev] modifié : {', '.join(changes[:5])}"
                   f"{' …' if len(changes) > 5 else ''} — relance", flush=True)
             _stop(child)
-            child = subprocess.Popen(cmd, cwd=ROOT)
+            child = subprocess.Popen(cmd, cwd=ROOT, env=dict(env, **{RELANCE: "1"}))
             waiting = False
     except KeyboardInterrupt:
         _stop(child)
         return 0
+
+
+class YamlWatch:
+    """Fichiers YAML modifiés depuis le dernier appel (le programme les recharge lui-même,
+    sans relance : la page affichée, un assistant ouvert, restent en place)."""
+
+    def __init__(self, patterns=("config/**/*.yaml", "*.yaml"), ignore=("config/ecrans.yaml",)):
+        self.patterns, self.ignore = patterns, {ROOT / f for f in ignore}
+        self.files = self._snapshot()
+
+    def _snapshot(self):
+        return {f: t for f, t in _snapshot(self.patterns).items() if f not in self.ignore}
+
+    def changes(self):
+        """[(chemin relatif, date de modification)] des fichiers changés ; vide sinon."""
+        new = self._snapshot()
+        out = [(f, new.get(ROOT / f)) for f in _changed(self.files, new)]
+        self.files = new
+        return out
 
 
 def take_flag(argv):

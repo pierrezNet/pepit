@@ -31,7 +31,7 @@ Après une modification d'un YAML, cliquez sur « Recharger la configuration »,
 bin/pepit-simulateur --dev config/avions/bae146-jf
 ```
 
-Il se relance alors tout seul à chaque modification d'un fichier Python ou YAML.
+Il se relance alors tout seul à chaque modification d'un fichier Python, et revient sur la page qui était affichée. Un YAML modifié recharge seulement le profil, sans relancer Pepit : la page affichée et l'assistant « Assigner » restent ouverts. Les fichiers que Pepit écrit lui-même (assignations, réglages d'écran) ne provoquent pas de rechargement en plus.
 
 !!! note "Afficheurs du MCP"
     Les afficheurs du MCP OpenCockpits ne restent allumés que tant qu'un programme lit la carte : c'est le cas tant que Pepit tourne, même page fermée.

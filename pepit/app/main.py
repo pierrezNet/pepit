@@ -19,7 +19,7 @@ import os
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, QSettings, Qt
+from PySide6.QtCore import QEvent, QObject, QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QMainWindow, QMenu, QStackedWidget,
                                QSystemTrayIcon)
@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QMenu, QStackedWidget,
 from ..gui.peripheriques import PeripheriquesPage, UsbWatcher
 from ..gui.qtenv import prepare
 from ..gui.winstate import forget, remember
+from .. import devmode
 from ..hw.hub import DeviceHub
 from ..logic.profiles import same as same_profile
 from . import instance
@@ -152,6 +153,13 @@ class Pepit(QObject):
                 menu.addAction(action)
         self.profile = profile or settings().value("profil", DEFAULT_PROFILE)
         self.page("simulateur")              # le cockpit tourne dès le démarrage
+        if os.environ.get(devmode.DEV):      # mode développement : un YAML modifié recharge
+            self._yaml = devmode.YamlWatch()  # le profil, sans relancer Pepit
+            self._yaml_changed = []
+            self._yaml_settle = QTimer(self, singleShot=True, interval=400,
+                                       timeout=self._reload_yaml)
+            self._yaml_timer = QTimer(self, interval=500, timeout=self._poll_yaml)
+            self._yaml_timer.start()
 
     # ------------------------------------------------------------ pages
     def page(self, name):
@@ -177,6 +185,7 @@ class Pepit(QObject):
         if name == "simulateur" and profile and not same_profile(profile, page.path):
             page.set_profile(profile)                # → _remember_profile
         self.current = name
+        settings().setValue("page", name)            # mode développement : retrouvée à la relance
         self.window.stack.setCurrentWidget(page)
         self._actions[name].setChecked(True)         # la coche du menu suit la page
         w = self.window
@@ -184,6 +193,25 @@ class Pepit(QObject):
         w.setWindowState(w.windowState() & ~Qt.WindowMinimized)
         w.raise_()
         w.activateWindow()
+
+    def _poll_yaml(self):
+        changes = self._yaml.changes()
+        if changes:
+            self._yaml_changed += changes
+            self._yaml_settle.start()                # laisse l'éditeur finir d'écrire
+
+    def _reload_yaml(self):
+        changes, self._yaml_changed = self._yaml_changed, []
+        panel = self.pages.get("simulateur")
+        if panel is None:
+            return
+        # ce que Pepit a écrit lui-même (assistant « Assigner ») est déjà rechargé
+        loaded = getattr(panel, "loaded_at", 0)
+        names = sorted({f for f, mtime in changes if mtime is None or mtime / 1e9 > loaded})
+        if names:
+            panel.load()
+            panel._log(f"[dev] modifié : {', '.join(names[:3])}{' …' if len(names) > 3 else ''}"
+                       " — profil rechargé")
 
     def _remember_profile(self, path):
         self.profile = path
@@ -269,6 +297,8 @@ class Pepit(QObject):
 
 def main(argv=None):
     args = parse(sys.argv[1:] if argv is None else argv)
+    if os.environ.get(devmode.RELANCE) and settings().value("page") in PAGES:
+        args.page = settings().value("page")         # relance du mode développement
     prepare()
     app = QApplication(sys.argv[:1])
     app.setApplicationName("Pepit")

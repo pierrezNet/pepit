@@ -845,6 +845,7 @@ class PanelWindow(QMainWindow):
             self.settings.setValue("simulateur/instrument", inst_id)
 
     def load(self):
+        self.loaded_at = time.time()     # un YAML plus ancien est déjà pris en compte
         self.tick.stop()
         self.retry.stop()
         if self.engine:
