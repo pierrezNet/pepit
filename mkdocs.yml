@@ -91,7 +91,7 @@ nav:
       - Types de commandes: configuration/types.md
   - Matériel:
       - Cartes USB: materiel/cartes.md
-      - Cartes wifi (IOCP): materiel/cartes-wifi.md
+      - Cartes Arduino et ESP (IOCP): materiel/cartes-wifi.md
   - Avions:
       - BAe 146 (Just Flight): avions/bae146.md
       - Boeing 737-800 (Laminar): avions/b737.md

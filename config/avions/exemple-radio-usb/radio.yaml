@@ -1,0 +1,22 @@
+# Boîte radio COM1 : écran LCD 16×2 (fréquences active et attente), trois encodeurs avec
+# poussoir. La carte annonce les variables 1 et 2 (à afficher) et envoie ses entrées :
+#   11 : encodeur 1 (MHz), crans signés ; 12 : encodeur 2 (kHz, pas de 8,33) ;
+#   13 : poussoir d'un encodeur 1 ou 2 (échange active / attente) ;
+#   14, 15 : encodeur 3 et son poussoir, libres (un mode « pilote automatique », plus tard).
+
+instruments:
+  radio:
+    label: Radio COM1 (Arduino Nano par USB)
+    card: boite_radio
+    controls:
+      afficheur:
+        type: iocp_outputs
+        variables:
+          1: sim/cockpit2/radios/actuators/com1_frequency_hz_833           # kHz : 118000
+          2: sim/cockpit2/radios/actuators/com1_standby_frequency_hz_833
+      boutons:
+        type: iocp_inputs
+        entrees:
+          11: [sim/radios/stby_com1_coarse_up_833, sim/radios/stby_com1_coarse_down_833]
+          12: [sim/radios/stby_com1_fine_up_833, sim/radios/stby_com1_fine_down_833]
+          13: sim/radios/com1_standy_flip       # (sic : « standy » dans X-Plane)

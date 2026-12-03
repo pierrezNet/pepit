@@ -21,6 +21,25 @@ ATTENTE_ACCUEIL = 10.0       # s : démarrage de l'Arduino après l'ouverture du
 ATTENTE_ACK = 2.0            # s : au-delà, la trame est perdue, on passe à la suivante
 
 
+def ouvrir_port(path, vitesse):
+    """Ouvre un port série en mode brut (8 bits, sans contrôle de flux) ; rend le descripteur.
+    Ouvrir le port redémarre un Arduino (ligne DTR)."""
+    if vitesse not in VITESSES:
+        raise ValueError(f"vitesse {vitesse} : {sorted(VITESSES)}")
+    fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+    try:
+        tty.setraw(fd)
+        attrs = termios.tcgetattr(fd)
+        attrs[4] = attrs[5] = VITESSES[vitesse]               # vitesses d'entrée et de sortie
+        attrs[2] |= termios.CLOCAL | termios.CREAD
+        termios.tcsetattr(fd, termios.TCSANOW, attrs)
+        termios.tcflush(fd, termios.TCIOFLUSH)
+    except Exception:
+        os.close(fd)
+        raise
+    return fd
+
+
 class SerialLink:
     def __init__(self, path, vitesse=115200, accueil=b"PEPIT"):
         if vitesse not in VITESSES:
@@ -37,18 +56,7 @@ class SerialLink:
         self._thread = None
 
     def start(self):
-        fd = os.open(self.path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
-        try:
-            tty.setraw(fd)
-            attrs = termios.tcgetattr(fd)
-            attrs[4] = attrs[5] = VITESSES[self.vitesse]          # vitesses d'entrée et de sortie
-            attrs[2] |= termios.CLOCAL | termios.CREAD
-            termios.tcsetattr(fd, termios.TCSANOW, attrs)
-            termios.tcflush(fd, termios.TCIOFLUSH)
-        except Exception:
-            os.close(fd)
-            raise
-        self._fd = fd
+        self._fd = ouvrir_port(self.path, self.vitesse)
         self._thread = threading.Thread(target=self._run, name=f"série {self.path}", daemon=True)
         self._thread.start()
         return self

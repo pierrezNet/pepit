@@ -131,7 +131,7 @@ def parse(data, calibrations=None):
         if spec.get("product") not in products:
             raise ConfigError(f"carte {cid} : produit {spec.get('product')!r} inconnu"
                               f" (connus : {sorted(products)})")
-        if spec["product"] == "SERIE" and not spec.get("usb"):
+        if spec["product"] in ("SERIE", "IOCP-USB") and not spec.get("usb"):
             raise ConfigError(f"carte {cid} : une carte série demande « usb: VID:PID » (puce USB)")
         cards[cid] = CardSpec(cid, spec["product"], spec.get("usb_port"),
                               int(spec["port"]) if spec.get("port") is not None else None,
@@ -177,6 +177,10 @@ def parse(data, calibrations=None):
             if getattr(ctrl, "ecran", False) and classify(cards[card].product).protocol not in ("ecran", "web"):
                 raise ConfigError(f"{iid}.{name} : {ctrl.type} se dessine sur un écran du PC"
                                   " (carte « product: ECRAN ») ou une tablette (« product: WEB »)")
+            if ctrl.type.startswith("iocp_") and \
+                    classify(cards[card].product).protocol not in ("iocp", "iocp_serie"):
+                raise ConfigError(f"{iid}.{name} : {ctrl.type} demande une carte IOCP"
+                                  " (« product: IOCP » en wifi, « product: IOCP-USB » par le câble)")
             if hasattr(ctrl, "on_key") and out != "usbfmc":
                 raise ConfigError(f"{iid}.{name} : {ctrl.type} demande un clavier (CDU)")
             if ctrl.led is not None and (out != "mcp" or ctrl.led not in mcp.LEDS):

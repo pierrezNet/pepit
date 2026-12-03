@@ -22,6 +22,7 @@ from ..logic.dme_indicator import DmeIndicator
 from ..logic.gauges import Gauge
 from ..logic.throttle import ThrottleAxis
 from ..logic.iocp_outputs import IocpOutputs
+from ..logic.iocp_inputs import IocpInputs
 from ..gui.fdbus_view import format_value
 from ..hw import usbfmc
 from ..logic.radio_panel import RadioPanel
@@ -593,6 +594,12 @@ class ControlWidget(QWidget):
             self.lcd.setStyleSheet(LCD.replace("56px", "22px"))
             self.lcd.setWordWrap(True)
             lay.addWidget(self.lcd)
+        elif isinstance(ctrl, IocpInputs):              # la dernière entrée reçue
+            self.lcd = QLabel("rien reçu de la carte")
+            self.lcd.setStyleSheet(LCD.replace("56px", "15px"))
+            self.lcd.setMinimumHeight(70)
+            self.lcd.setWordWrap(True)
+            lay.addWidget(self.lcd)
         elif isinstance(ctrl, ThrottleAxis):
             self.lcd = QLabel("— %")
             self.lcd.setStyleSheet(LCD.replace("56px", "34px"))
@@ -623,6 +630,8 @@ class ControlWidget(QWidget):
             self.ind.setStyleSheet(POS_ON if value else POS_OFF)
         elif isinstance(self.ctrl, IocpOutputs):
             self.lcd.setText(self.ctrl.summary())
+        elif isinstance(self.ctrl, IocpInputs):
+            self.lcd.setText(str(value))
         elif isinstance(self.ctrl, ThrottleAxis) and self.ctrl.ratio is not None:
             c = self.ctrl
             self.lcd.setText(f"{c.ratio * 100:.0f} %")

@@ -20,8 +20,9 @@ Chaque commande d'un instrument a un `type`, qui dit comment lire les entrées d
 | `dme_indicator` | indicateur DME Collins IND-42C sur le DME EFDE | `channel`, `self_test`, `backlight` |
 | `gauge` | jauge du bus FDBUS | `gauge`, `dataref`, `scale`, `rest` |
 | `throttle_axis` | manette des gaz : un axe pilote la poussée d'un ou plusieurs moteurs | `axis`, `datarefs`, `ralenti`, `plein_gaz`, `coupure`, `valeur_coupure` |
-| `iocp_outputs` | valeurs du simulateur envoyées à une carte wifi | `variables`, `echelle` |
-| `iocp_lookup` | page d'un livret choisie selon une valeur du simulateur, envoyée à une carte wifi | `source`, `choix`, `variables`, `pages` |
+| `iocp_outputs` | valeurs du simulateur envoyées à une carte IOCP (wifi ou USB) | `variables`, `echelle` |
+| `iocp_lookup` | page d'un livret choisie selon une valeur du simulateur, envoyée à une carte IOCP | `source`, `choix`, `variables`, `pages` |
+| `iocp_inputs` | entrées d'une carte IOCP (encodeurs, poussoirs) → commandes du simulateur | `entrees` |
 | `rj_autopilot` | modes du pilote automatique de l'Avro RJ, simulés | `buttons`, `fd_left`, `fd_right`, `at_arm`, `disengage` |
 
 Partout où un dataref ou une commande est attendu, on peut écrire un nom du [dictionnaire des fonctions](dictionnaire.md), ou `fonction:` pour tout le branchement.
@@ -99,7 +100,7 @@ La position de l'axe (0 à 1) devient une poussée entre `ralenti` (0) et `plein
 !!! warning "Désaffecter les axes dans X-Plane"
     Les axes utilisés par Pepit doivent être sur « None » dans les réglages joystick d'X-Plane, sinon les deux écrivent la poussée.
 
-## Cartes wifi : `iocp_outputs` et `iocp_lookup`
+## Cartes IOCP : `iocp_outputs`, `iocp_lookup`, `iocp_inputs`
 
 ```yaml
 afficheur:
@@ -119,7 +120,17 @@ livret:
     38000: {vr_18: 128, v2_18: 134}
 ```
 
-Voir [Cartes wifi (IOCP)](../materiel/cartes-wifi.md).
+```yaml
+boutons:
+  type: iocp_inputs
+  entrees:
+    11: [sim/radios/stby_com1_coarse_up_833, sim/radios/stby_com1_coarse_down_833]   # encodeur
+    13: sim/radios/com1_standy_flip                                                  # poussoir
+```
+
+Une liste de deux commandes est un encodeur : la carte envoie le nombre de crans, positif dans le sens horaire (première commande), négatif dans l'autre. Une seule commande est un poussoir : elle part à chaque valeur non nulle reçue (l'appui), le 0 du relâché ne fait rien.
+
+Ces trois types demandent une carte IOCP : `product: IOCP` (wifi) ou `product: IOCP-USB` (câble). Voir [Cartes Arduino et ESP (IOCP)](../materiel/cartes-wifi.md).
 
 ## Panneau d'annonces : `annunciator_panel`
 

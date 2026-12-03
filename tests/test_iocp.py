@@ -59,7 +59,7 @@ class TestServeur(unittest.TestCase):
             self.assertEqual(server.clients, ["127.0.0.1"])
             card.sock.sendall(b"Arn.Resp:5=1:\n")                  # entrée venant de la carte
             time.sleep(0.2)
-            self.assertEqual(server.poll_inputs(), {5: 1})
+            self.assertEqual(server.poll_inputs(), [(5, 1)])
             card.sock.close()
             time.sleep(0.2)
             self.assertEqual(server.clients, [])

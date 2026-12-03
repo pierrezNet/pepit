@@ -51,13 +51,13 @@ hide:
 
     [:octicons-arrow-right-24: La page Simulateur](utilisation/cockpit.md)
 
--   :material-wifi:{ .lg .middle } **Cartes wifi de SIOC**
+-   :material-wifi:{ .lg .middle } **Cartes Arduino et ESP**
 
     ---
 
-    Les cartes Arduino et ESP écrites pour SIOC se connectent à Pepit comme à SIOC (protocole IOCP) : afficheurs, écran à encre.
+    Les cartes écrites pour SIOC se connectent à Pepit comme à SIOC (protocole IOCP), en wifi ou par le câble USB : afficheurs, écran à encre, encodeurs et boutons.
 
-    [:octicons-arrow-right-24: Cartes wifi](materiel/cartes-wifi.md)
+    [:octicons-arrow-right-24: Cartes Arduino et ESP](materiel/cartes-wifi.md)
 
 -   :material-file-cog-outline:{ .lg .middle } **Un cockpit en YAML**
 

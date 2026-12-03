@@ -55,7 +55,8 @@ DATAREF_LIST_PARAMS = {"datarefs"}          # liste de datarefs (manette des gaz
 COMMAND_PARAMS = {"command_on", "command_off", "toggle_command"}
 # commandes dont un paramètre est un tableau {nom: commande ou dataref}
 TABLES = {"commands": ("inputs", "commande"), "keypad": ("keys", "commande"),
-          "sim_leds": ("leds", "dataref"), "iocp_outputs": ("variables", "dataref")}
+          "sim_leds": ("leds", "dataref"), "iocp_outputs": ("variables", "dataref"),
+          "iocp_inputs": ("entrees", "commande")}
 
 
 class DictionaryError(ValueError):
@@ -145,7 +146,10 @@ class Dictionary:
         table = TABLES.get(spec.get("type"))
         if table is not None and isinstance(spec.get(table[0]), dict):
             key, field = table
-            spec[key] = {k: (self.field(v, field, f"{where}.{key}.{k}") if is_logical(v) else v)
+            def un(v, ou):
+                return self.field(v, field, ou) if is_logical(v) else v
+            spec[key] = {k: ([un(x, f"{where}.{key}.{k}") for x in v] if isinstance(v, list)
+                             else un(v, f"{where}.{key}.{k}"))       # encodeur : deux commandes
                          for k, v in spec[key].items()}
         return spec
 

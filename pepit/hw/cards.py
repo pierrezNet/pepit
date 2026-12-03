@@ -137,6 +137,17 @@ SERIE = CardType(
     verified="Arduino Mega 2560 (puce CH340) et écran du radar météo, 2026-12-01",
 )
 
+IOCP_USB = CardType(
+    key="iocp_usb",
+    label="Carte IOCP par le câble USB (Arduino sans wifi : Nano, Uno, Mega)",
+    products=("IOCP-USB",),
+    protocol="iocp_serie",     # protocole IOCP de SIOC sur le port série (hw/iocp_serie.py)
+    active_level=1,
+    inputs=0, outputs=0, axes=0,
+    init=False,
+    verified="protocole essayé sur un port série simulé (tests), 2026-12-03",
+)
+
 ECRAN = CardType(
     key="ecran",
     label="Écran du PC (HDMI, DisplayPort) : Pepit y dessine un instrument",
@@ -163,7 +174,7 @@ UNKNOWN = CardType(
 )
 
 KNOWN = (MASTERCARD, EFDE_IO32, OC_MCP, EFDE_DME, OC_USBFMC, OC_RADIO_AIRBUS, EFDE_FDBUS,
-         TCA_QENG, IOCP, SERIE, ECRAN, WEB)
+         TCA_QENG, IOCP, IOCP_USB, SERIE, ECRAN, WEB)
 
 
 def classify(product: str) -> CardType:

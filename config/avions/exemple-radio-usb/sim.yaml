@@ -1,0 +1,9 @@
+# Exemple : boîte radio COM1 sur Arduino Nano, reliée par le câble USB (protocole IOCP).
+# Programme de la carte : arduino/radio_nano_iocp/. Pour n'importe quel avion qui utilise
+# les fréquences COM1 standard d'X-Plane (pas de code OACI : ce profil se choisit à la main).
+# Lancement : bin/pepit-simulateur config/avions/exemple-radio-usb
+
+sim:
+  type: xplane
+  host: 127.0.0.1
+  port: 49000

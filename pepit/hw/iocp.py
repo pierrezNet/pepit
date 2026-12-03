@@ -72,7 +72,7 @@ class IocpServer:
         self.port, self.host = port, host
         self.values = {}
         self.error = None
-        self._inputs = {}
+        self._inputs = []            # [(variable, valeur)] dans l'ordre d'arrivée
         self._clients = []
         self._lock = threading.Lock()
         self._stop = threading.Event()
@@ -107,8 +107,9 @@ class IocpServer:
             self.values.update(values)
 
     def poll_inputs(self):
+        """[(variable, valeur)] reçues des cartes depuis le dernier appel, dans l'ordre."""
         with self._lock:
-            out, self._inputs = self._inputs, {}
+            out, self._inputs = self._inputs, []
         return out
 
     def stop(self):
@@ -168,7 +169,7 @@ class IocpServer:
                             client.sent = {}                   # tout renvoyer
                         elif kind == "Resp":
                             with self._lock:
-                                self._inputs.update(payload)
+                                self._inputs += list(payload.items())
                 # valeurs changées → chaque carte reçoit celles qu'elle a demandées
                 with self._lock:
                     values = dict(self.values)

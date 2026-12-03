@@ -10,7 +10,8 @@
 | EFDE FDBUS (bus de jauges) | `FDBUS` | — | ✅ modules moteur X27 et analogique 12 V |
 | Thrustmaster TCA Q-Eng 1&2 | `TCA Q-Eng 1&2` | ✅ 2 manettes (axes) | — |
 | OpenCockpits USB Expansion + Master Card | `IOCardUSB` | ✅ 72 entrées | ⚠️ codage connu, non testé |
-| Cartes wifi écrites pour SIOC | `IOCP` | — | ✅ voir [Cartes wifi](cartes-wifi.md) |
+| Cartes wifi écrites pour SIOC | `IOCP` | ✅ encodeurs, poussoirs | ✅ voir [Cartes Arduino et ESP](cartes-wifi.md) |
+| Arduino sans wifi (Nano, Uno, Mega), IOCP par le câble USB | `IOCP-USB` | ✅ encodeurs, poussoirs | ✅ voir [Cartes Arduino et ESP](cartes-wifi.md#une-carte-iocp-par-le-cable-usb) |
 
 Une carte OpenCockpits ou EFDE dont le modèle est inconnu est quand même détectée. Elle est ouverte en **écoute seule** : rien ne lui est envoyé, et `bin/pepit listen` montre ses trames.
 

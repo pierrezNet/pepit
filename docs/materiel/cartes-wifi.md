@@ -1,6 +1,6 @@
-# Cartes wifi (IOCP)
+# Cartes Arduino et ESP (IOCP)
 
-Pepit parle **IOCP**, le protocole réseau de SIOC. Les cartes Arduino, ESP8266 ou ESP32 en wifi écrites à l'origine pour SIOC se connectent donc à Pepit comme elles se connectaient à SIOC.
+Pepit parle **IOCP**, le protocole réseau de SIOC. Les cartes Arduino, ESP8266 ou ESP32 en wifi écrites à l'origine pour SIOC se connectent donc à Pepit comme elles se connectaient à SIOC. Une carte **sans wifi** (Arduino Nano, Uno, Mega) parle le même protocole par son **câble USB** : voir [plus bas](#une-carte-iocp-par-le-cable-usb).
 
 ## Le principe
 
@@ -23,7 +23,7 @@ cards:
     port: 8092
 ```
 
-Puis, dans le profil d'avion, relier ses variables au simulateur. Pour des valeurs directes, avec [`iocp_outputs`](../configuration/types.md#cartes-wifi-iocp_outputs-et-iocp_lookup) :
+Puis, dans le profil d'avion, relier ses variables au simulateur. Pour des valeurs directes, avec [`iocp_outputs`](../configuration/types.md#cartes-iocp-iocp_outputs-iocp_lookup-iocp_inputs) :
 
 ```yaml
 instruments:
@@ -45,6 +45,21 @@ Pour une page d'un livret choisie selon une valeur (une page par masse), avec `i
 
 La carte ne fait qu'afficher. Les valeurs, les unités et les choix (quelle page, quel arrondi) restent dans le YAML : on corrige une donnée sans reprogrammer la carte.
 
+## Les entrées : encodeurs et poussoirs
+
+Une carte envoie ses entrées par la même ligne, dans l'autre sens : `Arn.Resp:11=2:` pour deux crans d'encodeur dans le sens horaire (`-2` dans l'autre), `Arn.Resp:13=1:` pour un appui (`13=0` au relâché). Le type [`iocp_inputs`](../configuration/types.md#cartes-iocp-iocp_outputs-iocp_lookup-iocp_inputs) dit ce que fait chacune dans le simulateur :
+
+```yaml
+      boutons:
+        type: iocp_inputs
+        entrees:
+          11: [sim/radios/stby_com1_coarse_up_833, sim/radios/stby_com1_coarse_down_833]
+          12: [sim/radios/stby_com1_fine_up_833, sim/radios/stby_com1_fine_down_833]
+          13: sim/radios/com1_standy_flip
+```
+
+Le programme de la carte ne connaît que des numéros : changer ce que fait un bouton, c'est changer une ligne du YAML.
+
 ## Les programmes des cartes
 
 Ils sont dans le dossier `arduino/` du dépôt, un projet PlatformIO par carte :
@@ -55,6 +70,7 @@ Ils sont dans le dossier `arduino/` du dépôt, un projet PlatformIO par carte :
 | `arduino/carte_vitesses_bae146/` | LilyGo T5 4,7" (ESP32, encre électronique) | carte des vitesses du BAe 146, à la verticale |
 | `arduino/compas_bae146/` | ESP32 + écran rond DFRobot 2,2" (DFR0529, 128 × 128) | compas magnétique de secours du BAe 146 : tambour qui tourne, penche et plonge |
 | `arduino/radar_bae146/` | Arduino Mega 2560 + shield écran ST7796S 480 × 320, **par le câble USB** | radar météo du BAe 146 |
+| `arduino/radio_nano_iocp/` | Arduino Nano + écran LCD 16 × 2 + trois encodeurs avec poussoir, **IOCP par le câble USB** | radio COM1 : fréquences active et attente, réglage et échange ; exemple pour tout avion |
 
 Pour en programmer une :
 
@@ -69,9 +85,36 @@ cd arduino/carte_vitesses_bae146
 
 Ensuite, le téléversement passe par le wifi (OTA) : `pio run -e ota -t upload`, avec l'adresse de la carte dans `platformio.ini`.
 
-## Une carte sans wifi : par le câble USB
+## Une carte IOCP par le câble USB
 
-Une carte sans wifi (un Arduino Mega, par exemple) se déclare comme carte série : Pepit la retrouve par la puce USB qui la relie au PC, et elle doit se présenter par une ligne « PEPIT … » au démarrage. Les trames lui sont envoyées une à une, chacune attendant son accusé de réception.
+Un Arduino sans wifi (Nano, Uno, Mega) parle IOCP sur son port série, avec les mêmes lignes qu'en wifi : il annonce ses variables (`Arn.Inicio:1:2:`), reçoit leurs valeurs, envoie ses entrées. Pepit le retrouve par la puce USB qui le relie au PC.
+
+```yaml
+cards:
+  boite_radio:
+    product: IOCP-USB
+    usb: 1a86:7523      # VID:PID de sa puce USB (page Périphériques) : CH340 des clones ;
+                        # 0403:6001 pour la puce FTDI d'un Nano d'origine
+    usb_port: "1-14"    # sa prise : seulement si une autre carte a la même puce
+    vitesse: 115200     # celle du programme de la carte
+```
+
+Ouvrir le port redémarre l'Arduino : Pepit n'envoie rien tant qu'il ne s'est pas annoncé, et l'annonce suffit pour tout lui renvoyer. La page Simulateur affiche « connectée (/dev/ttyUSB0, variables 1, 2) » une fois l'annonce reçue.
+
+**Un exemple complet** : la radio COM1 sur Arduino Nano (`arduino/radio_nano_iocp/`) et son profil `config/avions/exemple-radio-usb/`. Le profil a son propre `materiel.yaml`, qui ne touche pas à celui du cockpit. En haut du programme, on choisit l'écran (module I2C au dos, ou branché en direct), l'adresse I2C et les broches des encodeurs :
+
+```sh
+cd arduino/radio_nano_iocp
+~/.platformio/penv/bin/pio run -t upload            # Nano récent
+~/.platformio/penv/bin/pio run -e nano_ancien -t upload   # clone avec l'ancien chargeur
+bin/pepit-simulateur config/avions/exemple-radio-usb
+```
+
+Le programme n'utilise aucune bibliothèque à installer (le pilote de l'écran est dans `lcd.h`). Si un encodeur tourne à l'envers, mettez `INVERSER_SENS` à `true` ; s'il compte deux crans par clic, `TRANSITIONS_PAR_CRAN` à 2 (ou 4 s'il en faut deux clics pour un cran).
+
+## Une carte série à protocole propre : le radar
+
+Le radar du 146 (Arduino Mega) ne parle pas IOCP : il reçoit une image, trop lourde pour des lignes de texte. Il se déclare comme carte série : Pepit la retrouve par la puce USB qui la relie au PC, et elle doit se présenter par une ligne « PEPIT … » au démarrage. Les trames lui sont envoyées une à une, chacune attendant son accusé de réception.
 
 ```yaml
 cards:
@@ -82,7 +125,7 @@ cards:
     vitesse: 115200
 ```
 
-Pour reprogrammer une carte série, **quittez d'abord Pepit** (« Quitter Pepit ») : il occupe son port, et le téléversement échouerait.
+Pour reprogrammer une carte par le câble USB (IOCP ou série), **quittez d'abord Pepit** (« Quitter Pepit ») : il occupe son port, et le téléversement échouerait.
 
 ## Pièges rencontrés en reprenant des cartes SIOC
 

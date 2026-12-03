@@ -29,6 +29,7 @@ PAR_PROTOCOLE = {
     "ecran": "écran du PC",
     "iocp": "carte wifi",
     "serie": "carte USB série",
+    "iocp_serie": "carte IOCP par USB",
 }
 
 

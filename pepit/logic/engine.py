@@ -45,6 +45,7 @@ class Engine:
         self.servers = {}          # port -> serveur IOCP, partagé par les cartes réseau de ce port
         self._iocp_port = {}       # id de carte IOCP -> port
         self.links = {}            # id de carte série -> hw.serial_link.SerialLink
+        self.iocp_links = {}       # id de carte IOCP par USB -> hw.iocp_serie.IocpSerie
         self.pages = {}            # id de carte WEB -> hw.page_web.PageWeb (tablette)
         self._serial_retry = {}    # id de carte série -> heure du prochain essai (carte muette)
         self.radar = None          # radar météo d'X-Plane (sim/xplane_radar), à la demande
@@ -255,6 +256,9 @@ class Engine:
             if classify(spec.product).protocol == "serie":
                 self._open_serial(cid, spec)
                 continue
+            if classify(spec.product).protocol == "iocp_serie":
+                self._open_iocp_serie(cid, spec)
+                continue
             if classify(spec.product).protocol == "web":
                 self._serve_page(cid, spec)
                 continue
@@ -359,11 +363,8 @@ class Engine:
             return
         if time.monotonic() < self._serial_retry.get(cid, 0):
             return
-        from ..hw import usb
         from ..hw.serial_link import SerialLink
-        node = next((n.path for d in usb.scan() if d.vid_pid == spec.usb
-                     and (spec.usb_port is None or d.port == spec.usb_port)
-                     for n in d.nodes if n.kind == "serie"), None)
+        node = self._serial_node(spec)
         if node is None:
             self.status[cid] = "non trouvée"
             return
@@ -376,6 +377,68 @@ class Engine:
             if hasattr(ctrl, "reset_display"):
                 ctrl.reset_display()
         self.status[cid] = f"en attente de la carte ({node})"
+
+    def _serial_node(self, spec):
+        """Nœud série (/dev/ttyUSB0…) de la puce USB déclarée (VID:PID, et sa prise)."""
+        from ..hw import usb
+        return next((n.path for d in usb.scan() if d.vid_pid == spec.usb
+                     and (spec.usb_port is None or d.port == spec.usb_port)
+                     for n in d.nodes if n.kind == "serie"), None)
+
+    def _open_iocp_serie(self, cid, spec):
+        """Carte IOCP par le câble USB : port série ouvert ; la carte s'annonce (Inicio)."""
+        link = self.iocp_links.get(cid)
+        if link is not None:
+            if link.alive:
+                wanted = ", ".join(str(v) for v in sorted(link.wanted))
+                self.status[cid] = (f"connectée ({link.path}, variables {wanted or 'aucune'})"
+                                    if link.ready else f"en attente de la carte ({link.path})")
+                return
+            self.status[cid] = f"perdue : {link.error or 'arrêt'}"
+            link.stop()
+            del self.iocp_links[cid]
+            self._serial_retry[cid] = time.monotonic() + 10   # ouvrir le port la redémarre
+            return
+        if time.monotonic() < self._serial_retry.get(cid, 0):
+            return
+        from ..hw.iocp_serie import IocpSerie
+        node = self._serial_node(spec)
+        if node is None:
+            self.status[cid] = "non trouvée"
+            return
+        try:
+            link = self.iocp_links[cid] = IocpSerie(node, spec.vitesse).start()
+        except (OSError, ValueError) as e:
+            self.status[cid] = f"erreur : {e}"
+            return
+        for ctrl in self._card_controls(cid):              # tout envoyer dès qu'elle s'annonce
+            if hasattr(ctrl, "take_values"):
+                link.set_values(dict(ctrl.values))
+        self.status[cid] = f"en attente de la carte ({node})"
+
+    def iocp_inputs(self, card_id, inputs, t):
+        """Entrées reçues d'une carte IOCP ([(variable, valeur)]) → ses commandes
+        (testable sans matériel)."""
+        controls = [c for c in self._card_controls(card_id) if hasattr(c, "on_iocp")]
+        for var, value in inputs:
+            for ctrl in controls:
+                ctrl.on_iocp(var, value, t)
+
+    def _read_iocp(self, now):
+        for port, server in self.servers.items():
+            inputs = server.poll_inputs()
+            if inputs:                           # un port partagé : chaque carte ne garde que
+                for cid, p in self._iocp_port.items():    # ses variables
+                    if p == port:
+                        self.iocp_inputs(cid, inputs, now)
+        for cid, link in self.iocp_links.items():
+            inputs = link.poll_inputs()
+            if inputs:
+                self.iocp_inputs(cid, inputs, now)
+            if link.restarted:
+                link.restarted = False
+                wanted = ", ".join(str(v) for v in sorted(link.wanted))
+                self.status[cid] = f"connectée ({link.path}, variables {wanted or 'aucune'})"
 
     def push_serial(self):
         """Trames des commandes des cartes série → leur liaison ; tout renvoyer si la carte
@@ -403,9 +466,10 @@ class Engine:
                 yield from inst.controls.values()
 
     def push_iocp(self):
-        """Valeurs changées des commandes IOCP → serveur de leur carte."""
-        for cid, port in self._iocp_port.items():
-            server = self.servers[port]
+        """Valeurs changées des commandes IOCP → serveur (wifi) ou liaison (USB) de leur carte."""
+        cibles = [(cid, self.servers[port]) for cid, port in self._iocp_port.items()]
+        cibles += list(self.iocp_links.items())
+        for cid, server in cibles:
             for ctrl in self._card_controls(cid):
                 take = getattr(ctrl, "take_values", None)
                 if take is not None:
@@ -446,6 +510,7 @@ class Engine:
         if self.radar is not None:                 # flux d'X-Plane : seulement s'il sert
             self.radar.active = any(getattr(c, "wants_radar", False) for c in self._controls())
             self.radar.poll(now)
+        self._read_iocp(now)                       # entrées des cartes IOCP → commandes
         changes = self.poll(now)
         self.push_iocp()
         self.push_serial()
@@ -478,6 +543,9 @@ class Engine:
         for link in self.links.values():
             link.stop()
         self.links.clear()
+        for link in self.iocp_links.values():
+            link.stop()
+        self.iocp_links.clear()
         for page in self.pages.values():
             page.stop()
         self.pages.clear()
