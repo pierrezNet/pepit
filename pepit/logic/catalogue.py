@@ -11,6 +11,10 @@ from dataclasses import dataclass, field
 
 FONCTION, COMMANDE, DATAREF = "fonction", "commande", "dataref"
 ORDRE = {FONCTION: 0, COMMANDE: 1, DATAREF: 2}
+# d'où vient un élément : le dictionnaire de Pepit (vérifié), l'avion (thranda/…, laminar/…,
+# FJCC/…) ou X-Plane lui-même (sim/…), souvent sans effet sur un avion qui a sa propre logique
+PEPIT, AVION, XPLANE = "Pepit", "avion", "X-Plane"
+ORIGINES = (PEPIT, AVION, XPLANE)
 NUMERIQUES = {"int", "float", "double"}
 # commandes des deux positions d'un interrupteur, dans X-Plane (position ON d'abord)
 PAIRES = (("_on", "_off"), ("_set", "_release"), ("_open", "_close"), ("_engage", "_disengage"),
@@ -30,6 +34,12 @@ class Element:
     writable: bool = False    # dataref modifiable
     value_type: str = ""      # dataref : int, float, float_array…
     fields: tuple = ()        # fonction : ses champs (dataref, commande, commande_on…)
+
+    @property
+    def origine(self):
+        if self.kind == FONCTION:
+            return PEPIT
+        return XPLANE if self.name.startswith("sim/") else AVION
 
     @property
     def is_command(self):
@@ -72,9 +82,11 @@ class Catalogue:
                                    value_type=vt))
         return cls(out)
 
-    def rechercher(self, texte, accepte=None, limite=60):
+    def rechercher(self, texte, accepte=None, limite=60, origines=None):
         """Éléments dont le nom ou la description contient tous les mots de `texte` ;
-        `accepte(element)` filtre selon ce que la commande du cockpit peut faire."""
+        `accepte(element)` filtre selon ce que la commande du cockpit peut faire, `origines`
+        selon d'où ils viennent (Pepit, avion, X-Plane). `limite=None` : tous. Dans chaque
+        sorte (fonction, commande, dataref), ceux de l'avion passent avant ceux d'X-Plane."""
         mots = sans_accents(texte).replace("/", " ").replace("_", " ").split()
         if not mots:
             return []
@@ -82,13 +94,26 @@ class Catalogue:
         for e in self.elements:
             if accepte is not None and not accepte(e):
                 continue
+            if origines is not None and e.origine not in origines:
+                continue
             cible = sans_accents(e.name + " " + e.description).replace("_", " ").replace("/", " ")
             if all(m in cible for m in mots):
                 nom = sans_accents(e.name).replace("_", " ").replace("/", " ").split()
                 exacts = sum(1 for m in mots if m in nom)
-                trouves.append((ORDRE[e.kind], -exacts, len(e.name), e.name, e))
-        trouves.sort(key=lambda r: r[:4])
-        return [r[-1] for r in trouves[:limite]]
+                trouves.append((ORDRE[e.kind], ORIGINES.index(e.origine), -exacts, len(e.name),
+                                e.name, e))
+        trouves.sort(key=lambda r: r[:5])
+        return [r[-1] for r in (trouves if limite is None else trouves[:limite])]
+
+    def exact(self, texte):
+        """L'élément dont le nom complet a été collé (« thranda/electrical/StarterSel »,
+        « …/AnnLtA[5] » : l'indice est ignoré), ou None."""
+        nom = texte.strip()
+        if nom.endswith("]") and "[" in nom:
+            nom = nom.split("[", 1)[0]
+        if "/" not in nom and "." not in nom:
+            return None
+        return next((e for e in self.elements if e.name == nom), None)
 
     def _commandes(self):
         return {e.name for e in self.elements if e.kind == COMMANDE}

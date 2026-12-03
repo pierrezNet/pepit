@@ -104,6 +104,43 @@ class TestCatalogue(unittest.TestCase):
                          ("sim/lights/strobe_toggle", "sim/cockpit2/switches/strobe_lights_on"))
         controls.make(nom, spec)
 
+    def test_origine_et_ordre(self):
+        cat = Catalogue.construire(None, commandes=[
+            {"name": "sim/starters/engage_starter_1", "description": "Engage starter 1."},
+            {"name": "thranda/electrical/StarterEngage", "description": "Starter."}],
+            datarefs=[{"name": "thranda/electrical/StarterSel", "value_type": "int", "is_writable": True},
+                      {"name": "sim/cockpit2/engine/actuators/starter", "value_type": "int",
+                       "is_writable": True}])
+        found = cat.rechercher("starter")
+        self.assertEqual([e.name for e in found], [         # l'avion avant X-Plane, par sorte
+            "thranda/electrical/StarterEngage", "sim/starters/engage_starter_1",
+            "thranda/electrical/StarterSel", "sim/cockpit2/engine/actuators/starter"])
+        self.assertEqual([e.origine for e in found[:2]], ["avion", "X-Plane"])
+        seuls = cat.rechercher("starter", origines={"avion"})
+        self.assertEqual({e.origine for e in seuls}, {"avion"})
+        self.assertEqual(len(cat.rechercher("starter", limite=None)), 4)
+        self.assertEqual(self.cat.rechercher("transpondeur")[0].origine, "Pepit")
+
+    def test_nom_complet_colle(self):
+        self.assertEqual(self.cat.exact(" sim/time/total_running_time_sec ").kind, DATAREF)
+        self.assertEqual(self.cat.exact("sim/cockpit2/switches/landing_lights_on[0]").name,
+                         "sim/cockpit2/switches/landing_lights_on")
+        self.assertIsNone(self.cat.exact("landing"))
+        self.assertIsNone(self.cat.exact("sim/inconnu"))
+
+    def test_valeurs_du_reperage(self):
+        # StarterSw du 146 : 1 au repos, 2 quand on clique
+        seq = assign.valeurs_reperees(1, [2, 1])
+        self.assertEqual(seq, [1, 2])
+        self.assertEqual(assign.proposer_valeurs("interrupteur", seq),
+                         {"valeur_on": 2, "valeur_off": 1})
+        self.assertEqual(assign.proposer_valeurs("poussoir", []), {"valeur_on": 1, "valeur_off": 0})
+        # StarterSel : positions prises dans l'ordre
+        seq = assign.valeurs_reperees(1, [2, 3, 4, 3])
+        self.assertEqual(assign.proposer_valeurs("selecteur", seq, 4), [1, 2, 3, 4])
+        self.assertIsNone(assign.proposer_valeurs("selecteur", seq, 5))          # pas assez vu
+        self.assertEqual(assign.valeurs_reperees(None, ["texte", True, 0.5]), [0.5])
+
     def test_commande_opposee(self):
         self.assertEqual(self.cat.oppose("sim/lights/landing_lights_on"),
                          "sim/lights/landing_lights_off")

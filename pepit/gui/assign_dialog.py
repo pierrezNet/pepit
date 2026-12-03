@@ -10,7 +10,7 @@ import threading
 import time
 from dataclasses import replace
 
-from PySide6.QtCore import QObject, Qt, QTimer, Signal
+from PySide6.QtCore import QObject, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDoubleSpinBox, QFormLayout,
                                QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
@@ -18,7 +18,8 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDoubleSpinBox,
                                QStackedWidget, QVBoxLayout, QWidget)
 
 from ..logic import assign
-from ..logic.catalogue import COMMANDE, DATAREF, FONCTION, Catalogue, acceptables
+from ..logic.catalogue import (AVION, COMMANDE, DATAREF, FONCTION, ORIGINES, PEPIT, XPLANE,
+                               Catalogue, acceptables)
 from ..logic.learn import Learner
 from ..logic.sim_controls import cadence
 from ..sim import xplane_catalog
@@ -35,12 +36,15 @@ CONSIGNES = {
     "selecteur": "Sélecteur : passez par toutes ses positions, dans l'ordre.",
 }
 ETIQUETTES = {FONCTION: "fonction", COMMANDE: "commande", DATAREF: "dataref"}
+FILTRES = {PEPIT: "Pepit (dictionnaire, vérifié)", AVION: "Avion", XPLANE: "X-Plane (sim/…)"}
+AFFICHES = 60            # résultats montrés au plus
 
 
 class _Arrivee(QObject):
     """Résultats des lectures faites dans un fil (liste d'X-Plane, valeur en direct)."""
     catalogue = Signal(object, str)        # Catalogue, message d'erreur
     valeur = Signal(str, object)           # nom, valeur (ou texte d'erreur)
+    releve = Signal(object, object)        # champ à remplir, valeur relevée (ou texte d'erreur)
 
 
 class AssignDialog(QDialog):
@@ -60,6 +64,8 @@ class AssignDialog(QDialog):
         self._arrivee = _Arrivee()
         self._arrivee.catalogue.connect(self._catalogue_pret)
         self._arrivee.valeur.connect(self._valeur_lue)
+        self._arrivee.releve.connect(self._releve)
+        self.settings = QSettings("pepit", "app")
         self.pages = QStackedWidget()
         lay = QVBoxLayout(self)
         self.titre = QLabel()
@@ -253,15 +259,42 @@ class AssignDialog(QDialog):
         self.reperer_btn.toggled.connect(self._reperer)
         ligne.addWidget(self.reperer_btn)
         lay.addLayout(ligne)
+        filtres = QHBoxLayout()
+        filtres.addWidget(QLabel("Montrer :"))
+        gardees = self.settings.value("assistant/origines", list(ORIGINES))
+        gardees = [gardees] if isinstance(gardees, str) else list(gardees or [])
+        self.origines = {}
+        for o in ORIGINES:
+            case = QCheckBox(FILTRES[o])
+            case.setChecked(o in gardees)
+            case.toggled.connect(self._filtre_change)
+            filtres.addWidget(case)
+            self.origines[o] = case
+        filtres.addStretch()
+        lay.addLayout(filtres)
         self._suivi = None            # XPlaneWeb pendant un repérage
         self._depart, self._bouges = {}, {}
         self._suivi_timer = QTimer(self, interval=200, timeout=self._suivi_poll)
         self.source = QLabel("Lecture de la liste d'X-Plane…")
         self.source.setStyleSheet("color:#999;")
         lay.addWidget(self.source)
+        # repérage : ce qui a bougé, épinglé au-dessus des résultats (le plus récent en haut)
+        self.bouge_titre = QLabel("<b>Ce qui a bougé dans le cockpit 3D</b> (le plus récent en haut) :")
+        self.bouge_liste = QListWidget()
+        self.bouge_liste.currentItemChanged.connect(
+            lambda item, _p: self._choix_dans(self.bouge_liste, item))
+        self.bouge_titre.hide()
+        self.bouge_liste.hide()
+        lay.addWidget(self.bouge_titre)
+        lay.addWidget(self.bouge_liste)
+        self._recents = []            # datarefs qui ont bougé, le dernier en tête
         self.resultats = QListWidget()
-        self.resultats.currentItemChanged.connect(self._choisir)
+        self.resultats.currentItemChanged.connect(
+            lambda item, _p: self._choix_dans(self.resultats, item))
         lay.addWidget(self.resultats, 1)
+        self.compte = QLabel()
+        self.compte.setStyleSheet("color:#999;")
+        lay.addWidget(self.compte)
         self.detail = QLabel()
         self.detail.setWordWrap(True)
         self.detail.setTextInteractionFlags(Qt.TextSelectableByMouse)
@@ -295,34 +328,114 @@ class AssignDialog(QDialog):
                             f" et {n[DATAREF]} datarefs de l'avion chargé.")
         self._chercher()
 
+    def _origines(self):
+        return {o for o, case in self.origines.items() if case.isChecked()}
+
+    def _filtre_change(self, _on=None):
+        self.settings.setValue("assistant/origines", sorted(self._origines()))
+        self._chercher()
+
     def _chercher(self):
+        """Refait les listes (recherche, filtre, repérage) en gardant l'élément choisi s'il y
+        est encore : ses valeurs, déjà saisies ou relevées, ne sont pas perdues."""
+        avant = self.cible
+        listes = (self.bouge_liste, self.resultats)
+        for liste in listes:
+            liste.blockSignals(True)
+        garde = None
+        try:
+            self._remplir_bouges()
+            self._remplir()
+            for liste in listes:
+                r = next((r for r in range(liste.count()) if avant is not None and getattr(
+                    liste.item(r).data(Qt.UserRole), "name", None) == avant.name), None)
+                if r is not None and garde is None:
+                    liste.setCurrentRow(r)
+                    garde = liste
+        finally:
+            for liste in listes:
+                liste.blockSignals(False)
+        if garde is None and avant is not None:
+            self._choisir(None)                      # plus dans les listes
+
+    def _choix_dans(self, liste, item):
+        """Un choix dans une liste (ce qui a bougé, ou les résultats) efface celui de l'autre."""
+        if item is None:
+            return
+        autre = self.resultats if liste is self.bouge_liste else self.bouge_liste
+        autre.blockSignals(True)
+        autre.setCurrentRow(-1)
+        autre.clearSelection()
+        autre.blockSignals(False)
+        self._choisir(item)
+
+    def _remplir_bouges(self):
+        self.bouge_liste.clear()
+        if self.catalogue is None or self.detection is None or not self._recents:
+            self.bouge_titre.hide()
+            self.bouge_liste.hide()
+            return
+        accepte = acceptables(self.detection.kind)
+        datarefs = {e.name: e for e in self.catalogue.elements if e.kind == DATAREF}
+        for ref in self._recents:
+            e = datarefs.get(ref)
+            if e is None:
+                continue
+            avant, apres = self._bouges[ref]
+            quoi = f"a bougé, revenu à {_court(apres)}" if avant == apres else \
+                f"a bougé ({_court(avant)} → {_court(apres)})"
+            item = QListWidgetItem(f"★ {quoi}   ·   {e.name}   [{e.origine} · {ETIQUETTES[e.kind]}]"
+                                   + ("" if accepte(e) else "   — lecture seule : ne peut pas être écrit"))
+            item.setData(Qt.UserRole, e)
+            f = item.font()
+            f.setBold(True)
+            item.setFont(f)
+            self.bouge_liste.addItem(item)
+        n = self.bouge_liste.count()
+        haut = self.bouge_liste.sizeHintForRow(0) if n else 20
+        self.bouge_liste.setFixedHeight(min(max(n, 1), 5) * haut + 6)
+        self.bouge_titre.setVisible(bool(n))
+        self.bouge_liste.setVisible(bool(n))
+
+    def _remplir(self):
         self.resultats.clear()
+        self.compte.clear()
         if self.catalogue is None or self.detection is None:
             return
-        found = self.catalogue.rechercher(self.recherche.text(), acceptables(self.detection.kind),
-                                          limite=200)
-        self._trouves = found
-        if self._bouges:             # repérage : ceux qui ont bougé d'abord, même hors du type
-            noms = {e.name for e in found}
-            bouges = [e for e in self.catalogue.elements
-                      if e.kind == DATAREF and e.name in self._bouges and e.name not in noms]
-            found = sorted(bouges + found, key=lambda e: self._dataref_de(e) not in self._bouges)
-        for e in found[:60]:
-            ref = self._dataref_de(e)
-            if ref in self._bouges:
-                avant, apres = self._bouges[ref]
-                quoi = f"a bougé, revenu à {_court(apres)}" if avant == apres else \
-                    f"a bougé ({_court(avant)} → {_court(apres)})"
-                item = QListWidgetItem(f"★ {quoi}   ·   {e.name}   [{ETIQUETTES[e.kind]}]")
-                item.setData(Qt.UserRole, e)
-                f = item.font()
-                f.setBold(True)
-                item.setFont(f)
+        texte = self.recherche.text()
+        accepte = acceptables(self.detection.kind)
+        tous = self.catalogue.rechercher(texte, accepte, limite=None, origines=self._origines())
+        found = tous[:AFFICHES]
+        colle = self.catalogue.exact(texte)          # nom complet collé : en tête, quoi qu'il soit
+        if colle is not None:
+            found = [colle] + [e for e in found if e is not colle]
+            if not accepte(colle):
+                item = QListWidgetItem(f"{colle.name}   [{colle.origine} · {ETIQUETTES[colle.kind]}]"
+                                       f"   —   ne convient pas à un {self.detection.kind}"
+                                       + (" (lecture seule)" if colle.kind == DATAREF
+                                          and not colle.writable else ""))
+                item.setFlags(Qt.NoItemFlags)
                 self.resultats.addItem(item)
-                continue
+                found = found[1:]
+        if len(tous) > AFFICHES:
+            self.compte.setText(f"{AFFICHES} premiers résultats sur {len(tous)} : précisez la recherche.")
+        elif tous:
+            self.compte.setText(f"{len(tous)} résultat(s).")
+        cachees = set(ORIGINES) - self._origines()
+        if cachees:
+            self.compte.setText((self.compte.text() + " " if self.compte.text() else "")
+                                + "Cachés : " + ", ".join(sorted(cachees)) + ".")
+        self._trouves = found
+        # ce qui a bougé est épinglé au-dessus (_remplir_bouges) : pas en double ici
+        found = [e for e in found if not (e.kind == DATAREF and e.name in self._bouges)]
+        for e in found[:AFFICHES + 1]:
             texte = (f"{e.description}   ·   {e.name}" if e.description else e.name) \
-                + f"   [{ETIQUETTES[e.kind]}]"
+                + f"   [{e.origine} · {ETIQUETTES[e.kind]}]"
             item = QListWidgetItem(texte)
+            item.setToolTip({PEPIT: "Fonction du dictionnaire de Pepit : branchement déjà vérifié",
+                             AVION: "Propre à l'avion chargé (sa logique à lui)",
+                             XPLANE: "Générique d'X-Plane : peut rester sans effet sur un avion"
+                                     " qui a sa propre logique"}[e.origine])
             item.setData(Qt.UserRole, e)
             self.resultats.addItem(item)
         if not found and self.recherche.text().strip():
@@ -335,8 +448,8 @@ class AssignDialog(QDialog):
             self.source.setText("Repérage arrêté.")
             return
         refs = []                     # tous les datarefs de la recherche, quel que soit le type
-        tous = self.catalogue.rechercher(self.recherche.text(), None, limite=1000) \
-            if self.catalogue else []
+        tous = self.catalogue.rechercher(self.recherche.text(), None, limite=1000,
+                                         origines=self._origines()) if self.catalogue else []
         for e in tous:
             ref = self._dataref_de(e)
             if ref and ref not in refs:
@@ -355,6 +468,8 @@ class AssignDialog(QDialog):
             self._suivi.subscribe(ref)
         self._suivi.start()
         self._depart, self._bouges, self._bruit, self._vus = {}, {}, set(), {}
+        self._recents = []
+        self._remplir_bouges()
         self._calage, self._calage_annonce = None, False                      # fin du calage, dès les premières valeurs
         self._suivi_timer.start()
         trop = f" (les {REPERAGE_MAX} premiers sur {len(refs)} : précisez la recherche)" \
@@ -366,7 +481,7 @@ class AssignDialog(QDialog):
         if self._suivi is None:
             return
         changes = self._suivi.poll()
-        neuf = False
+        bouge = False
         maintenant = time.monotonic()
         if changes and self._calage is None:
             self._calage = maintenant + CALAGE
@@ -378,8 +493,11 @@ class AssignDialog(QDialog):
                 self._bruit.add(ref)                     # carburant…) : écarté
                 self._depart[ref] = v
             elif ref not in self._bruit:  # X-Plane n'envoie que ce qui change : il a bougé,
-                neuf = neuf or ref not in self._bouges   # même s'il est revenu (ressort)
+                bouge = True                             # même s'il est revenu (ressort)
                 self._bouges[ref] = (self._depart[ref], v)
+                if ref in self._recents:
+                    self._recents.remove(ref)
+                self._recents.insert(0, ref)             # le dernier qui a bougé en tête
                 vus = self._vus.setdefault(ref, [])
                 if v not in vus:
                     vus.append(v)
@@ -390,7 +508,7 @@ class AssignDialog(QDialog):
                                 " souris dans le cockpit d'X-Plane.")
         if self._suivi.error and not self._suivi.connected:
             self.source.setText(f"Repérage : X-Plane ne répond pas ({self._suivi.error}).")
-        if neuf:
+        if bouge:
             self._chercher()
 
     def _arreter_suivi(self):
@@ -408,7 +526,7 @@ class AssignDialog(QDialog):
             self.detail.clear()
             self._valeur_timer.stop()
             return
-        self.detail.setText(f"<b>{e.name}</b> ({ETIQUETTES[e.kind]})"
+        self.detail.setText(f"<b>{e.name}</b> ({e.origine}, {ETIQUETTES[e.kind]})"
                             + (f"<br>{e.description}" if e.description else ""))
         self._valeur_dataref = self._dataref_de(e)
         if self._valeur_dataref:
@@ -452,17 +570,19 @@ class AssignDialog(QDialog):
         e, d = self.cible, self.detection
         if e is None or d is None:
             return
+        ref = self._dataref_de(e)
+        seq = self._reperees(ref)
+        if seq and (d.kind == "selecteur" or e.is_writable_value):
+            note = QLabel("Valeurs reprises du repérage dans le cockpit 3D. Pour vérifier une"
+                          " position : mettez la commande du cockpit 3D dans cette position,"
+                          " puis « Relever ».")
+            note.setWordWrap(True)
+            self.options_lay.addRow(note)
         if d.kind == "poussoir" and e.is_writable_value and not e.is_command:
-            ref = self._dataref_de(e)
-            avant, apres = self._bouges.get(ref, (None, None))
-            vus = [v for v in getattr(self, "_vus", {}).get(ref, []) if v != avant]
-            for cle, lib, defaut in (("valeur_on", "Valeur tant qu'on appuie", vus[0] if vus else 1),
-                                     ("valeur_off", "Valeur relâché", avant if avant is not None else 0)):
-                champ = QDoubleSpinBox()
-                champ.setRange(-1e6, 1e6)
-                champ.setDecimals(3)
-                champ.setValue(float(defaut) if isinstance(defaut, (int, float)) else 0)
-                self.options_lay.addRow(f"{lib} :", champ)
+            pre = assign.proposer_valeurs("poussoir", seq)
+            for cle, lib in (("valeur_on", "Valeur tant qu'on appuie"), ("valeur_off", "Valeur relâché")):
+                ligne, champ = self._champ_valeur(pre[cle], ref)
+                self.options_lay.addRow(f"{lib} :", ligne)
                 self.champs[cle] = champ
         elif d.kind == "poussoir":
             repete = QCheckBox("Répéter tant que le bouton est enfoncé (trim, compensateur)")
@@ -499,12 +619,10 @@ class AssignDialog(QDialog):
                 self.options_lay.addRow("Valeur de l'état en ON :", valeur)
                 self.champs["etat"], self.champs["etat_on"] = etat, valeur
         elif d.kind == "interrupteur" and e.is_writable_value and not e.is_switch_function:
-            for cle, defaut in (("valeur_on", 1), ("valeur_off", 0)):
-                champ = QDoubleSpinBox()
-                champ.setRange(-1e6, 1e6)
-                champ.setDecimals(3)
-                champ.setValue(defaut)
-                self.options_lay.addRow(f"Valeur {'ON' if cle == 'valeur_on' else 'OFF'} :", champ)
+            pre = assign.proposer_valeurs("interrupteur", seq)
+            for cle in ("valeur_on", "valeur_off"):
+                ligne, champ = self._champ_valeur(pre[cle], ref)
+                self.options_lay.addRow(f"Valeur {'ON' if cle == 'valeur_on' else 'OFF'} :", ligne)
                 self.champs[cle] = champ
         elif d.kind == "selecteur":
             grille = QWidget()
@@ -512,18 +630,17 @@ class AssignDialog(QDialog):
             g.addWidget(QLabel("Position"), 0, 0)
             g.addWidget(QLabel("Nom"), 0, 1)
             g.addWidget(QLabel("Valeur écrite"), 0, 2)
-            lignes = [("repos", "OFF", 0)] + [(f"entrée {i}", f"POS{k + 1}", k + 1)
+            vues = assign.proposer_valeurs("selecteur", seq, len(d.positions)) or \
+                [k + 1 for k in range(len(d.positions))]
+            lignes = [("repos", "OFF", 0)] + [(f"entrée {i}", f"POS{k + 1}", vues[k])
                                               for k, i in enumerate(d.positions)]
             self.champs["positions"] = []
             for r, (qui, lib, val) in enumerate(lignes, 1):
                 g.addWidget(QLabel(qui), r, 0)
                 nom = QLineEdit(lib)
-                valeur = QDoubleSpinBox()
-                valeur.setRange(-1e6, 1e6)
-                valeur.setDecimals(3)
-                valeur.setValue(val)
+                ligne, valeur = self._champ_valeur(val, ref)
                 g.addWidget(nom, r, 1)
-                g.addWidget(valeur, r, 2)
+                g.addWidget(ligne, r, 2)
                 self.champs["positions"].append((nom, valeur))
             self.options_lay.addRow(grille)
         elif d.kind == "encodeur":
@@ -537,6 +654,56 @@ class AssignDialog(QDialog):
             boucle = QCheckBox("Boucler (359 → 0, pour un cap)")
             self.options_lay.addRow(boucle)
             self.champs["boucle"] = boucle
+
+    def _reperees(self, ref):
+        """Valeurs prises par `ref` pendant le repérage (départ d'abord), ou []."""
+        if not ref or ref not in self._bouges:      # pas vu bouger : rien à proposer
+            return []
+        avant = self._bouges[ref][0]
+        return assign.valeurs_reperees(avant, getattr(self, "_vus", {}).get(ref, []))
+
+    def _champ_valeur(self, defaut, ref):
+        """Un champ de valeur et son bouton « Relever » (lit la valeur actuelle de `ref`)."""
+        ligne = QWidget()
+        h = QHBoxLayout(ligne)
+        h.setContentsMargins(0, 0, 0, 0)
+        champ = QDoubleSpinBox()
+        champ.setRange(-1e6, 1e6)
+        champ.setDecimals(3)
+        champ.setValue(float(defaut) if isinstance(defaut, (int, float)) else 0)
+        h.addWidget(champ, 1)
+        bouton = QPushButton("Relever")
+        bouton.setEnabled(bool(ref and self.ctx))
+        bouton.setToolTip(f"Mettez la commande du cockpit 3D dans cette position, puis cliquez :"
+                          f" Pepit lit la valeur actuelle de {ref} (une seule lecture)."
+                          if ref else "Pas de dataref à lire")
+        bouton.clicked.connect(lambda: self._relever(champ, ref))
+        h.addWidget(bouton)
+        return ligne, champ
+
+    def _relever(self, champ, ref):
+        host, port = self.ctx.web_address()
+
+        def lire():
+            try:
+                v = xplane_catalog.valeur(ref, host, port)
+            except OSError as err:
+                v = f"illisible ({err})"
+            self._arrivee.releve.emit(champ, v)
+
+        threading.Thread(target=lire, daemon=True).start()
+
+    def _releve(self, champ, v):
+        try:
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                raise TypeError
+            champ.setValue(float(v))
+            champ.setToolTip(f"Relevé dans X-Plane : {_court(v)}")
+        except TypeError:
+            self.source.setText(f"Relever : {_court(v) if not isinstance(v, str) else v}"
+                                " (pas une valeur numérique)")
+        except RuntimeError:
+            pass                                   # options refaites entre-temps
 
     def _lire_options(self):
         o = {}
@@ -588,6 +755,11 @@ class AssignDialog(QDialog):
         actions.addWidget(self.essai_on)
         actions.addWidget(self.essai_off)
         actions.addStretch()
+        self.autre_btn = QPushButton("Assigner une autre commande")
+        self.autre_btn.setToolTip("Retour à l'étape 1, sans fermer l'assistant")
+        self.autre_btn.clicked.connect(lambda: self._aller(0))
+        self.autre_btn.hide()
+        actions.addWidget(self.autre_btn)
         actions.addWidget(self.enregistrer_btn)
         lay.addLayout(actions)
         self.resultat = QLabel()
@@ -623,6 +795,7 @@ class AssignDialog(QDialog):
         self.essai_on.setVisible(kind in ("poussoir", "interrupteur"))
         self.essai_off.setVisible(kind == "interrupteur")
         self.resultat.clear()
+        self.autre_btn.hide()
         self._apercu()
         return True
 
@@ -725,8 +898,9 @@ class AssignDialog(QDialog):
         ctx.reload()
         remplace = f" Elle remplace : {', '.join(remplacees)}." if remplacees else ""
         self.resultat.setText(f"Enregistrée sous « {nom} ».{remplace} Le profil est rechargé : la"
-                              " commande fonctionne déjà. « Précédent » deux fois pour en"
-                              " assigner une autre.")
+                              " commande fonctionne déjà.")
+        self.autre_btn.show()
+        self.autre_btn.setFocus()
         self.enregistrer_btn.setEnabled(False)
         QTimer.singleShot(1500, lambda: self.enregistrer_btn.setEnabled(True))
 

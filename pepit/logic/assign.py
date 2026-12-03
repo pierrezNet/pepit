@@ -39,6 +39,33 @@ def nom_court(text):
     return base or "commande"
 
 
+def valeurs_reperees(avant, vus):
+    """Valeurs prises par un dataref pendant le repérage, dans l'ordre (sans doublons) :
+    celle du départ, puis celles vues en cliquant dans le cockpit 3D."""
+    seq = []
+    for v in ([avant] if avant is not None else []) + list(vus or ()):
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and v not in seq:
+            seq.append(v)
+    return seq
+
+
+def proposer_valeurs(kind, seq, positions=0):
+    """Valeurs à proposer d'après le repérage (`seq` : valeurs_reperees), plutôt que 0 et 1 :
+    les datarefs des avions ne valent pas toujours 0 / 1 (StarterSw du 146 : 1 au repos,
+    2 actionné).
+
+    - poussoir, interrupteur : {"valeur_on": la première valeur prise, "valeur_off": celle
+      du départ} ;
+    - sélecteur : une valeur par position, dans l'ordre où le cockpit 3D les a prises, si
+      on en a vu assez ; sinon None.
+    """
+    if kind in ("poussoir", "interrupteur"):
+        return {"valeur_on": seq[1] if len(seq) > 1 else 1, "valeur_off": seq[0] if seq else 0}
+    if kind == "selecteur":
+        return list(seq[:positions]) if positions and len(seq) >= positions else None
+    return None
+
+
 def construire(detection, cible, options=None, card_active_level=1):
     """(nom proposé, paramètres YAML) de la commande. `cible` : catalogue.Element ;
     `options` : commande_on, commande_off (interrupteur), etat, etat_on (bascule sans

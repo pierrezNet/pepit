@@ -45,14 +45,28 @@ Selon la carte, la vue propose en plus :
 
 1. **Actionnez la commande.** Pepit reconnaît l'entrée et le type : un interrupteur reste basculé, un poussoir revient seul, un encodeur se tourne de quelques crans vers la droite, un sélecteur se parcourt position par position. Pour un interrupteur, dites dans quelle position il est maintenant (ON ou OFF) : c'est ce qui fixe le sens. Pepit signale aussi une entrée déjà utilisée par le profil.
 2. **Choisissez ce qu'elle fait.** Une recherche par mots-clés (« landing light », « transpondeur ») dans les fonctions du [dictionnaire](../configuration/dictionnaire.md) d'abord, puis dans les commandes et les datarefs de l'avion chargé, lus dans X-Plane. La valeur actuelle s'affiche pour un dataref. Selon le type : la commande de la position OFF (proposée d'office), les valeurs ON et OFF, le nom et la valeur de chaque position d'un sélecteur, le minimum, le maximum et le pas d'un encodeur.
-3. **Vérifiez et enregistrez.** Le YAML est montré avant d'être écrit ; « Essayer » l'envoie à X-Plane. « Enregistrer » l'ajoute à `assignations.yaml` dans le dossier de l'avion (et la carte à `config/materiel.yaml` si elle n'y est pas encore), puis recharge le profil : la commande fonctionne aussitôt.
+3. **Vérifiez et enregistrez.** Le YAML est montré avant d'être écrit ; « Essayer » l'envoie à X-Plane. « Enregistrer » l'ajoute à `assignations.yaml` dans le dossier de l'avion (et la carte à `config/materiel.yaml` si elle n'y est pas encore), puis recharge le profil : la commande fonctionne aussitôt. **« Assigner une autre commande »** revient alors à l'étape 1.
+
+**D'où vient chaque résultat.** Une étiquette le dit, et trois cases filtrent la liste (le choix est retenu) :
+
+| Étiquette | Origine |
+|---|---|
+| Pepit | une fonction du dictionnaire : branchement déjà vérifié |
+| avion | une commande ou un dataref de l'avion chargé (`thranda/…`, `laminar/…`, `FJCC/…`) |
+| X-Plane | une commande ou un dataref générique (`sim/…`) : souvent sans effet sur un avion qui a sa propre logique, comme le 146 |
+
+Dans chaque sorte (fonction, commande, dataref), ceux de l'avion passent avant ceux d'X-Plane. Sous la liste, le nombre de résultats : au-delà de 60, précisez la recherche.
+
+**Un nom complet collé** dans la recherche (`thranda/electrical/StarterSel`, ou `…/AnnLtA[5]`) le met en tête. S'il ne convient pas à la commande du cockpit (un dataref en lecture seule pour un sélecteur, par exemple), la ligne le dit.
 
 Une entrée ne sert qu'à une commande :
 
 - déjà affectée par l'assistant, elle est signalée à l'étape 1, avec un bouton **« Supprimer cette affectation »** ; en continuant, la nouvelle affectation remplace l'ancienne ;
 - utilisée dans un fichier du profil écrit à la main, l'assistant le dit et s'arrête : c'est ce fichier qu'il faut modifier.
 
-**Repérer dans le cockpit.** Si l'on ne connaît pas le nom de la commande de l'avion, on tape des mots-clés larges (« start », « brake »), on clique « Repérer dans le cockpit », puis on actionne la commande **à la souris** dans le cockpit 3D d'X-Plane : les datarefs qui bougent passent en tête, marqués « ★ a bougé (0 → 1) », ou « a bougé, revenu à 0 » pour un bouton à ressort. Tous les datarefs de la recherche sont suivis, quel que soit le type de commande du cockpit (un poussoir aussi). Seuls les datarefs de la recherche sont suivis, 60 au plus, jamais tout l'avion (lire en masse les valeurs d'un avion peut le faire planter). X-Plane ne dit pas quelle commande a été déclenchée : on trouve le dataref, puis les commandes voisines par leurs noms.
+**Repérer dans le cockpit.** Si l'on ne connaît pas le nom de la commande de l'avion, on tape des mots-clés larges (« start », « brake »), on clique « Repérer dans le cockpit », puis on actionne la commande **à la souris** dans le cockpit 3D d'X-Plane : les datarefs qui bougent s'affichent dans l'encadré **« Ce qui a bougé »**, épinglé au-dessus des résultats, le plus récent en tête. Ils sont marqués « ★ a bougé (0 → 1) », ou « a bougé, revenu à 0 » pour un bouton à ressort ; un clic en choisit un. Un dataref en lecture seule y apparaît aussi (il aide à comprendre ce que fait le bouton), avec la mention « lecture seule ». Tous les datarefs de la recherche sont suivis, quel que soit le type de commande du cockpit (un poussoir aussi). Seuls les datarefs de la recherche sont suivis, 60 au plus, jamais tout l'avion (lire en masse les valeurs d'un avion peut le faire planter). X-Plane ne dit pas quelle commande a été déclenchée : on trouve le dataref, puis les commandes voisines par leurs noms. Un élément choisi reste choisi quand la liste se met à jour pendant le repérage.
+
+**Les valeurs reprises du cockpit 3D.** Pour un interrupteur ou un poussoir qui écrit un dataref, et pour chaque position d'un sélecteur, Pepit propose les valeurs vues pendant le repérage plutôt que 0 et 1. Les datarefs des avions ne valent pas toujours 0 et 1 : `thranda/electrical/StarterSw` vaut 1 au repos et 2 actionné. Pour un sélecteur, les valeurs sont prises dans l'ordre où le cockpit 3D les a prises : tournez le sélecteur du cockpit 3D comme celui du cockpit, dans l'ordre. Le bouton **« Relever »** de chaque ligne vérifie une valeur : mettez la commande du cockpit 3D dans cette position, cliquez, et Pepit lit la valeur actuelle du dataref (une seule lecture).
 
 Pour un interrupteur relié à une commande, Pepit propose la paire de commandes ON et OFF qu'X-Plane fournit (`…_on` / `…_off`, `…_set` / `…_release`…). Une bascule (`…_toggle`) ne sert qu'à défaut de paire, et alors avec un dataref d'état : elle n'est envoyée que si l'avion n'est pas déjà dans la position de l'interrupteur. Sans cela, un aller-retour de l'interrupteur ne ferait basculer qu'une fois.
 
