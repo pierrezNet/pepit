@@ -1,0 +1,7 @@
+# Matériel de l'exemple « Arduino Nano au programme générique Pepit ». Propre à ce dossier
+# (Pepit prend le materiel.yaml le plus proche) : il ne touche pas à config/materiel.yaml.
+
+cards:
+  nano:
+    product: PEPIT-NANO       # reconnu tout seul quand il est branché (page Cartes)
+    # usb_port: "1-3"         # sa prise : seulement s'il y a plusieurs Nano

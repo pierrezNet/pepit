@@ -259,17 +259,32 @@ class Encoder(Control):
     sinon la valeur est bornée. `invert` : inverse le sens. `accel` : multiplie le pas
     quand les crans s'enchaînent vite (liste [[intervalle_s, multiplicateur], ...]).
     Pas d'anti-rebond : chaque cran compte, sinon une rotation rapide serait perdue.
+
+    `transitions` : changements d'état par cran (1 sur le MCP ; 4 pour un module KY-040,
+    qui fait un cycle complet par cran ; 2 pour certains encodeurs). `command_up`,
+    `command_down` : au lieu d'une valeur, une commande du simulateur par cran (fréquences
+    radio : sim/radios/stby_com1_fine_up_833…) ; la valeur ne fait alors que compter.
     """
     type = "encoder"
 
     LOCAL_HOLD = 0.4    # s : après un cran, la valeur locale prime sur celle d'X-Plane
 
     def __init__(self, name, inputs, min=0, max=359, step=1, initial=None, wrap=False,
-                 invert=False, accel=True, dataref=None, **kw):
+                 invert=False, accel=True, dataref=None, transitions=1, command_up=None,
+                 command_down=None, **kw):
         if len(inputs) != 2:
             raise ValueError(f"{name} : un encodeur a 2 entrées, reçu {inputs}")
         super().__init__(name, inputs, **kw)
         self.dataref = dataref          # valeur suivie et écrite dans X-Plane
+        self.transitions = int(transitions)
+        if self.transitions not in (1, 2, 4):
+            raise ValueError(f"{name} : transitions = 1, 2 ou 4 (changements par cran)")
+        if bool(command_up) != bool(command_down):
+            raise ValueError(f"{name} : command_up et command_down vont ensemble")
+        self.commands = (command_up, command_down) if command_up else None
+        if self.commands:               # la valeur compte les crans : sans bornes
+            min, max, accel, wrap = -10**9, 10**9, False, False
+        self._quarts = 0                # changements accumulés vers le prochain cran
         self._local_until = -1e9
         self.min, self.max, self.step = min, max, step
         self.wrap, self.sign = wrap, (-1 if invert else 1)
@@ -298,6 +313,13 @@ class Encoder(Control):
 
     def turn(self, clicks, t):
         """Applique `clicks` crans (signés) à l'instant t."""
+        if self.commands:                    # une commande par cran
+            n = self.sign * clicks
+            if self.sim_connected:
+                for _ in range(min(abs(n), 20)):
+                    self._sim("cmd", self.commands[0] if n > 0 else self.commands[1])
+            self.value, self._changed = self.value + n, True
+            return
         mult = self._multiplier(t)
         self._last_t = t
         new = self._clamp(self.value + self.sign * clicks * self.step * mult)
@@ -331,7 +353,12 @@ class Encoder(Control):
             # d == 2 : un état sauté (rotation plus rapide qu'une trame) → 2 crans dans le dernier sens
             clicks = {1: 1, 3: -1}.get(d, 2 * getattr(self, "_last_dir", 1))
             self._last_dir = 1 if clicks > 0 else -1
-            self.turn(clicks, t)
+            if self.transitions > 1:             # un cran = plusieurs changements d'état
+                self._quarts += clicks
+                clicks = int(self._quarts / self.transitions)       # vers zéro
+                self._quarts -= clicks * self.transitions
+            if clicks:
+                self.turn(clicks, t)
         self._state = state
 
     def poll(self, t):
@@ -342,6 +369,9 @@ class Encoder(Control):
 
     def describe(self):
         mode = "en boucle" if self.wrap else "borné"
+        if self.commands:
+            return (f"encodeur {self.indexes} → {self.commands[0].rsplit('/', 1)[-1]}"
+                    f" / {self.commands[1].rsplit('/', 1)[-1]}")
         return f"encodeur {self.indexes}, {self.min}..{self.max} par {self.step}, {mode}"
 
 
@@ -462,11 +492,12 @@ def make(name, spec):
     from .iocp_outputs import IocpOutputs
     from .iocp_lookup import IocpLookup
     from .iocp_inputs import IocpInputs
+    from .lcd_text import LcdText
     from .weather_radar import WeatherRadar
     from .annunciator_panel import AnnunciatorPanel
     for cls in (DmeIndicator, RjAutopilot, Commands, Keypad, SimLeds, RadioPanel, CduScreen, Gauge,
                 UfmcScreen, ThrottleAxis, IocpOutputs, IocpLookup, IocpInputs, WeatherRadar,
-                AnnunciatorPanel):
+                AnnunciatorPanel, LcdText):
         TYPES.setdefault(cls.type, cls)
     spec = dict(spec)
     kind = spec.pop("type", None)

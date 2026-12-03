@@ -80,8 +80,11 @@ class TestCatalogue(unittest.TestCase):
     def test_filtre_selon_la_commande_du_cockpit(self):
         poussoir = self.cat.rechercher("landing", acceptables("poussoir"))
         self.assertEqual([e.kind for e in poussoir][:3], [COMMANDE] * 3)   # commandes d'abord
-        encodeur = self.cat.rechercher("landing", acceptables("encodeur"))
-        self.assertEqual([e.name for e in encodeur], ["sim/cockpit2/switches/landing_lights_on"])
+        selecteur = self.cat.rechercher("landing", acceptables("selecteur"))
+        self.assertEqual([e.name for e in selecteur], ["sim/cockpit2/switches/landing_lights_on"])
+        encodeur = self.cat.rechercher("landing", acceptables("encodeur"))   # valeur ou commandes
+        self.assertIn("sim/cockpit2/switches/landing_lights_on", [e.name for e in encodeur])
+        self.assertIn(COMMANDE, [e.kind for e in encodeur])
 
     def test_bascule_remplacee_par_sa_paire(self):
         cat = Catalogue.construire(None, commandes=[

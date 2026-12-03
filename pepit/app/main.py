@@ -19,7 +19,7 @@ import os
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, QSettings, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QMainWindow, QMenu, QStackedWidget,
                                QSystemTrayIcon)
@@ -129,9 +129,14 @@ class PepitWindow(QMainWindow):
 
 
 class Pepit(QObject):
+    nano_found = Signal()                # un Arduino Nano Pepit vient d'être reconnu (autre fil)
+
     def __init__(self, app, profile=None):
         super().__init__()
         self.app = app
+        from ..hw import nano
+        nano.sondeur().sur_nouveau = self.nano_found.emit
+        self.nano_found.connect(self._nano_found)
         self.quitting = False
         self.pages = {}
         self.hub = DeviceHub()               # chaque carte ouverte une fois, pour toutes les pages
@@ -225,6 +230,15 @@ class Pepit(QObject):
         fields = instance.decode(line)
         if len(fields) >= 2 and fields[0] == "afficher" and fields[1] in PAGES:
             self.show(fields[1], fields[2] if len(fields) > 2 else None)
+
+    def _nano_found(self):
+        """Nano reconnu quelques secondes après son branchement : la page Cartes le montre
+        (le cockpit le prend à son prochain essai de connexion, toutes les 2 s)."""
+        if "cartes" in self.pages:
+            self.pages["cartes"].rescan()
+        if self.tray is not None:
+            self.tray.showMessage("Pepit", "Arduino Nano reconnu (programme générique Pepit) :"
+                                  " voir la page Cartes.", QSystemTrayIcon.Information, 5000)
 
     def _renamed(self, key):
         if "cartes" in self.pages:

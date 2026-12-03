@@ -33,11 +33,22 @@ class Detected:
         return f"{self.info.hid_name or self.info.product} (inconnu)"
 
 
-def scan(include_unknown=False):
+def scan(include_unknown=False, nano=True):
     """Cartes de cockpit présentes, y compris les modèles non pris en charge de fabricants
-    de cockpit. `include_unknown` ajoute tous les autres périphériques HID (claviers…)."""
+    de cockpit. `include_unknown` ajoute tous les autres périphériques HID (claviers…).
+    `nano` : les Arduino Nano au programme générique Pepit (port série), déjà reconnus ;
+    un Nano tout juste branché le sera quelques secondes plus tard (hw/nano.py)."""
     found = [Detected(info, classify(info.product)) for info in enumerate_hid()]
+    if nano:
+        found += nanos()
     return [d for d in found if include_unknown or d.cockpit]
+
+
+def nanos():
+    from . import nano
+    from .cards import PEPIT_NANO
+    return [Detected(HidInfo(noeud, "Pepit Nano", "PEPIT-NANO", "Pepit", d.port, d.vid_pid),
+                     PEPIT_NANO) for d, noeud, _accueil in nano.sondeur().trouves()]
 
 
 def find(port=None):

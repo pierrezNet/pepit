@@ -62,6 +62,12 @@ class Card:
         return value == self.type.active_level
 
     def start(self):
+        if self.type.protocol == "pepit_nano":   # Arduino Nano Pepit : port série, texte
+            from .nano import NanoPort
+            self.dev = NanoPort(self.info.path)
+            self._thread = threading.Thread(target=self._run_nano, name=self.name, daemon=True)
+            self._thread.start()
+            return self
         if self.type.protocol == "evdev":       # joystick : lu par evdev, jamais écrit
             node = evdev.event_node(self.info.path)
             if node is None:
@@ -205,6 +211,46 @@ class Card:
                     ready = True
                     self._emit("ready", value=list(self.debouncer.stable))
         except OSError as e:  # carte débranchée, erreur USB…
+            self._emit("error", value=str(e))
+
+    def _run_nano(self):
+        """Nano Pepit : « E … » = état complet des entrées. Chaque changement d'une entrée
+        est transmis tel quel, sans anti-rebond : un cran d'encodeur KY-040 passe par quatre
+        états en quelques millisecondes, qu'un anti-rebond effacerait (le banc et
+        l'assistant ne verraient rien tourner). Sa présentation (au démarrage, et s'il
+        redémarre) refait « ready » : le cockpit lui renvoie alors ses lignes d'écran."""
+        from . import nano
+        self.nano = None                       # dernière présentation reçue
+        dernier = None                         # dernier état (None : à annoncer par « ready »)
+        try:
+            while not self._stop.is_set():
+                for ligne in self.dev.lignes(0.02):
+                    t = time.monotonic() - self.t0
+                    if self.raw_events:
+                        self._emit("raw", value=ligne.encode())
+                    accueil = nano.lire_accueil(ligne)
+                    if accueil is not None:
+                        self.nano, dernier = accueil, None   # (re)démarrée : tout à refaire
+                        continue
+                    bits = nano.lire_etat(ligne, nano.ENTREES)
+                    if bits is None:
+                        continue
+                    state = bits + [0] * (mastercard.INPUTS - len(bits))
+                    if dernier is None:
+                        dernier = state
+                        if self.state_events:
+                            self._emit("state", value=list(state))
+                        self._emit("ready", value=list(state))
+                        continue
+                    if state == dernier:           # « E » répété chaque seconde
+                        continue
+                    if self.state_events:
+                        self._emit("state", value=list(state))
+                    for i, (avant, apres) in enumerate(zip(dernier, state)):
+                        if avant != apres:
+                            self._emit("input", index=i, value=apres, old=avant)
+                    dernier = state
+        except OSError as e:
             self._emit("error", value=str(e))
 
     def _run_evdev(self):

@@ -1,6 +1,6 @@
 # Pepit
 
-Pilotage libre, sous **Linux**, des cartes d'interface d'un cockpit de simulateur de vol (**OpenCockpits**, **EFDE**, manettes Thrustmaster, cartes **Arduino / ESP** en wifi), relié à **X-Plane 12** sans plugin. Une alternative à SIOC, qui ne fonctionne que sous Windows.
+Pilotage libre, sous **Linux**, des cartes d'interface d'un cockpit de simulateur de vol (**OpenCockpits**, **EFDE**, manettes Thrustmaster, cartes **Arduino / ESP** en wifi ou par USB, dont un programme générique pour Arduino Nano à téléverser une fois), relié à **X-Plane 12** sans plugin. Une alternative à SIOC, qui ne fonctionne que sous Windows.
 
 La logique du cockpit se décrit en YAML : transpondeur, pilote automatique, radios, CDU, jauges, manettes des gaz. Des profils complets relient le BAe 146 de Just Flight et le Boeing 737-800 de Laminar.
 

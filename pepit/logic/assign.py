@@ -122,12 +122,24 @@ def construire(detection, cible, options=None, card_active_level=1):
                      "positions": {lib: i for lib, i in zip(libelles, positions)},
                      "default": defaut, "dataref": cible.name, "dataref_values": valeurs}
     if kind == "encodeur":
-        if not cible.is_writable_value:
-            raise AssignError("un encodeur fait varier une valeur : choisir un dataref")
-        spec = {"type": "encoder", "inputs": inputs[:2], "dataref": cible.name,
-                "min": o.get("min", 0), "max": o.get("max", 100), "step": o.get("pas", 1)}
-        if o.get("boucle"):
-            spec["wrap"] = True
+        if cible.is_command and not cible.is_writable_value:     # une commande par cran
+            plus = o.get("commande_plus") or cible.name
+            moins = o.get("commande_moins")
+            if not moins:
+                raise AssignError("un encodeur à commandes demande aussi la commande du sens"
+                                  " inverse")
+            spec = {"type": "encoder", "inputs": inputs[:2], "command_up": plus,
+                    "command_down": moins}
+        elif cible.is_writable_value:
+            spec = {"type": "encoder", "inputs": inputs[:2], "dataref": cible.name,
+                    "min": o.get("min", 0), "max": o.get("max", 100), "step": o.get("pas", 1)}
+            if o.get("boucle"):
+                spec["wrap"] = True
+        else:
+            raise AssignError("un encodeur fait varier une valeur (dataref) ou envoie une"
+                              " commande par cran")
+        if o.get("transitions", 1) != 1:            # module KY-040 : 4 changements par cran
+            spec["transitions"] = o["transitions"]
         return nom, spec
     raise AssignError(f"type de commande inconnu : {kind}")
 

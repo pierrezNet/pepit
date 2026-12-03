@@ -9,7 +9,7 @@ Chaque commande d'un instrument a un `type`, qui dit comment lire les entrées d
 | `switch` | interrupteur ou poussoir | `input`, `invert`, `command_on`, `command_off`, `toggle_command`, `state_dataref`, `state_on` |
 | `selector` | sélecteur à positions (la première position active l'emporte) | `positions`, `default`, `dataref`, `dataref_values` |
 | `octal_digits` | chiffres codés en binaire sur 3 entrées (transpondeur) | `inputs`, `dataref` |
-| `encoder` | encodeur rotatif | `inputs`, `min`, `max`, `step`, `wrap`, `invert`, `initial`, `accel`, `dataref` |
+| `encoder` | encodeur rotatif : une valeur, ou une commande par cran | `inputs`, `min`, `max`, `step`, `wrap`, `invert`, `initial`, `accel`, `dataref`, `transitions`, `command_up`, `command_down` |
 | `speed_encoder` | vitesse avec bascule IAS / Mach (bouton C/O) | `toggle_input`, `toggle_level`, `ias`, `mach`, `altitude_from`, `mach_dataref`, `toggle_command` |
 | `commands` | poussoirs → commandes du simulateur | `inputs` (`{entrée: commande}`), `level` |
 | `sim_leds` | voyants qui suivent des valeurs du simulateur | `leds` (`{voyant: dataref}`) |
@@ -23,6 +23,7 @@ Chaque commande d'un instrument a un `type`, qui dit comment lire les entrées d
 | `iocp_outputs` | valeurs du simulateur envoyées à une carte IOCP (wifi ou USB) | `variables`, `echelle` |
 | `iocp_lookup` | page d'un livret choisie selon une valeur du simulateur, envoyée à une carte IOCP | `source`, `choix`, `variables`, `pages` |
 | `iocp_inputs` | entrées d'une carte IOCP (encodeurs, poussoirs) → commandes du simulateur | `entrees` |
+| `lcd_text` | lignes de texte sur l'écran LCD d'un Nano Pepit, remplies avec des valeurs du simulateur | `lignes`, `valeurs`, `echelles`, `largeur` |
 | `rj_autopilot` | modes du pilote automatique de l'Avro RJ, simulés | `buttons`, `fd_left`, `fd_right`, `at_arm`, `disengage` |
 
 Partout où un dataref ou une commande est attendu, on peut écrire un nom du [dictionnaire des fonctions](dictionnaire.md), ou `fonction:` pour tout le branchement.
@@ -67,7 +68,18 @@ cap:
   fonction: pa.cap
 ```
 
-Un changement d'état est un cran. Les encodeurs accélèrent quand les crans s'enchaînent vite (par défaut ×3 sous 0,15 s et ×10 sous 0,06 s ; réglable avec `accel`). Avec un `dataref`, la valeur est écrite quand on tourne et suit le simulateur quand elle y change.
+Un changement d'état est un cran, comme sur le MCP OpenCockpits. Un module KY-040 (montages Arduino) fait un cycle complet de quatre changements par cran : `transitions: 4` (ou 2 pour certains encodeurs). Les encodeurs accélèrent quand les crans s'enchaînent vite (par défaut ×3 sous 0,15 s et ×10 sous 0,06 s ; réglable avec `accel`). Avec un `dataref`, la valeur est écrite quand on tourne et suit le simulateur quand elle y change.
+
+Avec `command_up` et `command_down`, chaque cran envoie une commande du simulateur au lieu de changer une valeur : c'est ce qu'il faut pour les fréquences radio, dont le pas n'est pas régulier (8,33 kHz).
+
+```yaml
+khz:
+  type: encoder
+  inputs: [5, 6]
+  transitions: 4
+  command_up: sim/radios/stby_com1_fine_up_833
+  command_down: sim/radios/stby_com1_fine_down_833
+```
 
 Le **`speed_encoder`** ajoute la bascule IAS / Mach : avec `altitude_from`, le bouton C/O convertit la vitesse à l'altitude affichée (atmosphère standard, QNH 1013, vent nul). Le Mach s'affiche `.78` sur le MCP.
 
@@ -131,6 +143,22 @@ boutons:
 Une liste de deux commandes est un encodeur : la carte envoie le nombre de crans, positif dans le sens horaire (première commande), négatif dans l'autre. Une seule commande est un poussoir : elle part à chaque valeur non nulle reçue (l'appui), le 0 du relâché ne fait rien.
 
 Ces trois types demandent une carte IOCP : `product: IOCP` (wifi) ou `product: IOCP-USB` (câble). Voir [Cartes Arduino et ESP (IOCP)](../materiel/cartes-wifi.md).
+
+## Écran LCD d'un Nano Pepit : `lcd_text`
+
+```yaml
+ecran:
+  type: lcd_text
+  lignes:
+    - "Active   Standby"
+    - "{actif:7.3f}↔ {attente:7.3f}"
+  valeurs:
+    actif: sim/cockpit2/radios/actuators/com1_frequency_hz_833
+    attente: sim/cockpit2/radios/actuators/com1_standby_frequency_hz_833
+  echelles: {actif: 0.001, attente: 0.001}     # kHz → MHz
+```
+
+Chaque ligne est un modèle : les noms entre accolades prennent la valeur de `valeurs` (dataref ou nom du dictionnaire), multipliée par `echelles`, avec le format de Python (`{nom:7.3f}`, `{nom:05.0f}`, `{nom}`). Tant qu'une valeur n'est pas connue (X-Plane absent), elle s'affiche en tirets. Les lignes sont coupées ou complétées à `largeur` (16 par défaut). L'écran connaît `→`, `←`, `°` et `↔` ; les autres caractères hors ASCII deviennent « ? ». Seules les lignes qui changent partent vers la carte. Voir [le Nano Pepit](../materiel/cartes-wifi.md#arduino-nano-sans-programmer-le-programme-generique-pepit).
 
 ## Panneau d'annonces : `annunciator_panel`
 

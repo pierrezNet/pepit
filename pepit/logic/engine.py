@@ -23,7 +23,8 @@ from ..hw.cards import classify
 from ..hw.hub import DeviceHub
 
 WRITE_GAP = 0.06
-WRITE_GAPS = {"fdbus": 0.01}     # le bus de jauges accepte des trames rapprochées
+WRITE_GAPS = {"fdbus": 0.01,      # le bus de jauges accepte des trames rapprochées
+              "nano_lcd": 0.01}  # Nano : une ligne d'écran, ~2 ms à 115200 bauds
 
 
 @dataclass
@@ -494,6 +495,8 @@ class Engine:
                     self.axis(cid, ev.index, ev.value, card.t0 + ev.t)
                 elif ev.kind == "ready" and card.type.protocol == "fdbus":
                     self.bus_ready(cid, ev.value)
+                elif ev.kind == "ready" and card.type.protocol == "pepit_nano":
+                    self.resend_all(cid)              # Nano (re)démarré : écran à refaire
                 elif ev.kind == "init_failed":
                     self.bus_failed(cid, ev.value)
                 elif ev.kind == "error":

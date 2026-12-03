@@ -181,6 +181,9 @@ def parse(data, calibrations=None):
                     classify(cards[card].product).protocol not in ("iocp", "iocp_serie"):
                 raise ConfigError(f"{iid}.{name} : {ctrl.type} demande une carte IOCP"
                                   " (« product: IOCP » en wifi, « product: IOCP-USB » par le câble)")
+            if ctrl.type == "lcd_text" and out != "nano_lcd":
+                raise ConfigError(f"{iid}.{name} : lcd_text demande un écran LCD de Nano Pepit"
+                                  " (« product: PEPIT-NANO »)")
             if hasattr(ctrl, "on_key") and out != "usbfmc":
                 raise ConfigError(f"{iid}.{name} : {ctrl.type} demande un clavier (CDU)")
             if ctrl.led is not None and (out != "mcp" or ctrl.led not in mcp.LEDS):

@@ -6,6 +6,7 @@ ne lit plus rien pendant qu'il dessine. Ouvrir le port redémarre l'Arduino (lig
 on attend qu'il se présente (« PEPIT … » sur une ligne) avant d'envoyer quoi que ce soit.
 """
 
+import fcntl
 import os
 import queue
 import select
@@ -22,8 +23,9 @@ ATTENTE_ACK = 2.0            # s : au-delà, la trame est perdue, on passe à la
 
 
 def ouvrir_port(path, vitesse):
-    """Ouvre un port série en mode brut (8 bits, sans contrôle de flux) ; rend le descripteur.
-    Ouvrir le port redémarre un Arduino (ligne DTR)."""
+    """Ouvre un port série en mode brut (8 bits, sans contrôle de flux) et en exclusivité
+    (TIOCEXCL : une autre ouverture échoue, EBUSY, au lieu de lui voler ses octets) ; rend
+    le descripteur. Ouvrir le port redémarre un Arduino (ligne DTR)."""
     if vitesse not in VITESSES:
         raise ValueError(f"vitesse {vitesse} : {sorted(VITESSES)}")
     fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
@@ -34,6 +36,7 @@ def ouvrir_port(path, vitesse):
         attrs[2] |= termios.CLOCAL | termios.CREAD
         termios.tcsetattr(fd, termios.TCSANOW, attrs)
         termios.tcflush(fd, termios.TCIOFLUSH)
+        fcntl.ioctl(fd, termios.TIOCEXCL)
     except Exception:
         os.close(fd)
         raise

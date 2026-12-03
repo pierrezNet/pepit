@@ -55,7 +55,7 @@ hide:
 
     ---
 
-    Les cartes écrites pour SIOC se connectent à Pepit comme à SIOC (protocole IOCP), en wifi ou par le câble USB : afficheurs, écran à encre, encodeurs et boutons.
+    Les cartes écrites pour SIOC se connectent à Pepit comme à SIOC (protocole IOCP), en wifi ou par le câble USB. Un Arduino Nano reçoit un programme générique, téléversé une fois : le reste se règle dans Pepit.
 
     [:octicons-arrow-right-24: Cartes Arduino et ESP](materiel/cartes-wifi.md)
 

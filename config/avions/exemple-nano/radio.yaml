@@ -1,0 +1,36 @@
+# Radio COM1 sur un Nano Pepit. Entrée n = broche n du Nano (D2 = 2, A0 = 14).
+# Câblage de l'exemple : encodeur 1 sur D2 et D3, son poussoir sur D4 ; encodeur 2 sur D5 et
+# D6, poussoir sur D7 ; encodeur 3 sur D8 et D9, poussoir sur D10 (libre). Chaque broche va
+# à la masse par le contact ; l'écran I2C sur A4 (SDA) et A5 (SCL).
+# Un autre câblage ? L'assistant « Assigner » de la page Cartes réécrit tout cela : on
+# tourne l'encodeur, on choisit la commande. Seul l'écran s'écrit ici.
+
+instruments:
+  radio:
+    label: Radio COM1 (Arduino Nano Pepit)
+    card: nano
+    controls:
+      ecran:
+        type: lcd_text
+        lignes:
+          - "Active   Standby"
+          - "{actif:7.3f}↔ {attente:7.3f}"
+        valeurs:
+          actif: sim/cockpit2/radios/actuators/com1_frequency_hz_833       # kHz
+          attente: sim/cockpit2/radios/actuators/com1_standby_frequency_hz_833
+        echelles: {actif: 0.001, attente: 0.001}                           # kHz → MHz
+      mhz:
+        type: encoder
+        inputs: [2, 3]
+        transitions: 4            # module KY-040 : 4 changements par cran
+        command_up: sim/radios/stby_com1_coarse_up_833
+        command_down: sim/radios/stby_com1_coarse_down_833
+      khz:
+        type: encoder
+        inputs: [5, 6]
+        transitions: 4
+        command_up: sim/radios/stby_com1_fine_up_833
+        command_down: sim/radios/stby_com1_fine_down_833
+      echange:
+        type: commands
+        inputs: {4: sim/radios/com1_standy_flip, 7: sim/radios/com1_standy_flip}

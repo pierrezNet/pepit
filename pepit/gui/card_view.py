@@ -24,6 +24,19 @@ OUT_OFF = "#3a3f47"
 WRITE_GAP = 0.06
 
 
+
+def nano_pin(i):
+    """Entrée i d'un Nano Pepit → nom de sa broche : 2 → « D2 », 14 → « A0 »."""
+    return f"D{i}" if i < 14 else f"A{i - 14}"
+
+
+def nano_tip(i):
+    if i in (0, 1):
+        return f"{nano_pin(i)} : port série, pas une entrée"
+    if i == 13:
+        return "D13 : la LED de la carte, pas une entrée"
+    return f"Entrée {i} = broche {nano_pin(i)} (A4, A5 : l'écran I2C s'il y en a un)"
+
 class Cell(QLabel):
     def __init__(self, text, size=34):
         super().__init__(text)
@@ -99,8 +112,11 @@ class CardView(QWidget):
 
         # --- entrées
         is_evdev = detected.type.protocol == "evdev"
+        is_nano = detected.type.protocol == "pepit_nano"
         keys = list(getattr(self.card.dev, "keys", ())) if is_evdev else []
-        box = QGroupBox(("Boutons et interrupteurs" if is_evdev else "Entrées (numéros SIOC)")
+        box = QGroupBox(("Boutons et interrupteurs" if is_evdev else
+                         "Broches du Nano (entrée n = broche n : D2 = 2, A0 = 14)" if is_nano else
+                         "Entrées (numéros SIOC)")
                         + " — vert = écartée du repos, orange = vient de changer")
         grid = QGridLayout(box)
         grid.setSpacing(4)
@@ -108,7 +124,8 @@ class CardView(QWidget):
         # Master/EFDE : 8 groupes de 9 entrées ; MCP (bitmap) : 8 octets de 8 bits ;
         # joystick (evdev) : ses boutons, 8 par ligne, numérotés dans l'ordre des codes
         per_row, row_name = ((8, "octet") if detected.type.protocol == "bitmap" else
-                             (8, "boutons") if is_evdev else (9, "groupe"))
+                             (8, "boutons") if is_evdev else
+                             (10, "broches") if is_nano else (9, "groupe"))
         n_inputs = (0 if detected.type.protocol == "keys" else
                     min(len(keys), mastercard.INPUTS) if is_evdev else
                     min(detected.type.inputs, mastercard.INPUTS))
@@ -117,11 +134,13 @@ class CardView(QWidget):
             first = per_row * row
             grid.addWidget(QLabel("SEL, PWR" if is_dme else
                                   f"{first} à {min(first + per_row, n_inputs) - 1}" if is_evdev
+                                  else ("D0 à D9" if row == 0 else "D10 à A5") if is_nano
                                   else f"{row_name} {row}"), row, 0)
             for b in range(min(per_row, n_inputs - per_row * row)):
                 i = per_row * row + b
-                cell = Cell(str(i))
+                cell = Cell(nano_pin(i) if is_nano else str(i))
                 cell.setToolTip(f"Bouton {i} (code evdev {keys[i]}, {keys[i]:#x})" if is_evdev
+                                else nano_tip(i) if is_nano
                                 else f"Entrée {i} ({row_name} {row}, bit {b})")
                 grid.addWidget(cell, row, b + 1)
                 self.cells.append(cell)
@@ -682,8 +701,10 @@ class CardView(QWidget):
                 self.counts[ev.index] += 1
             self._paint(ev.index)
             verb = "ACTIONNÉE" if active else "relâchée"
-            self.last.setText(f"Entrée {ev.index} {verb}")
-            self._log(f"{ev.t:8.2f} s   entrée {ev.index:2d} {verb}")
+            broche = (f" ({nano_pin(ev.index)})"
+                      if self.detected.type.protocol == "pepit_nano" else "")
+            self.last.setText(f"Entrée {ev.index}{broche} {verb}")
+            self._log(f"{ev.t:8.2f} s   entrée {ev.index:2d}{broche} {verb}")
         elif ev.kind == "axis" and ev.index in self.axes:
             bar = self.axes[ev.index]
             if isinstance(ev.value, float):        # joystick : 0..1, trois décimales

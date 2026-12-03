@@ -2,6 +2,8 @@
 
 Pepit parle **IOCP**, le protocole réseau de SIOC. Les cartes Arduino, ESP8266 ou ESP32 en wifi écrites à l'origine pour SIOC se connectent donc à Pepit comme elles se connectaient à SIOC. Une carte **sans wifi** (Arduino Nano, Uno, Mega) parle le même protocole par son **câble USB** : voir [plus bas](#une-carte-iocp-par-le-cable-usb).
 
+Pour un **nouveau montage sur Arduino Nano**, le plus simple est le [programme générique Pepit](#arduino-nano-sans-programmer-le-programme-generique-pepit) : on le téléverse une fois, et tout le reste se règle dans Pepit, sans écrire de code.
+
 ## Le principe
 
 1. La carte se connecte au PC sur le **port 8092** et annonce les variables qu'elle veut recevoir :
@@ -84,6 +86,38 @@ cd arduino/carte_vitesses_bae146
 ```
 
 Ensuite, le téléversement passe par le wifi (OTA) : `pio run -e ota -t upload`, avec l'adresse de la carte dans `platformio.ini`.
+
+## Arduino Nano sans programmer : le programme générique Pepit
+
+Le programme `arduino/pepit_nano/` ne sait pas ce qui est branché sur le Nano. On le téléverse **une fois**, sans rien y changer ; le câblage se règle ensuite dans Pepit, comme pour une carte OpenCockpits ou EFDE.
+
+- **Toutes les broches libres sont des entrées** : D2 à D12 et A0 à A5. Un interrupteur, un poussoir ou les deux contacts d'un encodeur vont **de la broche à la masse** (GND) ; rien d'autre à câbler, le Nano tire ses entrées vers le +5 V. Le numéro d'entrée est le numéro de broche : D2 = 2, A0 = 14, A5 = 19.
+- **Un écran LCD 16 × 2 à module I2C** (4 fils : GND, VCC, SDA sur A4, SCL sur A5) est trouvé tout seul, à l'adresse 0x27 ou 0x3F. A4 et A5 ne sont alors plus des entrées.
+- D0 et D1 servent au câble USB, D13 à la LED de la carte ; A6 et A7 ne lisent que des tensions (pas utilisées).
+
+**Le mettre en service :**
+
+1. Téléverser le programme, Pepit fermé (il occupe le port série) :
+
+    ```sh
+    cd arduino/pepit_nano
+    ~/.platformio/penv/bin/pio run -t upload                 # Nano récent
+    ~/.platformio/penv/bin/pio run -e nano_ancien -t upload  # clone : « not in sync »
+    ```
+
+2. Lancer Pepit. Quelques secondes après le branchement, la page **Cartes** montre « Arduino Nano » et ses broches, qui s'allument quand on actionne un bouton (une bulle l'annonce aussi). Si la page Périphériques marque le Nano inaccessible, le bouton « Autoriser » lui ouvre l'accès.
+3. **« Assigner une commande… »** : on tourne l'encodeur, on appuie sur le bouton, on choisit ce qu'il fait dans X-Plane. Pour un encodeur, l'assistant propose 4 changements par cran (module KY-040) et, pour une commande `…_up`, trouve la commande `…_down`.
+4. L'écran s'écrit dans le YAML, avec [`lcd_text`](../configuration/types.md#ecran-lcd-dun-nano-pepit-lcd_text) : des lignes modèles remplies avec des valeurs du simulateur.
+
+**Un exemple complet** : la radio COM1 de `config/avions/exemple-nano/` (écran, deux encodeurs MHz et kHz, échange des fréquences), avec son propre `materiel.yaml`.
+
+```sh
+bin/pepit-simulateur config/avions/exemple-nano
+```
+
+**Comment Pepit le reconnaît.** Il essaie chaque port série d'une puce d'Arduino (CH340, CH9102, FTDI, Arduino d'origine) une fois par branchement : il l'ouvre et attend la présentation « PEPIT NANO ». Ouvrir le port redémarre l'Arduino : un autre montage branché en USB redémarre donc une fois au lancement de Pepit, sans autre effet. Un port déjà ouvert par Pepit (le radar, une carte IOCP par USB) n'est jamais essayé.
+
+**Le protocole**, pour qui veut le reprendre sur une autre carte : lignes de texte à 115200 bauds. La carte se présente (`PEPIT NANO 1 entrees=2-12,14-19 ecran=i2c:27`), puis envoie l'état de ses entrées à chaque changement et chaque seconde (`E 0000C` : bit n = broche n à la masse). Pepit lui écrit les lignes de l'écran (`T0 texte`, `T1 texte`) et lui demande de se présenter (`?`).
 
 ## Une carte IOCP par le câble USB
 

@@ -12,7 +12,8 @@ from dataclasses import replace
 
 from PySide6.QtCore import QObject, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QFont
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDoubleSpinBox, QFormLayout,
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDoubleSpinBox,
+                               QFormLayout,
                                QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QPlainTextEdit, QPushButton, QRadioButton,
                                QStackedWidget, QVBoxLayout, QWidget)
@@ -644,16 +645,34 @@ class AssignDialog(QDialog):
                 self.champs["positions"].append((nom, valeur))
             self.options_lay.addRow(grille)
         elif d.kind == "encodeur":
-            for cle, lib, defaut in (("min", "Minimum", 0), ("max", "Maximum", 100), ("pas", "Pas", 1)):
-                champ = QDoubleSpinBox()
-                champ.setRange(-1e6, 1e6)
-                champ.setDecimals(3)
-                champ.setValue(defaut)
-                self.options_lay.addRow(f"{lib} :", champ)
-                self.champs[cle] = champ
-            boucle = QCheckBox("Boucler (359 → 0, pour un cap)")
-            self.options_lay.addRow(boucle)
-            self.champs["boucle"] = boucle
+            if e.is_command and not e.is_writable_value:     # une commande par cran
+                plus, moins = (self.catalogue.paire_encodeur(e.name) if e.kind == COMMANDE
+                               else (e.name, None))
+                champ_plus, champ_moins = QLineEdit(plus), QLineEdit(moins or "")
+                champ_moins.setPlaceholderText("commande du sens inverse (ex. …_down)")
+                self.options_lay.addRow("Commande, sens horaire :", champ_plus)
+                self.options_lay.addRow("Commande, sens inverse :", champ_moins)
+                self.champs["commande_plus"], self.champs["commande_moins"] = champ_plus, champ_moins
+            else:
+                for cle, lib, defaut in (("min", "Minimum", 0), ("max", "Maximum", 100), ("pas", "Pas", 1)):
+                    champ = QDoubleSpinBox()
+                    champ.setRange(-1e6, 1e6)
+                    champ.setDecimals(3)
+                    champ.setValue(defaut)
+                    self.options_lay.addRow(f"{lib} :", champ)
+                    self.champs[cle] = champ
+                boucle = QCheckBox("Boucler (359 → 0, pour un cap)")
+                self.options_lay.addRow(boucle)
+                self.champs["boucle"] = boucle
+            crans = QComboBox()
+            for n, lib in ((1, "1 (MCP OpenCockpits)"), (2, "2"), (4, "4 (module KY-040)")):
+                crans.addItem(lib, n)
+            defaut = getattr(self.view.detected.type, "encoder_transitions", 1)
+            crans.setCurrentIndex([1, 2, 4].index(defaut) if defaut in (1, 2, 4) else 0)
+            crans.setToolTip("Changements d'état de l'encodeur pour un cran : si un cran compte"
+                             " double ou quadruple, ou s'il faut plusieurs crans pour un pas")
+            self.options_lay.addRow("Changements par cran :", crans)
+            self.champs["transitions"] = crans
 
     def _reperees(self, ref):
         """Valeurs prises par `ref` pendant le repérage (départ d'abord), ou []."""
@@ -722,6 +741,8 @@ class AssignDialog(QDialog):
                 o[cle] = champ.text().strip() or None
             elif isinstance(champ, QCheckBox):
                 o[cle] = champ.isChecked()
+            elif isinstance(champ, QComboBox):
+                o[cle] = champ.currentData()
             else:
                 o[cle] = _nombre(champ.value())
         return o

@@ -20,6 +20,9 @@ def _pick(args):
 
 
 def cmd_list(args):
+    from .hw import nano
+    manager.scan(include_unknown=args.all)          # lance le sondage des Arduino
+    nano.sondeur().attendre(nano.ATTENTE_ACCUEIL + 1)
     found = manager.scan(include_unknown=args.all)
     if not found:
         print("Aucune carte de cockpit détectée.")

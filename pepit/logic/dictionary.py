@@ -52,11 +52,11 @@ DOC_FIELDS = {"description", "unite", "verifie"}
 DATAREF_PARAMS = {"dataref", "state_dataref", "mach_dataref", "blank_unless", "source",
                   "alimentation", "bouton_mode", "bouton_portee", "bouton_tilt"}
 DATAREF_LIST_PARAMS = {"datarefs"}          # liste de datarefs (manette des gaz → moteurs)
-COMMAND_PARAMS = {"command_on", "command_off", "toggle_command"}
+COMMAND_PARAMS = {"command_on", "command_off", "toggle_command", "command_up", "command_down"}
 # commandes dont un paramètre est un tableau {nom: commande ou dataref}
 TABLES = {"commands": ("inputs", "commande"), "keypad": ("keys", "commande"),
           "sim_leds": ("leds", "dataref"), "iocp_outputs": ("variables", "dataref"),
-          "iocp_inputs": ("entrees", "commande")}
+          "iocp_inputs": ("entrees", "commande"), "lcd_text": ("valeurs", "dataref")}
 
 
 class DictionaryError(ValueError):

@@ -22,6 +22,11 @@ PAIRES = (("_on", "_off"), ("_set", "_release"), ("_open", "_close"), ("_engage"
           ("_up", "_down"))
 
 
+# mots des deux sens d'un encodeur, dans les noms de commandes (sens horaire d'abord)
+SENS = (("up", "down"), ("up", "dn"), ("inc", "dec"), ("increase", "decrease"), ("cw", "ccw"),
+        ("right", "left"), ("plus", "minus"), ("more", "less"))
+
+
 def est_bascule(commande):
     return commande.endswith("_toggle")
 
@@ -144,6 +149,40 @@ class Catalogue:
                 return autre, commande
         return commande, autre
 
+    def sens_inverse(self, commande):
+        """Commande de l'autre sens d'un encodeur, mot pour mot dans le dernier segment :
+        stby_com1_fine_up_833 ↔ stby_com1_fine_down_833, heading_up ↔ heading_down…"""
+        noms = self._commandes()
+        base, _, fin = commande.rpartition("/")
+        mots = fin.split("_")
+        for a, b in SENS:
+            for x, y in ((a, b), (b, a)):
+                for i, m in enumerate(mots):
+                    if m.lower() == x:
+                        autre = "_".join(mots[:i] + [y if m.islower() else y.capitalize()]
+                                         + mots[i + 1:])
+                        nom = f"{base}/{autre}" if base else autre
+                        if nom in noms:
+                            return nom
+        for a, b in SENS:                         # noms collés : RheostatUp09 ↔ RheostatDn09
+            for x, y in ((a.capitalize(), b.capitalize()), (b.capitalize(), a.capitalize())):
+                if x in fin:
+                    nom = f"{base}/{fin.replace(x, y, 1)}" if base else fin.replace(x, y, 1)
+                    if nom in noms:
+                        return nom
+        return None
+
+    def paire_encodeur(self, commande):
+        """(commande sens horaire, commande sens inverse) d'un encodeur, quelle que soit celle
+        choisie ; (commande, None) si l'autre sens n'est pas trouvé."""
+        autre = self.sens_inverse(commande)
+        if autre is None:
+            return commande, None
+        fin = commande.rsplit("/", 1)[-1]
+        mots = {m.lower() for m in fin.split("_")}
+        moins = any(b in mots or b.capitalize() in fin for _a, b in SENS)
+        return (autre, commande) if moins else (commande, autre)
+
     def etat_de(self, commande):
         """Dataref qui donne l'état d'une bascule (pour garder l'interrupteur et l'avion
         d'accord) : celui dont le nom reprend le plus de mots de la commande."""
@@ -167,4 +206,6 @@ def acceptables(kind):
         return lambda e: e.is_command or e.is_writable_value
     if kind == "interrupteur":
         return lambda e: e.is_command or e.is_switch_function or e.is_writable_value
-    return lambda e: e.is_writable_value          # sélecteur, encodeur : une valeur à écrire
+    if kind == "encodeur":                       # une valeur, ou une commande par cran
+        return lambda e: e.is_writable_value or e.is_command
+    return lambda e: e.is_writable_value          # sélecteur : une valeur à écrire

@@ -23,6 +23,7 @@ class CardType:
     verified: str = ""
     displays: int = 0        # positions de chiffres 7 segments pilotables (0 = aucune)
     out_protocol: str = ""   # protocole de sortie spécifique (ex. « mcp ») ; vide = Master
+    encoder_transitions: int = 1   # changements d'état par cran d'encodeur (MCP : 1 ; KY-040 : 4)
 
 
 MASTERCARD = CardType(
@@ -148,6 +149,20 @@ IOCP_USB = CardType(
     verified="protocole essayé sur un port série simulé (tests), 2026-12-03",
 )
 
+PEPIT_NANO = CardType(
+    key="pepit_nano",
+    label="Arduino Nano (programme générique Pepit)",
+    products=("PEPIT-NANO",),
+    protocol="pepit_nano",     # port série, lignes de texte (hw/nano.py)
+    active_level=1,
+    inputs=20,                 # numérotées comme les broches : D2 = 2 … A5 = 19
+    outputs=0, axes=0,
+    init=False,
+    out_protocol="nano_lcd",   # lignes de texte de l'écran LCD 16x2
+    encoder_transitions=4,     # module KY-040 : un cran = un cycle complet
+    verified="protocole essayé sur un port série simulé (tests), 2026-12-03",
+)
+
 ECRAN = CardType(
     key="ecran",
     label="Écran du PC (HDMI, DisplayPort) : Pepit y dessine un instrument",
@@ -174,7 +189,7 @@ UNKNOWN = CardType(
 )
 
 KNOWN = (MASTERCARD, EFDE_IO32, OC_MCP, EFDE_DME, OC_USBFMC, OC_RADIO_AIRBUS, EFDE_FDBUS,
-         TCA_QENG, IOCP, IOCP_USB, SERIE, ECRAN, WEB)
+         TCA_QENG, IOCP, IOCP_USB, SERIE, PEPIT_NANO, ECRAN, WEB)
 
 
 def classify(product: str) -> CardType:

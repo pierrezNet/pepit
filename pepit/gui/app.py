@@ -196,7 +196,7 @@ class MainWindow(QMainWindow):
         view = self.stack.currentWidget()
         if not isinstance(view, CardView):
             return
-        if view.detected.type.protocol not in ("mastercard", "bitmap", "dme", "evdev"):
+        if view.detected.type.protocol not in ("mastercard", "bitmap", "dme", "evdev", "pepit_nano"):
             QMessageBox.information(self, "Assigner une commande",
                                     "Cette carte n'a pas d'entrées à assigner de cette façon"
                                     " (clavier du CDU, jauges, carte non prise en charge).")
