@@ -38,6 +38,22 @@ class TestProtocole(unittest.TestCase):
         self.assertEqual(a["ecran"], "i2c:27")
         self.assertIsNone(nano.lire_accueil("PEPIT RADAR 2"))      # le radar : pas un Nano
         self.assertIsNone(nano.lire_accueil("bonjour"))
+        self.assertEqual(a["carte"], "nano")
+
+    def test_d1_mini(self):
+        a = nano.lire_accueil("PEPIT NANO 1 entrees=0,2,12-14 ecran=i2c:27 carte=d1mini")
+        self.assertEqual(a["entrees"], [0, 2, 12, 13, 14])
+        self.assertEqual(a["carte"], "d1mini")
+        self.assertEqual(nano.carte_de(nano.NOMS["d1mini"]), "d1mini")
+        self.assertEqual(nano.carte_de("Pepit Nano"), "nano")
+        self.assertEqual(nano.nom_broche(14, "d1mini"), "D5")
+        self.assertEqual(nano.nom_broche(14), "A0")
+        from pepit.hw.cards import PEPIT_NANO
+        from pepit.hw.hidraw import HidInfo
+        from pepit.hw.manager import Detected
+        d = Detected(HidInfo("/dev/ttyUSB0", "Pepit D1 mini", "PEPIT-NANO", "Pepit", "1-14",
+                             "1a86:7523"), PEPIT_NANO)
+        self.assertEqual(d.label, "Wemos D1 mini (programme générique Pepit)")
 
     def test_etat(self):
         self.assertEqual(nano.lire_etat("E 0000C")[:5], [0, 0, 1, 1, 0])
@@ -149,7 +165,57 @@ class TestSondeur(unittest.TestCase):
         self.assertEqual(len(essais), 2)                  # pas oublié : l'accès viendra
 
 
+    def test_occupe_reessaye(self):
+        """Port pris par un téléversement : sondé de nouveau ensuite (pas classé « pas un
+        Nano » jusqu'au prochain branchement)."""
+        essais = []
+
+        def sonde(noeud):
+            essais.append(noeud)
+            raise OSError(errno.EBUSY, "occupé")
+
+        s = nano.Sondeur(lambda: [Usb("1a86:7523", "1-3", "/dev/ttyUSB0")], sonde)
+        for _ in range(2):
+            s.trouves()
+            s.attendre(1)
+        self.assertEqual(len(essais), 2)
+
+    def test_ouvert_par_un_autre_programme(self):
+        import subprocess
+        n = FauxNano()
+        with open(n.chemin, "rb") as f:
+            autre = subprocess.Popen(["sleep", "10"], stdin=f)
+        try:
+            self.assertTrue(nano.port_occupe(n.chemin))
+            with self.assertRaises(OSError) as e:
+                nano.sonder(n.chemin, attente=0.2)
+            self.assertEqual(e.exception.errno, errno.EBUSY)
+        finally:
+            autre.kill()
+            autre.wait()
+            n.fermer()
+        self.assertFalse(nano.port_occupe("/dev/null-inexistant"))
+
+
 class TestCarte(unittest.TestCase):
+    def test_carte_muette_interrogee(self):
+        """D1 mini : ouvrir le port ne la redémarre pas, elle ne se présente pas d'elle-même ;
+        la carte ouverte le lui demande, puis refait « ready » avec sa présentation."""
+        n = FauxNano()
+        info = HidInfo(n.chemin, "Pepit D1 mini", "PEPIT-NANO", "Pepit", "1-14", "1a86:7523")
+        carte = Card(info, PEPIT_NANO, state_events=True).start()
+        try:
+            n.ecrire("E 00000\n")
+            self._evenements(carte, lambda evs: any(e.kind == "ready" for e in evs))
+            self.assertIsNone(carte.nano)
+            self.assertIn(b"?\n", lire(n.fd, 3.5))
+            n.ecrire("PEPIT NANO 1 entrees=0,2,12-14 ecran=aucun carte=d1mini\nE 00000\n")
+            self._evenements(carte, lambda evs: any(e.kind == "ready" for e in evs))
+            self.assertEqual(carte.nano["carte"], "d1mini")
+        finally:
+            carte.stop()
+            n.fermer()
+
     def test_entrees_ecran_redemarrage(self):
         n = FauxNano()
         info = HidInfo(n.chemin, "Pepit Nano", "PEPIT-NANO", "Pepit", "1-3", "1a86:7523")
@@ -241,6 +307,44 @@ class TestEncodeur(unittest.TestCase):
             Encoder("f", [2, 3], transitions=3)
 
 
+class TestEcranDirect(unittest.TestCase):
+    def test_broches(self):
+        self.assertEqual(nano.numero_broche("D5", "d1mini"), 14)
+        self.assertEqual(nano.numero_broche("d0", "d1mini"), 16)
+        self.assertEqual(nano.numero_broche("A3"), 17)
+        self.assertEqual(nano.numero_broche("GPIO12", "d1mini"), 12)
+        with self.assertRaises(ValueError):
+            nano.numero_broche("A0", "d1mini")
+        with self.assertRaises(ValueError):
+            nano.numero_broche("D14")
+
+    def test_trame(self):
+        self.assertEqual(nano.trame_ecran(nano.ECRAN_DEFAUT["nano"]), b"L 12 11 14 15 16 17\n")
+        mauvais = dict(nano.ECRAN_DEFAUT["d1mini"], rs="D1")          # E et RS sur D1
+        with self.assertRaises(ValueError):
+            nano.trame_ecran(mauvais, "d1mini")
+        with self.assertRaises(ValueError):                           # GPIO3 : le port série
+            nano.trame_ecran(dict(nano.ECRAN_DEFAUT["d1mini"], rs="GPIO3"), "d1mini")
+        self.assertIsNotNone(nano.verifier_ecran({"rs": "D2"}))
+        self.assertIsNotNone(nano.verifier_ecran(dict(nano.ECRAN_DEFAUT["nano"], e="X9")))
+        self.assertEqual(nano.trame_ecran(nano.ST7920_DEFAUT["d1mini"], "d1mini"), b"S 0 4 5\n")
+        self.assertIsNotNone(nano.verifier_ecran({"type": "st7920", "rs": "D3", "e": "D1"}))
+        self.assertIsNotNone(nano.verifier_ecran({"type": "sh1106", "rs": "D3"}))
+
+    def test_fichier(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            chemin = os.path.join(d, "nano.yaml")
+            self.assertEqual(nano.charger_ecrans(chemin), {})
+            nano.enregistrer_ecran("1-14", nano.ECRAN_DEFAUT["d1mini"], chemin)
+            self.assertEqual(nano.charger_ecrans(chemin), {"1-14": nano.ECRAN_DEFAUT["d1mini"]})
+            nano.enregistrer_ecran("1-15", nano.ST7920_DEFAUT["d1mini"], chemin)
+            self.assertEqual(nano.charger_ecrans(chemin)["1-15"], nano.ST7920_DEFAUT["d1mini"])
+            nano.enregistrer_ecran("1-15", None, chemin)
+            nano.enregistrer_ecran("1-14", None, chemin)
+            self.assertEqual(nano.charger_ecrans(chemin), {})
+
+
 class TestEcran(unittest.TestCase):
     def ecran(self):
         return LcdText("ecran", ["Active   Standby", "{a:7.3f}↔ {s:7.3f}"],
@@ -302,6 +406,28 @@ class TestMoteur(unittest.TestCase):
         moteur.resend_all("nano")                          # le Nano a redémarré
         moteur.poll(3)
         self.assertEqual(len(moteur._pending["nano"]), 1)
+
+    def test_ecran_en_direct(self):
+        """Écran sans module I2C : ses broches partent avant les lignes de texte."""
+        data = {"cards": {"nano": {"product": "PEPIT-NANO",
+                                   "ecran": dict(nano.ECRAN_DEFAUT["d1mini"])}},
+                "instruments": {"radio": {"card": "nano", "controls": {
+                    "ecran": {"type": "lcd_text", "lignes": ["COM1"]}}}}}
+        moteur = Engine(config.parse(data), Concentrateur())
+
+        class Carte:
+            type = PEPIT_NANO
+            info = HidInfo("/dev/ttyUSB0", "Pepit D1 mini", "PEPIT-NANO", "Pepit", "1-14",
+                           "1a86:7523")
+            nano = {"carte": "d1mini"}
+        moteur.cards["nano"] = Carte()
+        moteur.resend_all("nano")
+        moteur.poll(0)
+        self.assertEqual(list(moteur._pending["nano"].values()),
+                         [b"L 4 5 14 12 13 16\n", b"T0 COM1            \n"])
+        data["cards"]["nano"]["ecran"] = {"rs": "D2"}
+        with self.assertRaises(config.ConfigError):
+            config.parse(data)
 
     def test_exemple_reassignable(self):
         """Le profil d'exemple se charge ; ses encodeurs et son bouton sont dans le fichier

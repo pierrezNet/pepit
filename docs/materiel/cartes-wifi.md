@@ -92,7 +92,7 @@ Ensuite, le téléversement passe par le wifi (OTA) : `pio run -e ota -t upload`
 Le programme `arduino/pepit_nano/` ne sait pas ce qui est branché sur le Nano. On le téléverse **une fois**, sans rien y changer ; le câblage se règle ensuite dans Pepit, comme pour une carte OpenCockpits ou EFDE.
 
 - **Toutes les broches libres sont des entrées** : D2 à D12 et A0 à A5. Un interrupteur, un poussoir ou les deux contacts d'un encodeur vont **de la broche à la masse** (GND) ; rien d'autre à câbler, le Nano tire ses entrées vers le +5 V. Le numéro d'entrée est le numéro de broche : D2 = 2, A0 = 14, A5 = 19.
-- **Un écran LCD 16 × 2 à module I2C** (4 fils : GND, VCC, SDA sur A4, SCL sur A5) est trouvé tout seul, à l'adresse 0x27 ou 0x3F. A4 et A5 ne sont alors plus des entrées.
+- **Un écran LCD 16 × 2 à module I2C** (4 fils : GND, VCC, SDA sur A4, SCL sur A5) est trouvé tout seul, à l'adresse 0x20 à 0x27 ou 0x38 à 0x3F (0x27 et 0x3F, les plus courantes, d'abord). A4 et A5 ne sont alors plus des entrées.
 - D0 et D1 servent au câble USB, D13 à la LED de la carte ; A6 et A7 ne lisent que des tensions (pas utilisées).
 
 **Le mettre en service :**

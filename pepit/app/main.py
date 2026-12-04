@@ -237,7 +237,7 @@ class Pepit(QObject):
         if "cartes" in self.pages:
             self.pages["cartes"].rescan()
         if self.tray is not None:
-            self.tray.showMessage("Pepit", "Arduino Nano reconnu (programme générique Pepit) :"
+            self.tray.showMessage("Pepit", "Carte Arduino reconnue (programme générique Pepit) :"
                                   " voir la page Cartes.", QSystemTrayIcon.Information, 5000)
 
     def _renamed(self, key):

@@ -4,11 +4,11 @@ import queue
 import time
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtWidgets import (QCheckBox, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
-                               QLineEdit, QListWidget, QProgressBar, QPushButton, QSpinBox,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QGridLayout, QGroupBox,
+                               QHBoxLayout, QLabel, QLineEdit, QListWidget, QProgressBar,
+                               QPushButton, QRadioButton, QSpinBox, QVBoxLayout, QWidget)
 
-from ..hw import dme, mastercard, mcp, radio_airbus, usbfmc
+from ..hw import dme, mastercard, mcp, nano, radio_airbus, usbfmc
 from ..hw.device import Card
 from .fdbus_view import FdbusView
 
@@ -25,12 +25,21 @@ WRITE_GAP = 0.06
 
 
 
-def nano_pin(i):
+def nano_pin(i, carte="nano"):
     """Entrée i d'un Nano Pepit → nom de sa broche : 2 → « D2 », 14 → « A0 »."""
-    return f"D{i}" if i < 14 else f"A{i - 14}"
+    return nano.nom_broche(i, carte)
 
 
-def nano_tip(i):
+def nano_tip(i, carte="nano"):
+    if carte == "d1mini":
+        nom = nano.nom_broche(i, carte)
+        if i == 16:
+            return "D0 (GPIO16) : pas de tirage interne, pas une entrée"
+        if i == 15:
+            return "D8 (GPIO15) : tirée à la masse sur la carte, pas une entrée"
+        return (f"Entrée {i} = broche {nom} (GPIO{i})"
+                + (" : l'écran I2C s'il y en a un" if i in (4, 5) else
+                   " : pas à la masse au démarrage" if i in (0, 2) else ""))
     if i in (0, 1):
         return f"{nano_pin(i)} : port série, pas une entrée"
     if i == 13:
@@ -68,6 +77,7 @@ class CardView(QWidget):
     activity = Signal()
     # l'état de la carte a changé (voir health()) : pastille de la liste des cartes
     health_changed = Signal()
+    refaire = Signal()          # la carte s'est présentée autrement (D1 mini) : vue à refaire
     # une entrée a changé (n°, valeur, instant) : assistant « Assigner »
     input_seen = Signal(int, int, float)
 
@@ -113,8 +123,13 @@ class CardView(QWidget):
         # --- entrées
         is_evdev = detected.type.protocol == "evdev"
         is_nano = detected.type.protocol == "pepit_nano"
+        # Nano ou D1 mini : selon la présentation reçue par la carte, sinon par le sondeur
+        self.carte = carte = (((getattr(self.card, "nano", None) or {}).get("carte")
+                               or nano.carte_de(detected.info.hid_name)) if is_nano else None)
+        d1 = carte == "d1mini"
         keys = list(getattr(self.card.dev, "keys", ())) if is_evdev else []
         box = QGroupBox(("Boutons et interrupteurs" if is_evdev else
+                         "Broches de la D1 mini (entrée n = GPIO n : D5 = 14)" if d1 else
                          "Broches du Nano (entrée n = broche n : D2 = 2, A0 = 14)" if is_nano else
                          "Entrées (numéros SIOC)")
                         + " — vert = écartée du repos, orange = vient de changer")
@@ -129,7 +144,19 @@ class CardView(QWidget):
         n_inputs = (0 if detected.type.protocol == "keys" else
                     min(len(keys), mastercard.INPUTS) if is_evdev else
                     min(detected.type.inputs, mastercard.INPUTS))
-        for row in range(-(-n_inputs // per_row)):
+        if d1:                                  # D0 à D8 sur une ligne, dans l'ordre de la carte
+            grid.addWidget(QLabel("D0 à D8"), 0, 0)
+            ordre = list(nano.BROCHES_D1MINI)
+            for i in range(n_inputs):
+                cell = Cell(nano_pin(i, carte))
+                cell.setToolTip(nano_tip(i, carte))
+                if i in ordre:
+                    grid.addWidget(cell, 0, ordre.index(i) + 1)
+                else:
+                    cell.setParent(box)
+                    cell.hide()
+                self.cells.append(cell)
+        for row in range(0 if d1 else -(-n_inputs // per_row)):
             is_dme = detected.type.protocol == "dme"
             first = per_row * row
             grid.addWidget(QLabel("SEL, PWR" if is_dme else
@@ -175,6 +202,9 @@ class CardView(QWidget):
             self.axes[n] = bar
         side.addWidget(abox)
         abox.setVisible(bool(self.axes))
+
+        if is_nano:
+            side.addWidget(self._build_ecran())
 
         # --- sorties (verrouillées)
         obox = QGroupBox("Sorties (numéros SIOC)")
@@ -688,9 +718,23 @@ class CardView(QWidget):
                 self.key_pressed_at[ev.index] = ev.t
                 self._paint_key(ev.index, True)
             return
+        if ev.kind == "ecran" and hasattr(self, "ecran_etat"):
+            self.ecran_etat.setText({
+                "direct": "L'écran a reçu ses broches : il doit afficher « Pepit : ecran OK ».",
+                "st7920": "L'écran a reçu ses broches : il doit afficher « Pepit : ecran OK ».",
+                "i2c": "La carte a un module I2C : le câblage en direct est ignoré.",
+                "erreur": "La carte refuse une de ces broches."}.get(ev.value, ev.value))
+            self._log(f"{ev.t:8.2f} s   écran : {ev.value}")
+            return
         if ev.kind == "ready":
             self.state = list(ev.value)
             self._memorize_rest()
+            carte = (getattr(self.card, "nano", None) or {}).get("carte")
+            if self.detected.type.protocol == "pepit_nano" and carte and carte != self.carte:
+                self.refaire.emit()                # Nano ou D1 mini : la carte l'a dit
+                return
+            if hasattr(self, "ecran_etat"):
+                self._ecran_presentation()
         elif ev.kind == "input":
             self.activity.emit()
             self.input_seen.emit(ev.index, ev.value, ev.t)
@@ -701,7 +745,7 @@ class CardView(QWidget):
                 self.counts[ev.index] += 1
             self._paint(ev.index)
             verb = "ACTIONNÉE" if active else "relâchée"
-            broche = (f" ({nano_pin(ev.index)})"
+            broche = (f" ({nano_pin(ev.index, self.carte)})"
                       if self.detected.type.protocol == "pepit_nano" else "")
             self.last.setText(f"Entrée {ev.index}{broche} {verb}")
             self._log(f"{ev.t:8.2f} s   entrée {ev.index:2d}{broche} {verb}")
@@ -743,6 +787,126 @@ class CardView(QWidget):
         self.log.insertItem(0, text)
         if self.log.count() > 300:
             self.log.takeItem(300)
+
+    # ------------------------------------------------------------------ écran du Nano
+    # écrans pilotés en direct : broches nommées comme sur l'écran (et leur rôle)
+    NOMS_BROCHES = {"hd44780": {"rs": "RS (4)", "e": "E (6)", "d4": "DB4 (11)", "d5": "DB5 (12)",
+                                "d6": "DB6 (13)", "d7": "DB7 (14)"},
+                    "st7920": {"rs": "RS (4) : sélection", "rw": "R/W (5) : données",
+                               "e": "E (6) : horloge"}}
+
+    def _build_ecran(self):
+        """Écran d'un Nano Pepit : LCD 16 × 2 à module I2C (trouvé tout seul), LCD 16 × 2
+        en direct (RS, E, DB4 à DB7) ou 12864 en série (RS, R/W, E ; PSB à la masse). Les
+        broches choisies ici sont gardées dans config/nano.yaml pour cette prise USB."""
+        box = QGroupBox("Écran")
+        lay = QVBoxLayout(box)
+        self.ecran_etat = QLabel()
+        self.ecran_etat.setWordWrap(True)
+        lay.addWidget(self.ecran_etat)
+        port = self.detected.info.usb_port
+        enregistre = nano.charger_ecrans().get(port)
+        sorties = nano.SORTIES.get(self.carte, nano.SORTIES["nano"])
+        ordre = (list(nano.BROCHES_D1MINI) if self.carte == "d1mini" else sorted(sorties))
+        self.ecran_modes = {
+            "i2c": QRadioButton("LCD 16 × 2 à module I2C au dos (4 fils : trouvé tout seul)"),
+            "hd44780": QRadioButton("LCD 16 × 2 en direct, 16 broches (R/W à la masse)"),
+            "st7920": QRadioButton("Graphique 12864 (ST7920), 20 broches, en série"
+                                   " (PSB à la masse)")}
+        groupe = QButtonGroup(box)
+        self.ecran_choix, self.ecran_grilles = {}, {}
+        for mode, bouton in self.ecran_modes.items():
+            groupe.addButton(bouton)
+            lay.addWidget(bouton)
+            if mode == "i2c":
+                continue
+            defaut = (nano.ST7920_DEFAUT if mode == "st7920" else nano.ECRAN_DEFAUT)
+            valeurs = (enregistre if enregistre and nano.type_ecran(enregistre) == mode
+                       else defaut.get(self.carte, defaut["nano"]))
+            cadre = QWidget()
+            grille = QGridLayout(cadre)
+            grille.setContentsMargins(24, 0, 0, 0)
+            self.ecran_choix[mode] = {}
+            for k, cle in enumerate(nano.TYPES_ECRAN[mode]):
+                combo = QComboBox()
+                for n in ordre:
+                    if n in sorties:
+                        combo.addItem(nano.nom_broche(n, self.carte), n)
+                try:
+                    combo.setCurrentIndex(combo.findData(nano.numero_broche(valeurs[cle],
+                                                                            self.carte)))
+                except (KeyError, ValueError):
+                    pass
+                grille.addWidget(QLabel(self.NOMS_BROCHES[mode][cle]), k // 3 * 2, k % 3)
+                grille.addWidget(combo, k // 3 * 2 + 1, k % 3)
+                self.ecran_choix[mode][cle] = combo
+            lay.addWidget(cadre)
+            self.ecran_grilles[mode] = cadre
+            bouton.toggled.connect(lambda _on=False: self._ecran_mode())
+        self.ecran_bouton = QPushButton("Essayer et enregistrer")
+        self.ecran_bouton.setToolTip("Envoie ce câblage à la carte, qui écrit un essai sur l'écran,"
+                                     f" et le garde pour la carte de la prise {port}"
+                                     " (config/nano.yaml), pour tous les profils.")
+        self.ecran_bouton.clicked.connect(self._appliquer_ecran)
+        lay.addWidget(self.ecran_bouton)
+        sans_i2c = (getattr(self.card, "nano", None) or {}).get("ecran") == "aucun"
+        mode = (nano.type_ecran(enregistre) if enregistre else
+                "hd44780" if sans_i2c else "i2c")
+        self.ecran_modes[mode].setChecked(True)
+        self._ecran_mode()
+        self._ecran_presentation()
+        return box
+
+    def _mode_ecran(self):
+        return next(m for m, b in self.ecran_modes.items() if b.isChecked())
+
+    def _ecran_presentation(self):
+        accueil = getattr(self.card, "nano", None) or {}
+        ecran = accueil.get("ecran", "")
+        if ecran.startswith("i2c:"):
+            texte = f"Module I2C trouvé (adresse 0x{ecran[4:].upper()})."
+        elif ecran in ("direct", "st7920"):
+            texte = "Écran piloté en direct, broches reçues."
+        elif accueil:
+            texte = ("Aucun module I2C trouvé (SDA sur "
+                     + ("D2, SCL sur D1" if self.carte == "d1mini" else "A4, SCL sur A5")
+                     + "). Choisissez le type de l'écran et ses broches.")
+        else:
+            texte = "En attente de la présentation de la carte…"
+        self.ecran_etat.setText(texte)
+
+    def _ecran_mode(self):
+        mode = self._mode_ecran()
+        for m, cadre in self.ecran_grilles.items():
+            cadre.setVisible(m == mode)
+
+    def _appliquer_ecran(self):
+        port = self.detected.info.usb_port
+        mode = self._mode_ecran()
+        if mode == "i2c":
+            nano.enregistrer_ecran(port, None)
+            self.ecran_etat.setText("Module I2C : plus d'écran en direct pour cette carte."
+                                    " Débranchez et rebranchez-la pour libérer les broches.")
+            return
+        spec = {cle: combo.currentText() for cle, combo in self.ecran_choix[mode].items()}
+        if mode != "hd44780":
+            spec["type"] = mode
+        try:
+            trame = nano.trame_ecran(spec, self.carte)
+            nano.enregistrer_ecran(port, spec)
+        except (ValueError, OSError) as e:
+            self.ecran_etat.setText(f"Impossible : {e}")
+            return
+        self._write(trame)
+        essai = ["Pepit : ecran OK", " ".join(f"{k.upper()} {v}" for k, v in spec.items()
+                                               if k != "type")[:16]]
+        if mode == "st7920":
+            essai += ["ligne 3", "ligne 4"]
+        for n, texte in enumerate(essai):
+            self._write(nano.trame_ligne(n, texte))
+        self.ecran_etat.setText("Envoyé… l'écran doit afficher « Pepit : ecran OK ».")
+        self._log(f"écran {mode} : " + ", ".join(f"{k.upper()} {v}" for k, v in spec.items()
+                                                  if k != "type"))
 
     # ------------------------------------------------------------------ sorties
     def _allow_outputs(self, on):

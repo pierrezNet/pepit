@@ -6,7 +6,7 @@ ligne porte une pastille d'état (connectée, pilotée par le cockpit, en erreur
 
 import sys
 
-from PySide6.QtCore import QSettings, QSize, Qt
+from PySide6.QtCore import QSettings, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout, QLabel, QListWidget,
                                QMessageBox,
@@ -144,6 +144,8 @@ class MainWindow(QMainWindow):
             self.list.addItem(item)
             view.activity.connect(lambda v=view: self._follow(v))
             view.health_changed.connect(lambda v=view, i=item: self._paint(v, i))
+            view.refaire.connect(lambda: QTimer.singleShot(0, self.rescan),
+                                 Qt.QueuedConnection)
             view.start()
             self._paint(view, item)
         rows = [self.list.item(r).data(ROLE_KEY) for r in range(self.list.count())]

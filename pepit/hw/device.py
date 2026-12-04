@@ -56,7 +56,13 @@ class Card:
 
     @property
     def name(self):
-        return f"{self.type.label} [{self.info.usb_port}]"
+        label = self.type.label
+        if self.type.protocol == "pepit_nano":       # Nano ou D1 mini : selon sa présentation
+            from .nano import LIBELLES, carte_de
+            carte = (self.nano or {}).get("carte") if hasattr(self, "nano") else None
+            label = label.replace("Arduino Nano",
+                                  LIBELLES.get(carte or carte_de(self.info.hid_name), "Arduino Nano"))
+        return f"{label} [{self.info.usb_port}]"
 
     def is_active(self, value):
         return value == self.type.active_level
@@ -222,12 +228,21 @@ class Card:
         from . import nano
         self.nano = None                       # dernière présentation reçue
         dernier = None                         # dernier état (None : à annoncer par « ready »)
+        ouvert, demande = time.monotonic(), False
         try:
             while not self._stop.is_set():
+                if self.nano is None and not demande and time.monotonic() - ouvert > 2.5:
+                    # une carte qui ne redémarre pas à l'ouverture du port (D1 mini) ne se
+                    # présente pas d'elle-même : on le lui demande (Nano : déjà fait au démarrage)
+                    demande = True
+                    self.dev.write(b"?\n")
                 for ligne in self.dev.lignes(0.02):
                     t = time.monotonic() - self.t0
                     if self.raw_events:
                         self._emit("raw", value=ligne.encode())
+                    if ligne.startswith("ECRAN "):      # réponse à « L » (écran en direct)
+                        self._emit("ecran", value=ligne.split()[1])
+                        continue
                     accueil = nano.lire_accueil(ligne)
                     if accueil is not None:
                         self.nano, dernier = accueil, None   # (re)démarrée : tout à refaire

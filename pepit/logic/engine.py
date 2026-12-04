@@ -18,7 +18,7 @@ import queue
 import time
 from dataclasses import dataclass
 
-from ..hw import mcp, radio_airbus, usbfmc
+from ..hw import mcp, nano, radio_airbus, usbfmc
 from ..hw.cards import classify
 from ..hw.hub import DeviceHub
 
@@ -162,6 +162,22 @@ class Engine:
                     if hasattr(ctrl, "restart"):
                         ctrl.restart(cold=True)             # le DME refait sa mise sous tension
         out = self.outputs.get(card_id)
+        spec = self.cockpit.cards.get(card_id)
+        card = self.cards.get(card_id)
+        ecran = None
+        if card is not None and card.type.protocol == "pepit_nano":
+            ecran = (spec.ecran if spec is not None and spec.ecran else
+                     nano.charger_ecrans().get(card.info.usb_port))
+        accueil = getattr(card, "nano", None)
+        if ecran and accueil:
+            # Nano Pepit à écran en direct : ses broches d'abord, avant les lignes de texte
+            # (pas avant sa présentation : les noms des broches dépendent de la carte, et
+            # elle refait « ready » en se présentant)
+            carte = accueil.get("carte", "nano")
+            try:
+                self._pending[card_id]["ecran"] = nano.trame_ecran(ecran, carte)
+            except ValueError as e:
+                self.status[card_id] = f"connectée, écran impossible : {e}"
         if isinstance(out, radio_airbus.RadioOutputs):
             self._pending[card_id].update({"display": out.display_frame(), "leds": out.led_frame()})
         elif isinstance(out, usbfmc.FmcOutputs):

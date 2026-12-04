@@ -20,7 +20,7 @@ import yaml
 
 MATERIEL = "materiel.yaml"
 
-from ..hw import fdbus, mcp, usbfmc
+from ..hw import fdbus, mcp, nano, usbfmc
 from ..hw.cards import KNOWN, classify
 from . import controls
 from .dictionary import Dictionary, DictionaryError, load_base
@@ -34,6 +34,7 @@ class CardSpec:
     tcp_port: int = None      # carte réseau IOCP : port d'écoute (8092 par défaut)
     usb: str = None           # carte série : VID:PID de sa puce USB (« 1a86:7523 »)
     vitesse: int = 115200     # carte série : bauds
+    ecran: dict = None        # Nano Pepit : écran LCD en direct, broches {rs, e, d4…d7}
 
 
 @dataclass
@@ -133,10 +134,17 @@ def parse(data, calibrations=None):
                               f" (connus : {sorted(products)})")
         if spec["product"] in ("SERIE", "IOCP-USB") and not spec.get("usb"):
             raise ConfigError(f"carte {cid} : une carte série demande « usb: VID:PID » (puce USB)")
+        ecran = spec.get("ecran")
+        if ecran is not None:
+            if spec["product"] != "PEPIT-NANO":
+                raise ConfigError(f"carte {cid} : « ecran » est pour une carte PEPIT-NANO")
+            erreur = nano.verifier_ecran(ecran)
+            if erreur:
+                raise ConfigError(f"carte {cid} : {erreur}")
         cards[cid] = CardSpec(cid, spec["product"], spec.get("usb_port"),
                               int(spec["port"]) if spec.get("port") is not None else None,
                               str(spec["usb"]).lower() if spec.get("usb") else None,
-                              int(spec.get("vitesse", 115200)))
+                              int(spec.get("vitesse", 115200)), ecran)
     dictionary = _dictionary(data)
     instruments = {}
     for iid, spec in (data.get("instruments") or {}).items():

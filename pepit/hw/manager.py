@@ -27,6 +27,10 @@ class Detected:
     @property
     def label(self):
         if self.known:
+            if self.type.protocol == "pepit_nano":      # Nano ou D1 mini : selon sa présentation
+                from .nano import LIBELLES, carte_de
+                return self.type.label.replace("Arduino Nano",
+                                               LIBELLES[carte_de(self.info.hid_name)])
             return self.type.label
         if self.maker:
             return f"{self.maker} {self.info.product} (non prise en charge, écoute seule)"
@@ -47,8 +51,9 @@ def scan(include_unknown=False, nano=True):
 def nanos():
     from . import nano
     from .cards import PEPIT_NANO
-    return [Detected(HidInfo(noeud, "Pepit Nano", "PEPIT-NANO", "Pepit", d.port, d.vid_pid),
-                     PEPIT_NANO) for d, noeud, _accueil in nano.sondeur().trouves()]
+    return [Detected(HidInfo(noeud, nano.NOMS.get(accueil.get("carte"), "Pepit Nano"),
+                             "PEPIT-NANO", "Pepit", d.port, d.vid_pid),
+                     PEPIT_NANO) for d, noeud, accueil in nano.sondeur().trouves()]
 
 
 def find(port=None):

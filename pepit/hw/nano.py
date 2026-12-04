@@ -5,7 +5,12 @@ Protocole, lignes de texte sur le port série (115200 bauds) :
 - carte → Pepit : « PEPIT NANO 1 entrees=2-12,14-19 ecran=i2c:27 » au démarrage (et sur
   « ? ») ; « E 0000C » : état des entrées à chaque changement et chaque seconde, bit n =
   broche n actionnée (à la masse) ;
-- Pepit → carte : « ? » (se présenter) ; « T0 texte » : ligne 0 ou 1 de l'écran.
+- Pepit → carte : « ? » (se présenter) ; « T0 texte » : ligne 0 ou 1 de l'écran ;
+  « L 4 5 14 12 13 16 » : écran branché en direct (sans module I2C), broches RS, E, D4 à D7,
+  envoyées à chaque connexion (la carte ne peut pas les deviner) ; elle répond « ECRAN direct »,
+  ou « ECRAN i2c » si elle a un module I2C, « ECRAN erreur » pour une broche impossible ;
+  « S 0 4 5 » : écran graphique 12864 (ST7920) en série, broches RS, R/W, E ; réponse
+  « ECRAN st7920 ».
 
 Détection : ouvrir un port série redémarre l'Arduino, et ce n'est peut-être pas un Nano
 Pepit (le radar, un autre montage). Le sondeur n'essaie donc que les puces USB des
@@ -19,6 +24,7 @@ import re
 import select
 import threading
 import time
+from pathlib import Path
 
 from .serial_link import ouvrir_port
 
@@ -34,10 +40,155 @@ LIGNE_MAX = 256
 # personnalisé 0 défini par le programme de la carte
 CARACTERES = {"→": 0x7E, "←": 0x7F, "°": 0xDF, "↔": 0x00}
 
+# cartes qui font tourner le programme générique (« carte= » de la présentation, « nano »
+# par défaut) : nom affiché ; Wemos D1 mini (ESP8266) : entrée n = GPIO n, broches D0 à D8
+NOMS = {"nano": "Pepit Nano", "d1mini": "Pepit D1 mini"}
+LIBELLES = {"nano": "Arduino Nano", "d1mini": "Wemos D1 mini"}
+BROCHES_D1MINI = {16: "D0", 5: "D1", 4: "D2", 0: "D3", 2: "D4", 14: "D5", 12: "D6", 13: "D7",
+                  15: "D8"}
+
+
+def carte_de(nom):
+    """Nom affiché (« Pepit D1 mini ») → carte (« d1mini ») ; « nano » par défaut."""
+    return next((c for c, n in NOMS.items() if n == nom), "nano")
+
+
+# écran branché en direct : ses broches, dans l'ordre de la trame « L »
+BROCHES_ECRAN = ("rs", "e", "d4", "d5", "d6", "d7")
+# écrans pilotés en direct : leurs broches, dans l'ordre de la trame (« L » ou « S »)
+#  - hd44780 : LCD 16 × 2 sans module I2C, en 4 bits (RS, E, DB4 à DB7 ; R/W à la masse) ;
+#  - st7920 : écran graphique 12864 en série (PSB à la masse) : RS = sélection, R/W =
+#    données, E = horloge ; 4 lignes de 16 caractères
+TYPES_ECRAN = {"hd44780": ("rs", "e", "d4", "d5", "d6", "d7"), "st7920": ("rs", "rw", "e")}
+TRAMES_ECRAN = {"hd44780": b"L", "st7920": b"S"}
+LIGNES_ECRAN = {"hd44780": 2, "st7920": 4}
+# câblage proposé quand rien n'est encore réglé (celui du programme IOCP pour le Nano)
+ECRAN_DEFAUT = {"nano": {"rs": "D12", "e": "D11", "d4": "A0", "d5": "A1", "d6": "A2", "d7": "A3"},
+                "d1mini": {"rs": "D2", "e": "D1", "d4": "D5", "d5": "D6", "d6": "D7",
+                           "d7": "D0"}}
+ST7920_DEFAUT = {"nano": {"type": "st7920", "rs": "D10", "rw": "D11", "e": "D13"},
+                 "d1mini": {"type": "st7920", "rs": "D3", "rw": "D2", "e": "D1"}}
+# broches possibles pour l'écran (des sorties) : le port série exclu
+SORTIES = {"nano": set(range(2, 20)), "d1mini": {0, 2, 4, 5, 12, 13, 14, 15, 16}}
+
+
+def numero_broche(nom, carte="nano"):
+    """Nom de broche → numéro d'entrée : Nano « D2 » → 2, « A0 » → 14 ; D1 mini « D5 » → 14 ;
+    « GPIO14 » ou 14 tels quels. ValueError si le nom n'existe pas sur cette carte."""
+    if isinstance(nom, int) and not isinstance(nom, bool):
+        return nom
+    texte = str(nom).strip().upper()
+    m = re.fullmatch(r"GPIO(\d+)", texte)
+    if m:
+        return int(m.group(1))
+    if carte == "d1mini":
+        for numero, d in BROCHES_D1MINI.items():
+            if d == texte:
+                return numero
+    else:
+        m = re.fullmatch(r"([DA])(\d+)", texte)
+        if m and (m.group(1) == "D" and int(m.group(2)) <= 13 or
+                  m.group(1) == "A" and int(m.group(2)) <= 5):
+            return int(m.group(2)) + (14 if m.group(1) == "A" else 0)
+    raise ValueError(f"broche {nom!r} inconnue sur {LIBELLES.get(carte, carte)}")
+
+
+def type_ecran(spec):
+    return spec.get("type", "hd44780") if isinstance(spec, dict) else None
+
+
+def verifier_ecran(spec):
+    """Câblage d'un écran en direct (materiel.yaml) : {rs, e, d4, d5, d6, d7} (LCD 16 × 2),
+    ou {type: st7920, rs, rw, e} (12864 en série) → erreur en texte, ou None s'il est bien
+    formé (les noms se vérifient à la connexion : ils dépendent de la carte)."""
+    sorte = type_ecran(spec)
+    if sorte not in TYPES_ECRAN:
+        return f"ecran.type : {sorte!r} inconnu (connus : {', '.join(TYPES_ECRAN)})"
+    broches = TYPES_ECRAN[sorte]
+    if set(spec) - {"type"} != set(broches):
+        return f"ecran : il faut les broches {', '.join(broches)}"
+    for cle, nom in spec.items():
+        if cle == "type":
+            continue
+        if not (isinstance(nom, int) and not isinstance(nom, bool) or
+                re.fullmatch(r"(?i)(D\d+|A\d|GPIO\d+)", str(nom).strip())):
+            return f"ecran.{cle} : {nom!r} n'est pas une broche (D2, A0, GPIO14…)"
+    return None
+
+
+def trame_ecran(spec, carte="nano"):
+    """Câblage de l'écran en direct → b"L 4 5 14 12 13 16\n" (16 × 2), b"S 0 4 5\n"
+    (12864) ; ValueError si une broche n'existe pas, n'est pas une sortie possible, ou sert
+    deux fois."""
+    erreur = verifier_ecran(spec)
+    if erreur:
+        raise ValueError(erreur)
+    sorte = type_ecran(spec)
+    broches = TYPES_ECRAN[sorte]
+    numeros = [numero_broche(spec[cle], carte) for cle in broches]
+    for cle, n in zip(broches, numeros):
+        if n not in SORTIES.get(carte, SORTIES["nano"]):
+            raise ValueError(f"ecran.{cle} : la broche {nom_broche(n, carte)} ne peut pas"
+                             f" piloter l'écran sur {LIBELLES.get(carte, carte)}")
+    if len(set(numeros)) != len(numeros):
+        raise ValueError("ecran : une même broche sert deux fois")
+    return TRAMES_ECRAN[sorte] + b" " + " ".join(map(str, numeros)).encode() + b"\n"
+
+
+# câblage des écrans en direct, par carte (sa prise USB) : réglé dans la page Cartes, valable
+# pour tous les profils ; un « ecran: » dans materiel.yaml passe avant
+FICHIER_ECRANS = Path(__file__).resolve().parents[2] / "config" / "nano.yaml"
+_ENTETE = """\
+# Écrans LCD branchés en direct (sans module I2C) sur les cartes au programme générique
+# Pepit (Nano, D1 mini), écrit par la page Cartes. Par prise USB (« port 1-14 » dans la
+# page Cartes) : les broches de l'écran (LCD 16 × 2 : RS, E, D4 à D7 ; « type: st7920 »,
+# écran 12864 en série : RS, R/W, E). Pepit les envoie à la carte à chaque connexion.
+"""
+
+
+def charger_ecrans(path=FICHIER_ECRANS):
+    """{prise USB: {rs, e, d4…d7}} ; les entrées mal formées sont ignorées."""
+    import yaml
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = yaml.safe_load(f) or {}
+    except (FileNotFoundError, OSError):
+        return {}
+    ecrans = data.get("ecrans") if isinstance(data, dict) else None
+    return {str(port): spec for port, spec in (ecrans or {}).items()
+            if verifier_ecran(spec) is None}
+
+
+def enregistrer_ecran(port, spec, path=FICHIER_ECRANS):
+    """Câblage de l'écran de la carte branchée sur `port` ; None : plus d'écran en direct."""
+    import yaml
+    ecrans = charger_ecrans(path)
+    if spec is None:
+        ecrans.pop(str(port), None)
+    else:
+        erreur = verifier_ecran(spec)
+        if erreur:
+            raise ValueError(erreur)
+        sorte = type_ecran(spec)
+        ecrans[str(port)] = ({"type": sorte} if sorte != "hd44780" else {}) | \
+            {cle: spec[cle] for cle in TYPES_ECRAN[sorte]}
+    texte = _ENTETE + yaml.safe_dump({"ecrans": ecrans}, allow_unicode=True,
+                                     sort_keys=False, default_flow_style=None)
+    tmp = Path(str(path) + ".tmp")
+    tmp.write_text(texte, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def nom_broche(i, carte="nano"):
+    """Entrée i → nom de sa broche : Nano 2 → « D2 », 14 → « A0 » ; D1 mini 14 → « D5 »."""
+    if carte == "d1mini":
+        return BROCHES_D1MINI.get(i, f"GPIO{i}")
+    return f"D{i}" if i < 14 else f"A{i - 14}"
+
 
 def lire_accueil(ligne):
-    """« PEPIT NANO 1 entrees=2-12,14-19 ecran=i2c:27 » → {version, entrees, ecran} ; None
-    si ce n'est pas la présentation d'un Nano Pepit."""
+    """« PEPIT NANO 1 entrees=2-12,14-19 ecran=i2c:27 [carte=d1mini] » → {version, entrees,
+    ecran, carte} ; None si ce n'est pas la présentation d'un Nano Pepit."""
     m = re.match(r"PEPIT NANO (\S+)(.*)$", ligne.strip())
     if not m:
         return None
@@ -51,7 +202,8 @@ def lire_accueil(ligne):
             entrees += list(range(int(debut), int(fin or debut) + 1))
         except ValueError:
             pass
-    return {"version": m.group(1), "entrees": entrees, "ecran": champs.get("ecran", "aucun")}
+    return {"version": m.group(1), "entrees": entrees, "ecran": champs.get("ecran", "aucun"),
+            "carte": champs.get("carte", "nano")}
 
 
 def lire_etat(ligne, n=ENTREES):
@@ -121,10 +273,31 @@ class NanoPort:
             self.fd = None
 
 
+def port_occupe(path):
+    """Un autre programme (téléversement, moniteur série…) a-t-il ce port ouvert ? Seuls
+    les programmes de l'utilisateur sont visibles, c'est le cas qui compte (PlatformIO)."""
+    try:
+        cible = os.path.realpath(path)
+        pids = [p for p in os.listdir("/proc") if p.isdigit() and int(p) != os.getpid()]
+    except OSError:
+        return False
+    for pid in pids:
+        try:
+            for fd in os.listdir(f"/proc/{pid}/fd"):
+                if os.readlink(f"/proc/{pid}/fd/{fd}") == cible:
+                    return True
+        except OSError:
+            continue
+    return False
+
+
 def sonder(path, attente=ATTENTE_ACCUEIL, vitesse=VITESSE):
     """Ouvre le port, écoute la présentation ; demande « ? » à mi-temps si rien n'est venu
     (carte qui ne redémarre pas à l'ouverture). Rend la présentation lue, ou None.
-    Lève OSError si le port ne s'ouvre pas (occupé : EBUSY, interdit : EACCES)."""
+    Lève OSError si le port ne s'ouvre pas (occupé : EBUSY, interdit : EACCES), ou s'il est
+    déjà ouvert par un autre programme (un téléversement en cours : ne pas s'y mêler)."""
+    if port_occupe(path):
+        raise OSError(errno.EBUSY, f"{path} : ouvert par un autre programme")
     port = NanoPort(path, vitesse)
     try:
         debut, demande = time.monotonic(), False
@@ -153,7 +326,7 @@ class Sondeur:
         self._lister, self._sonde = lister, sonde
         self.sur_nouveau = None
         self._oui = {}            # clé → (UsbDevice, nœud, présentation)
-        self._non = set()         # clés sondées sans réponse, ou occupées par autre chose
+        self._non = set()         # clés sondées sans réponse (pas un Nano Pepit)
         self._en_cours = set()
         self._lock = threading.Lock()
 
@@ -205,7 +378,8 @@ class Sondeur:
             accueil = self._sonde(noeud)
         except OSError as e:
             accueil = None
-            if e.errno in (errno.EACCES, errno.EPERM):  # accès refusé : réessayé plus tard
+            # accès refusé, ou port occupé (téléversement en cours) : réessayé plus tard
+            if e.errno in (errno.EACCES, errno.EPERM, errno.EBUSY):
                 with self._lock:
                     self._en_cours.discard(cle)
                 return

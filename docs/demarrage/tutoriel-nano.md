@@ -105,7 +105,7 @@ Chaque ligne est un modèle : `{actif:7.3f}` affiche la valeur `actif` sur 7 car
 
 - **Le Nano n'apparaît pas du tout** (`ls /dev/ttyUSB*` ne montre rien) : sur Ubuntu, le paquet `brltty` (afficheurs braille) capture souvent la puce CH340 des clones. Si vous n'utilisez pas d'afficheur braille : `sudo apt remove brltty`, puis rebranchez le Nano.
 - **Le Nano est branché mais la page Cartes ne le montre pas** : vérifiez qu'il est accessible (page Périphériques, bouton « Autoriser »), puis débranchez et rebranchez-le : Pepit essaie chaque port une fois par branchement. L'écran doit afficher « Pepit Nano » ; sinon, téléversez de nouveau le programme (étape 4).
-- **L'écran reste vide, ou n'affiche que des pavés** : tournez la petite vis bleue du module I2C (le contraste). Le module doit être à l'adresse 0x27 ou 0x3F, les deux plus courantes.
+- **L'écran reste vide, ou n'affiche que des pavés** : tournez la petite vis bleue du module I2C (le contraste). Le programme le cherche aux adresses 0x20 à 0x27 et 0x38 à 0x3F : la présentation de la carte dit où il l'a trouvé (`ecran=i2c:27`), ou `ecran=aucun`.
 - **Un cran compte double, ou il faut deux crans pour un pas** : refaites l'assignation en changeant « Changements par cran » (2 ou 4).
 - **Un encodeur tourne à l'envers** : refaites l'assignation en tournant bien dans le sens horaire, ou inversez ses fils CLK et DT.
 - **Un ancien plugin** (XPPython3…) pilote encore la même radio : retirez-le du dossier des plugins d'X-Plane pendant l'essai.
