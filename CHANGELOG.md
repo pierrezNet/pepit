@@ -16,6 +16,8 @@ la mise à jour (et celui de la publication sur GitHub).
 - Arduino tout juste branché (D1 mini qui démarre) : question posée deux fois, carte muette
   ressondée une fois ; « Rechercher les cartes » ressonde celles qui n'ont pas répondu.
 - Carte non déclarée : le message dit le fichier fautif et les cartes déclarées.
+- `product: PEPIT-GENERIQUE` : le nom des cartes au programme générique (Nano, D1 mini) ;
+  l'ancien nom `PEPIT-NANO` reste accepté dans les profils.
 
 ## 0.1.0
 

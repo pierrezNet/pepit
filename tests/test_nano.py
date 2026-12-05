@@ -51,7 +51,7 @@ class TestProtocole(unittest.TestCase):
         from pepit.hw.cards import PEPIT_NANO
         from pepit.hw.hidraw import HidInfo
         from pepit.hw.manager import Detected
-        d = Detected(HidInfo("/dev/ttyUSB0", "Pepit D1 mini", "PEPIT-NANO", "Pepit", "1-14",
+        d = Detected(HidInfo("/dev/ttyUSB0", "Pepit D1 mini", "PEPIT-GENERIQUE", "Pepit", "1-14",
                              "1a86:7523"), PEPIT_NANO)
         self.assertEqual(d.label, "Wemos D1 mini (programme générique Pepit)")
 
@@ -70,6 +70,11 @@ class TestProtocole(unittest.TestCase):
 
     def test_type(self):
         self.assertIs(classify("PEPIT-NANO"), PEPIT_NANO)
+        self.assertIs(classify("PEPIT-GENERIQUE"), PEPIT_NANO)
+        # ancien nom dans un profil : la carte détectée (PEPIT-GENERIQUE) lui correspond
+        c = config.parse({"cards": {"nano": {"product": "PEPIT-NANO"}}, "instruments": {
+            "r": {"card": "nano", "controls": {"e": {"type": "lcd_text", "lignes": ["x"]}}}}})
+        self.assertEqual(assign.carte_du_profil(c, "PEPIT-GENERIQUE", "1-3"), "nano")
         self.assertEqual(PEPIT_NANO.encoder_transitions, 4)
 
 
@@ -225,7 +230,7 @@ class TestCarte(unittest.TestCase):
         """D1 mini : ouvrir le port ne la redémarre pas, elle ne se présente pas d'elle-même ;
         la carte ouverte le lui demande, puis refait « ready » avec sa présentation."""
         n = FauxNano()
-        info = HidInfo(n.chemin, "Pepit D1 mini", "PEPIT-NANO", "Pepit", "1-14", "1a86:7523")
+        info = HidInfo(n.chemin, "Pepit D1 mini", "PEPIT-GENERIQUE", "Pepit", "1-14", "1a86:7523")
         carte = Card(info, PEPIT_NANO, state_events=True).start()
         try:
             n.ecrire("E 00000\n")
@@ -241,7 +246,7 @@ class TestCarte(unittest.TestCase):
 
     def test_entrees_ecran_redemarrage(self):
         n = FauxNano()
-        info = HidInfo(n.chemin, "Pepit Nano", "PEPIT-NANO", "Pepit", "1-3", "1a86:7523")
+        info = HidInfo(n.chemin, "Pepit Nano", "PEPIT-GENERIQUE", "Pepit", "1-3", "1a86:7523")
         carte = Card(info, PEPIT_NANO, debounce=0.01, state_events=True).start()
         try:
             n.ecrire("PEPIT NANO 1 entrees=2-12 ecran=i2c:27\nE 0000C\n")
@@ -268,7 +273,7 @@ class TestCarte(unittest.TestCase):
         reconnaît un encodeur sur D2 et D3."""
         from pepit.logic.learn import Learner
         n = FauxNano()
-        info = HidInfo(n.chemin, "Pepit Nano", "PEPIT-NANO", "Pepit", "1-3", "1a86:7523")
+        info = HidInfo(n.chemin, "Pepit Nano", "PEPIT-GENERIQUE", "Pepit", "1-3", "1a86:7523")
         carte = Card(info, PEPIT_NANO, state_events=True).start()
         try:
             n.ecrire("PEPIT NANO 1 entrees=2-12 ecran=aucun\nE 00000\n")
@@ -440,7 +445,7 @@ class TestMoteur(unittest.TestCase):
 
         class Carte:
             type = PEPIT_NANO
-            info = HidInfo("/dev/ttyUSB0", "Pepit D1 mini", "PEPIT-NANO", "Pepit", "1-14",
+            info = HidInfo("/dev/ttyUSB0", "Pepit D1 mini", "PEPIT-GENERIQUE", "Pepit", "1-14",
                            "1a86:7523")
             nano = {"carte": "d1mini"}
         moteur.cards["nano"] = Carte()
@@ -466,7 +471,7 @@ class TestMoteur(unittest.TestCase):
         data = {"cards": {"t": {"product": "IOCard-MCP"}},
                 "instruments": {"p": {"card": "t", "controls": {
                     "e": {"type": "lcd_text", "lignes": ["x"]}}}}}
-        with self.assertRaisesRegex(config.ConfigError, "PEPIT-NANO"):
+        with self.assertRaisesRegex(config.ConfigError, "PEPIT-GENERIQUE"):
             config.parse(data)
 
 

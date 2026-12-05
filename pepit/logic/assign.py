@@ -20,6 +20,7 @@ import re
 
 import yaml
 
+from ..hw.cards import canonique
 from .catalogue import COMMANDE, DATAREF, FONCTION
 
 FICHIER = "assignations.yaml"
@@ -162,7 +163,7 @@ def carte_du_materiel(materiel, product, usb_port):
     except OSError:
         return None
     for cid, spec in cards.items():
-        if isinstance(spec, dict) and spec.get("product") == product and \
+        if isinstance(spec, dict) and canonique(spec.get("product")) == product and \
                 (spec.get("usb_port") is None or str(spec.get("usb_port")) == usb_port):
             return cid
     return None

@@ -21,7 +21,7 @@ import yaml
 MATERIEL = "materiel.yaml"
 
 from ..hw import fdbus, mcp, nano, usbfmc
-from ..hw.cards import KNOWN, classify
+from ..hw.cards import KNOWN, canonique, classify
 from . import controls
 from .dictionary import Dictionary, DictionaryError, load_base
 
@@ -144,12 +144,14 @@ def parse(data, calibrations=None):
         if spec.get("product") not in products:
             raise ConfigError(f"carte {cid} : produit {spec.get('product')!r} inconnu"
                               f" (connus : {sorted(products)})")
+        spec = dict(spec, product=canonique(spec["product"]))      # PEPIT-NANO : ancien nom
         if spec["product"] in ("SERIE", "IOCP-USB") and not spec.get("usb"):
             raise ConfigError(f"carte {cid} : une carte série demande « usb: VID:PID » (puce USB)")
         ecran = spec.get("ecran")
         if ecran is not None:
-            if spec["product"] != "PEPIT-NANO":
-                raise ConfigError(f"carte {cid} : « ecran » est pour une carte PEPIT-NANO")
+            if spec["product"] != "PEPIT-GENERIQUE":
+                raise ConfigError(f"carte {cid} : « ecran » est pour une carte PEPIT-GENERIQUE"
+                                  " (programme générique Pepit)")
             erreur = nano.verifier_ecran(ecran)
             if erreur:
                 raise ConfigError(f"carte {cid} : {erreur}")
@@ -209,8 +211,8 @@ def parse(data, calibrations=None):
                 raise ConfigError(f"{iid}.{name} : {ctrl.type} demande une carte IOCP"
                                   " (« product: IOCP » en wifi, « product: IOCP-USB » par le câble)")
             if ctrl.type == "lcd_text" and out != "nano_lcd":
-                raise ConfigError(f"{iid}.{name} : lcd_text demande un écran LCD de Nano Pepit"
-                                  " (« product: PEPIT-NANO »)")
+                raise ConfigError(f"{iid}.{name} : lcd_text demande l'écran d'une carte au programme générique Pepit"
+                                  " (« product: PEPIT-GENERIQUE »)")
             if hasattr(ctrl, "on_key") and out != "usbfmc":
                 raise ConfigError(f"{iid}.{name} : {ctrl.type} demande un clavier (CDU)")
             if ctrl.led is not None and (out != "mcp" or ctrl.led not in mcp.LEDS):

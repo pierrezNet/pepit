@@ -99,7 +99,7 @@ class TestReservation(unittest.TestCase):
         from pepit.hw.cards import PEPIT_NANO
         from pepit.hw.hidraw import HidInfo
         from pepit.hw.manager import Detected
-        d = Detected(HidInfo("/dev/ttyUSB0", "Pepit Nano", "PEPIT-NANO", "Pepit", "1-3",
+        d = Detected(HidInfo("/dev/ttyUSB0", "Pepit Nano", "PEPIT-GENERIQUE", "Pepit", "1-3",
                              "1a86:7523"), PEPIT_NANO)
         hub = DeviceHub(scan=lambda: [d], make_card=lambda det: FausseCarte(det.info))
         carte = hub.open(d)

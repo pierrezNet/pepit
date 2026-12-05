@@ -52,7 +52,7 @@ def nanos():
     from . import nano
     from .cards import PEPIT_NANO
     return [Detected(HidInfo(noeud, nano.NOMS.get(accueil.get("carte"), "Pepit Nano"),
-                             "PEPIT-NANO", "Pepit", d.port, d.vid_pid),
+                             "PEPIT-GENERIQUE", "Pepit", d.port, d.vid_pid),
                      PEPIT_NANO) for d, noeud, accueil in nano.sondeur().trouves()]
 
 

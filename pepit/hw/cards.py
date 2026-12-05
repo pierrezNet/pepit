@@ -152,7 +152,9 @@ IOCP_USB = CardType(
 PEPIT_NANO = CardType(
     key="pepit_nano",
     label="Arduino Nano (programme générique Pepit)",
-    products=("PEPIT-NANO",),
+    # PEPIT-GENERIQUE : toute carte au programme générique (Nano, D1 mini) ; PEPIT-NANO,
+    # l'ancien nom, reste accepté dans les profils (voir canonique)
+    products=("PEPIT-GENERIQUE", "PEPIT-NANO"),
     protocol="pepit_nano",     # port série, lignes de texte (hw/nano.py)
     active_level=1,
     inputs=20,                 # numérotées comme les broches : D2 = 2 … A5 = 19
@@ -213,3 +215,12 @@ def maker(manufacturer: str):
         if manufacturer.strip().startswith(key):
             return name
     return None
+
+
+# anciens noms de produit acceptés dans les profils → le nom que Pepit donne à la carte
+ALIAS = {"PEPIT-NANO": "PEPIT-GENERIQUE"}
+
+
+def canonique(product):
+    """« PEPIT-NANO » (ancien nom) → « PEPIT-GENERIQUE » ; les autres noms tels quels."""
+    return ALIAS.get(product, product)
