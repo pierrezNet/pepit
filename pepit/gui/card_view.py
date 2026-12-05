@@ -791,6 +791,23 @@ class CardView(QWidget):
         self.cells[i].setToolTip(f"Entrée {i} — valeur {self.state[i]}, repos {rest} —"
                                  f" actionnée {self.counts[i]} fois")
 
+    def surligner(self, entrees, duree=2500):
+        """Encadre en bleu les cases de ces entrées quelques secondes (liste des
+        assignations : où est branchée cette commande)."""
+        bleu = "#3b82f6"
+        for i in entrees:
+            if 0 <= i < len(self.cells):
+                bg = ACTIVE if self._is_actuated(i) else REST
+                self.cells[i].set_colors(bg, bleu)
+        QTimer.singleShot(duree, lambda: [self._paint(i) for i in entrees
+                                          if 0 <= i < len(self.cells)])
+
+    def nom_entree(self, i):
+        """« 14 (D5) » sur un Nano Pepit, « 14 » ailleurs."""
+        if self.detected.type.protocol == "pepit_nano":
+            return f"{i} ({nano_pin(i, self.carte)})"
+        return str(i)
+
     def _log(self, text):
         self.log.insertItem(0, text)
         if self.log.count() > 300:

@@ -78,6 +78,10 @@ Dans les résultats de la recherche, la description vient d'abord : « Rudder ri
 
 `assignations.yaml` reste un fichier ordinaire, qu'on peut ouvrir pour aller plus loin ; ses commentaires ne sont pas conservés quand l'assistant y ajoute une commande.
 
+## Les assignations d'une carte
+
+**« Assignations… »** liste ce que fait chaque entrée de la carte affichée dans le profil chargé : les entrées (avec le nom de la broche sur un Arduino), la commande, son type, ce qu'elle fait dans X-Plane (commandes, datarefs, fonctions) et le fichier d'où elle vient. Cliquer une ligne encadre ses entrées en bleu sur la carte. Les lignes de `assignations.yaml` viennent de l'assistant : **Retirer** les enlève, et le cockpit les oublie aussitôt. Les autres sont écrites à la main : **Ouvrir le fichier** ouvre le YAML où elles sont.
+
 ## Les jauges du bus FDBUS
 
 L'initialisation du bus se fait seule au branchement. La vue montre ensuite une colonne par jauge trouvée :

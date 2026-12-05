@@ -61,7 +61,7 @@ class MainWindow(QMainWindow):
         bar = QHBoxLayout()
         self.found = QLabel()
         refresh = QPushButton("Rechercher les cartes")
-        refresh.clicked.connect(self.rescan)
+        refresh.clicked.connect(self.rechercher)
         self.follow = QCheckBox("Suivre la carte actionnée")
         self.follow.setToolTip("Affiche la carte dont on vient d'actionner une commande."
                                " Décochez si une carte a des entrées instables.")
@@ -70,13 +70,19 @@ class MainWindow(QMainWindow):
         self.assigner.setToolTip("Actionnez une commande de la carte affichée, choisissez ce"
                                  " qu'elle fait dans X-Plane : Pepit écrit la configuration.")
         self.assigner.clicked.connect(self.assign)
+        self.liste_btn = QPushButton("Assignations…")
+        self.liste_btn.setToolTip("Ce que fait chaque entrée de la carte affichée dans le profil"
+                                  " chargé ; retirer ce que l'assistant a écrit.")
+        self.liste_btn.clicked.connect(self.assignations)
         if contexte is None:
+            self.liste_btn.setEnabled(False)
             self.assigner.setEnabled(False)
             self.assigner.setToolTip("Disponible dans l'application Pepit (bin/pepit-cartes),"
                                      " avec le profil de l'avion chargé")
         bar.addWidget(self.found, 1)
         bar.addWidget(self.follow)
         bar.addWidget(self.assigner)
+        bar.addWidget(self.liste_btn)
         bar.addWidget(refresh)
         lay.addLayout(bar)
 
@@ -115,6 +121,13 @@ class MainWindow(QMainWindow):
         self.rescan()
 
     # ------------------------------------------------------------ cartes
+    def rechercher(self):
+        """« Rechercher les cartes » : les Arduino qui n'ont pas répondu sont ressondés."""
+        from ..hw import nano
+        nano.sondeur().resonder()
+        self.rescan()
+        QTimer.singleShot(4000, self.rescan)     # le sondage prend quelques secondes
+
     def rescan(self):
         chosen = self.current_key() or self.settings.value("cartes/choisie")
         for view in self.views.values():          # chacun se désabonne ; les cartes restent
@@ -205,6 +218,17 @@ class MainWindow(QMainWindow):
             return
         self.follow.setChecked(False)         # ne pas changer de carte pendant l'assistant
         dialog = AssignDialog(view, self.contexte, self)
+        dialog.setAttribute(Qt.WA_DeleteOnClose)
+        dialog.show()
+
+    def assignations(self):
+        """Liste des assignations de la carte affichée."""
+        from .assignations_dialog import AssignationsDialog
+        view = self.stack.currentWidget()
+        if not isinstance(view, CardView):
+            return
+        self.follow.setChecked(False)         # rester sur cette carte pendant la lecture
+        dialog = AssignationsDialog(view, self.contexte, self)
         dialog.setAttribute(Qt.WA_DeleteOnClose)
         dialog.show()
 

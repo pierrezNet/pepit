@@ -351,5 +351,26 @@ class TestFichiers(unittest.TestCase):
             self.assertIn("# Cartes physiques du cockpit", f.read())    # commentaires gardés
 
 
+class TestListe(unittest.TestCase):
+    def test_liste_d_une_carte(self):
+        import os
+        import tempfile
+        from pepit.logic import assign
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "radio.yaml"), "w") as f:
+                f.write("instruments:\n  radio:\n    card: nano\n    controls:\n"
+                        "      ecran: {type: lcd_text, lignes: [x], valeurs: {a: sim/a/b}}\n"
+                        "  autre:\n    card: mcp\n    controls:\n"
+                        "      hdg: {type: encoder, inputs: [1, 2]}\n")
+            assign.enregistrer(d, "nano", "flip", {"type": "commands",
+                                                   "inputs": {4: "sim/radios/com1_standy_flip"}})
+            lignes = assign.liste(d, "nano")
+            self.assertEqual([(l.nom, l.entrees, l.assistant) for l in lignes],
+                             [("flip", [4], True), ("ecran", [], False)])
+            self.assertEqual(lignes[0].resume, "sim/radios/com1_standy_flip")
+            self.assertEqual(lignes[1].fichier, "radio.yaml")
+            self.assertEqual(assign.liste(os.path.join(d, "absent"), "nano"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

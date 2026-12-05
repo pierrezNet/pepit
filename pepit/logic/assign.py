@@ -277,6 +277,79 @@ def supprimer(dossier, iid, nom):
     return True
 
 
+class Ligne:
+    """Une commande d'une carte, dans un fichier du profil (liste des assignations)."""
+    __slots__ = ("fichier", "instrument", "nom", "type", "entrees", "resume", "assistant")
+
+    def __init__(self, fichier, instrument, nom, type_, entrees, resume, assistant):
+        self.fichier, self.instrument, self.nom, self.type = fichier, instrument, nom, type_
+        self.entrees, self.resume, self.assistant = entrees, resume, assistant
+
+
+def _cibles(spec):
+    """Ce que fait une commande, en clair : commandes X-Plane, datarefs, fonctions."""
+    out = []
+
+    def parcourir(v):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k in ("type", "label", "card"):
+                    continue
+                parcourir(x)
+        elif isinstance(v, (list, tuple)):
+            for x in v:
+                parcourir(x)
+        elif isinstance(v, str) and ("/" in v or "." in v) and " " not in v:
+            if v not in out:
+                out.append(v)
+    parcourir(spec)
+    return out
+
+
+def resume(spec):
+    """« commands : sim/radios/com1_standy_flip » : le type et ce que la commande fait."""
+    cibles = _cibles(spec)
+    texte = ", ".join(cibles[:3]) + (f" (+{len(cibles) - 3})" if len(cibles) > 3 else "")
+    return texte or "(voir le fichier)"
+
+
+def liste(dossier, cid, cockpit=None):
+    """Toutes les commandes de la carte `cid` dans les fichiers du profil, triées par
+    entrée : [Ligne]. `assistant` : écrite par l'assistant (assignations.yaml), donc
+    modifiable ou supprimable depuis Pepit ; les autres sont écrites à la main. Avec le
+    cockpit chargé, les entrées sont celles qu'il lit vraiment (tous les types)."""
+    out = []
+    try:
+        fichiers = sorted(f for f in os.listdir(dossier) if f.endswith((".yaml", ".yml"))
+                          and f != "materiel.yaml")
+    except OSError:
+        return out
+    for f in fichiers:
+        try:
+            with open(os.path.join(dossier, f), encoding="utf-8") as fh:
+                data = yaml.safe_load(fh) or {}
+        except (OSError, yaml.YAMLError):
+            continue
+        for iid, inst in ((data.get("instruments") or {}) if isinstance(data, dict)
+                          else {}).items():
+            if not isinstance(inst, dict) or inst.get("card") != cid:
+                continue
+            for nom, spec in (inst.get("controls") or {}).items():
+                if not isinstance(spec, dict):
+                    continue
+                ctrl = None
+                if cockpit is not None and iid in cockpit.instruments:
+                    ctrl = cockpit.instruments[iid].controls.get(nom)
+                try:
+                    entrees = sorted(getattr(ctrl, "indexes", None) or _entrees_de(spec))
+                except (TypeError, ValueError):
+                    entrees = []
+                out.append(Ligne(f, iid, nom, str(spec.get("type", "?")), entrees,
+                                 resume(spec), f == FICHIER))
+    out.sort(key=lambda l: (l.entrees[0] if l.entrees else 1 << 30, l.fichier, l.nom))
+    return out
+
+
 def apercu(nom, spec):
     """Le YAML de la commande, tel qu'il sera écrit (pour le montrer avant)."""
     return yaml.safe_dump({nom: spec}, allow_unicode=True, sort_keys=False,
@@ -284,4 +357,5 @@ def apercu(nom, spec):
 
 
 __all__ = ["construire", "carte_du_profil", "entrees_utilisees", "ajouter_carte",
-           "enregistrer", "apercu", "AssignError", "COMMANDE", "DATAREF", "FONCTION"]
+           "enregistrer", "apercu", "liste", "resume", "supprimer", "AssignError",
+           "COMMANDE", "DATAREF", "FONCTION"]

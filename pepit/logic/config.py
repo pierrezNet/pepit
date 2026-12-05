@@ -75,6 +75,15 @@ def _read(path):
     return data
 
 
+def _court(chemin):
+    """Chemin lisible : relatif au dossier courant (les réglages) s'il y est."""
+    try:
+        rel = os.path.relpath(chemin)
+    except ValueError:
+        return chemin
+    return chemin if rel.startswith("..") else rel
+
+
 def find_materiel(folder):
     """materiel.yaml du dossier ou du plus proche parent ; None s'il n'y en a pas."""
     folder = os.path.abspath(folder)
@@ -94,7 +103,8 @@ def load(path):
     materiel = find_materiel(path)
     if materiel is None:
         raise ConfigError(f"{path} : aucun {MATERIEL} dans ce dossier ni au-dessus")
-    data = {"cards": dict(_read(materiel).get("cards") or {}), "instruments": {}, "fonctions": {}}
+    data = {"cards": dict(_read(materiel).get("cards") or {}), "instruments": {}, "fonctions": {},
+            "_materiel": materiel, "_instruments_origine": {}}
     files = sorted(f for f in os.listdir(path) if f.endswith((".yaml", ".yml")) and f != MATERIEL)
     if not files:
         raise ConfigError(f"{path} : aucun fichier .yaml d'instruments")
@@ -107,6 +117,7 @@ def load(path):
             if iid in data["instruments"]:
                 raise ConfigError(f"{name} : instrument « {iid} » déjà défini dans un autre fichier")
             data["instruments"][iid] = spec
+            data["_instruments_origine"][iid] = name
         data["cards"].update(part.get("cards") or {})      # carte propre à cet avion
         for fname, entry in (part.get("fonctions") or {}).items():
             if fname in data["fonctions"]:
@@ -119,6 +130,7 @@ def load(path):
                 raise ConfigError(f"{name} : section sim déjà définie dans un autre fichier")
             data["sim"] = part["sim"]
     used = {spec.get("card") for spec in data["instruments"].values()}
+    data["_cartes_declarees"] = sorted(data["cards"])      # pour le message d'erreur
     data["cards"] = {cid: c for cid, c in data["cards"].items() if cid in used}
     return parse(data)
 
@@ -150,7 +162,14 @@ def parse(data, calibrations=None):
     for iid, spec in (data.get("instruments") or {}).items():
         card = spec.get("card")
         if card not in cards:
-            raise ConfigError(f"instrument {iid} : carte {card!r} non déclarée dans « cards »")
+            fichier = (data.get("_instruments_origine") or {}).get(iid)
+            materiel = data.get("_materiel")
+            declarees = ", ".join(data.get("_cartes_declarees") or sorted(cards)) or "aucune"
+            raise ConfigError(
+                (f"{fichier}, " if fichier else "") + f"instrument {iid} : carte {card!r} non"
+                f" déclarée. Cartes déclarées : {declarees}"
+                + (f" (section « cards » de {_court(materiel)})" if materiel else "")
+                + ". Le nom après « card: » doit être l'une d'elles.")
         ctrls = {}
         used = {}
         for name, cspec in (spec.get("controls") or {}).items():

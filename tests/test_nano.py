@@ -102,7 +102,7 @@ class TestSondage(unittest.TestCase):
         n = FauxNano()
         try:
             self.assertIsNone(nano.sonder(n.chemin, attente=0.4))
-            self.assertIn(b"?\n", lire(n.fd, 0.5))        # demandé à mi-temps, rien d'autre
+            self.assertEqual(lire(n.fd, 0.5), b"?\n?\n")    # demandé deux fois, rien d'autre
         finally:
             n.fermer()
 
@@ -150,6 +150,29 @@ class TestSondeur(unittest.TestCase):
         s.trouves()
         s.attendre(2)
         self.assertEqual(essais.count("/dev/ttyUSB0"), 2)
+
+    def test_muette_ressondee_une_fois(self):
+        """Une carte qui ne répond pas (elle démarrait) est sondée une seconde fois, pas
+        davantage ; « Rechercher les cartes » la ressonde à la demande."""
+        essais = []
+
+        def sonde(noeud):
+            essais.append(noeud)
+            return None
+
+        ancien, nano.DELAI_NOUVEL_ESSAI = nano.DELAI_NOUVEL_ESSAI, 0
+        try:
+            s = nano.Sondeur(lambda: [Usb("1a86:7523", "1-14", "/dev/ttyUSB0")], sonde)
+            for _ in range(4):
+                s.trouves()
+                s.attendre(1)
+            self.assertEqual(len(essais), 2)
+            s.resonder()
+            s.trouves()
+            s.attendre(1)
+            self.assertEqual(len(essais), 3)
+        finally:
+            nano.DELAI_NOUVEL_ESSAI = ancien
 
     def test_acces_refuse_reessaye(self):
         essais = []

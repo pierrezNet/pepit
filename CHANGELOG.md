@@ -11,6 +11,11 @@ la mise à jour (et celui de la publication sur GitHub).
   X-Plane, cartes et périphériques, fin du journal ; rien de personnel.
 - Console série des cartes au programme générique (page Cartes) : lignes reçues et
   envoyées, envoi d'une ligne (« ? »).
+- « Assignations… » (page Cartes) : ce que fait chaque entrée de la carte dans le profil,
+  d'où ça vient ; retirer ce que l'assistant a écrit.
+- Arduino tout juste branché (D1 mini qui démarre) : question posée deux fois, carte muette
+  ressondée une fois ; « Rechercher les cartes » ressonde celles qui n'ont pas répondu.
+- Carte non déclarée : le message dit le fichier fautif et les cartes déclarées.
 
 ## 0.1.0
 

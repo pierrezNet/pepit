@@ -31,6 +31,7 @@ from .serial_link import ouvrir_port
 VITESSE = 115200
 ENTREES = 20                 # entrées numérotées comme les broches : D2 = 2 … A5 = 19
 ATTENTE_ACCUEIL = 3.0        # s : démarrage de l'Arduino après l'ouverture du port
+DELAI_NOUVEL_ESSAI = 5.0     # s : une carte muette est sondée une seconde fois
 # puces USB des Arduino (et de leurs clones) : CH340, CH9102, FTDI, Arduino d'origine
 PUCES = {"1a86:7523", "1a86:55d4", "0403:6001", "2341:0043", "2341:0001", "2341:0010",
          "2341:0042", "2a03:0043"}
@@ -302,14 +303,16 @@ def sonder(path, attente=ATTENTE_ACCUEIL, vitesse=VITESSE):
         raise OSError(errno.EBUSY, f"{path} : ouvert par un autre programme")
     port = NanoPort(path, vitesse)
     try:
-        debut, demande = time.monotonic(), False
+        debut, demandes = time.monotonic(), 0
         while time.monotonic() - debut < attente:
             for ligne in port.lignes(0.05):
                 accueil = lire_accueil(ligne)
                 if accueil is not None:
                     return accueil
-            if not demande and time.monotonic() - debut > attente / 2:
-                demande = True
+            # « ? » au tiers puis aux deux tiers de l'attente : une carte qui démarrait
+            # encore à la première question (D1 mini tout juste branchée) répond à la seconde
+            if demandes < 2 and time.monotonic() - debut > attente * (demandes + 1) / 3:
+                demandes += 1
                 port.write(b"?\n")
         return None
     finally:
@@ -329,6 +332,7 @@ class Sondeur:
         self.sur_nouveau = None
         self._oui = {}            # clé → (UsbDevice, nœud, présentation)
         self._non = set()         # clés sondées sans réponse (pas un Nano Pepit)
+        self._muettes = {}        # clé → heure du nouvel essai (une seule fois)
         self._en_cours = set()
         self._lock = threading.Lock()
 
@@ -350,6 +354,13 @@ class Sondeur:
                 if cle not in presents:
                     del self._oui[cle]
             self._non &= set(presents)
+            maintenant = time.monotonic()
+            for cle, quand in list(self._muettes.items()):
+                if cle not in presents:
+                    del self._muettes[cle]
+                elif quand is not None and maintenant >= quand and cle in self._non:
+                    self._non.discard(cle)              # second et dernier essai
+                    self._muettes[cle] = None
             a_sonder = [c for c in presents
                         if c not in self._oui and c not in self._non and c not in self._en_cours]
             self._en_cours.update(a_sonder)
@@ -368,6 +379,13 @@ class Sondeur:
                 if not self._en_cours:
                     return
             time.sleep(0.05)
+
+    def resonder(self):
+        """Toutes les cartes qui n'ont pas répondu sont à sonder de nouveau (bouton
+        « Rechercher les cartes »)."""
+        with self._lock:
+            self._non.clear()
+            self._muettes.clear()
 
     def oublier(self, noeud):
         """Ce port est à resonder (carte reprogrammée, accès autorisé…)."""
@@ -388,7 +406,9 @@ class Sondeur:
         with self._lock:
             self._en_cours.discard(cle)
             if accueil is None:
-                self._non.add(cle)                     # pas un Nano Pepit, ou port occupé
+                self._non.add(cle)                     # pas un Nano Pepit, ou muette
+                if cle not in self._muettes:           # elle démarrait peut-être : un
+                    self._muettes[cle] = time.monotonic() + DELAI_NOUVEL_ESSAI   # autre essai
                 return
             self._oui[cle] = (d, noeud, accueil)
         if self.sur_nouveau is not None:
