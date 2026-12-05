@@ -862,10 +862,12 @@ class PanelWindow(QMainWindow):
         previous = self._clear_body()
         self.widgets.clear()
         self._entetes = {}
+        self.erreur = None               # dernière erreur de chargement (rapport de diagnostic)
         try:
             cockpit = config.load(self.path)
         except (OSError, config.ConfigError, Exception) as e:  # YAML invalide inclus
             self.cards_label.setText(f"<span style='color:#e55'>Configuration invalide : {e}</span>")
+            self.erreur = str(e)
             self.engine = None
             return
         self.engine = Engine(cockpit, self.hub)

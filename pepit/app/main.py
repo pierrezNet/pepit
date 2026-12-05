@@ -159,6 +159,7 @@ class Pepit(QObject):
                 menu.addAction(action)
             menu.addSeparator()
             menu.addAction(self._maj_action)
+            menu.addAction(self._diag_action)
         self.profile = profile or settings().value("profil", DEFAULT_PROFILE)
         self.page("simulateur")              # le cockpit tourne dès le démarrage
         from ..gui.maj_dialog import Verifieur
@@ -285,6 +286,8 @@ class Pepit(QObject):
             self._actions[name] = action
         self._maj_action = QAction("Vérifier les mises à jour", self)
         self._maj_action.triggered.connect(self.maj_menu)
+        self._diag_action = QAction("Rapport de diagnostic (pour le forum)…", self)
+        self._diag_action.triggered.connect(self.diagnostic)
         if not QSystemTrayIcon.isSystemTrayAvailable():
             return None
         tray = QSystemTrayIcon(QIcon(str(ICON)), self)
@@ -298,6 +301,7 @@ class Pepit(QObject):
         menu.addAction(xplane)
         menu.addSeparator()
         menu.addAction(self._maj_action)
+        menu.addAction(self._diag_action)
         menu.addSeparator()
         quit_action = QAction("Quitter Pepit", menu)
         quit_action.triggered.connect(self.quit)
@@ -351,6 +355,12 @@ class Pepit(QObject):
         self._maj_dialog = MajDialog(self.maj.publication)
         self._maj_dialog.relancer.connect(self.relancer)
         self._maj_dialog.show()
+
+    def diagnostic(self):
+        from .. import diagnostic
+        from ..gui.diagnostic_dialog import DiagnosticDialog, rassembler
+        self._diag_dialog = DiagnosticDialog(diagnostic.rapport(rassembler(self)))
+        self._diag_dialog.show()
 
     def relancer(self):
         from ..gui.maj_dialog import commande_relance

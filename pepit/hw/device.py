@@ -240,6 +240,7 @@ class Card:
                     t = time.monotonic() - self.t0
                     if self.raw_events:
                         self._emit("raw", value=ligne.encode())
+                    self._emit("ligne", value=ligne)     # console série de la page Cartes
                     if ligne.startswith("ECRAN "):      # réponse à « L » (écran en direct)
                         self._emit("ecran", value=ligne.split()[1])
                         continue

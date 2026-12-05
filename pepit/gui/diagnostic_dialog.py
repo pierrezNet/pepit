@@ -1,0 +1,88 @@
+"""Fenêtre « Rapport de diagnostic » : le texte de pepit/diagnostic.py, à relire (et
+modifier) avant de le copier ou de l'enregistrer pour le forum."""
+
+from pathlib import Path
+
+from PySide6.QtGui import QFont, QGuiApplication
+from PySide6.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QLabel, QPlainTextEdit,
+                               QPushButton, QVBoxLayout)
+
+from .. import diagnostic
+
+FORUM = "https://avrobb.org/forum/15-pepit"
+
+
+def rassembler(pepit):
+    """Données du rapport, prises dans l'application ouverte (pages, concentrateur, USB)."""
+    d = diagnostic.Donnees()
+    panel = pepit.pages.get("simulateur")
+    if panel is not None:
+        d.profil = getattr(panel, "path", "") or ""
+        d.erreur_profil = getattr(panel, "erreur", None) or ""
+        engine = getattr(panel, "engine", None)
+        if engine is not None:
+            d.etat_cartes = dict(engine.status)
+            d.sim_connecte = bool(engine.sim_connected)
+            try:
+                d.avion = engine.aircraft or ""
+            except Exception:
+                d.avion = ""
+        log = getattr(panel, "log", None)
+        if log is not None:
+            d.journal = [log.item(i).text() for i in range(min(log.count(),
+                                                               diagnostic.LIGNES_JOURNAL))]
+    for det in pepit.hub.present:
+        carte = pepit.hub.cards.get(det.info.path)
+        d.detectees.append((det.label, det.info.usb_port, det.info.path,
+                            getattr(carte, "nano", None) if carte is not None else None))
+    for dev in pepit.usb.devices:
+        noeuds = ", ".join(f"{n.name} {'ok' if n.access else 'refusé'}" for n in dev.nodes)
+        d.usb.append((dev.name, dev.vid_pid, dev.port, dev.access, noeuds))
+    return d
+
+
+class DiagnosticDialog(QDialog):
+    def __init__(self, texte, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Rapport de diagnostic")
+        self.resize(760, 600)
+        lay = QVBoxLayout(self)
+        intro = QLabel("Ce rapport aide à comprendre un problème sans avoir accès à votre PC."
+                       " Relisez-le : rien de personnel n'y figure (votre dossier personnel est"
+                       " remplacé par « ~ »), et vous pouvez retirer ce que vous voulez avant de"
+                       f" le copier. Collez-le dans votre message sur le <a href='{FORUM}'>forum"
+                       " de Pepit</a>.")
+        intro.setWordWrap(True)
+        intro.setOpenExternalLinks(True)
+        lay.addWidget(intro)
+        self.texte = QPlainTextEdit(texte)
+        self.texte.setFont(QFont("monospace", 9))
+        lay.addWidget(self.texte, 1)
+        self.etat = QLabel()
+        lay.addWidget(self.etat)
+        boutons = QHBoxLayout()
+        boutons.addStretch()
+        copier = QPushButton("Copier")
+        copier.clicked.connect(self.copier)
+        enregistrer = QPushButton("Enregistrer…")
+        enregistrer.clicked.connect(self.enregistrer)
+        fermer = QPushButton("Fermer")
+        fermer.clicked.connect(self.close)
+        for b in (copier, enregistrer, fermer):
+            boutons.addWidget(b)
+        lay.addLayout(boutons)
+
+    def copier(self):
+        QGuiApplication.clipboard().setText(self.texte.toPlainText())
+        self.etat.setText("Copié : collez-le dans votre message (Ctrl+V).")
+
+    def enregistrer(self):
+        chemin, _ = QFileDialog.getSaveFileName(
+            self, "Enregistrer le rapport", str(Path.home() / "rapport-pepit.txt"),
+            "Texte (*.txt)")
+        if chemin:
+            try:
+                Path(chemin).write_text(self.texte.toPlainText(), encoding="utf-8")
+                self.etat.setText(f"Enregistré : {diagnostic.anonyme(chemin)}")
+            except OSError as e:
+                self.etat.setText(f"Impossible d'enregistrer : {e}")

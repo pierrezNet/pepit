@@ -86,6 +86,7 @@ nav:
       - Page Cartes (banc de test): utilisation/banc.md
       - Page Périphériques: utilisation/peripheriques.md
       - Ligne de commande: utilisation/ligne-de-commande.md
+      - Obtenir de l'aide: utilisation/aide.md
   - Configurer:
       - Organisation: configuration/index.md
       - Dictionnaire des fonctions: configuration/dictionnaire.md

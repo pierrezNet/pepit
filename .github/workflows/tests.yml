@@ -1,0 +1,32 @@
+# Tests et compilation des programmes des cartes à chaque poussée sur main (et pour chaque
+# demande de fusion) : une régression se voit tout de suite, pas au moment de publier.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "mkdocs.yml", "*.md"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+          pip install -r requirements.txt
+          QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -t .
+      - name: Programme des cartes
+        run: |
+          pip install platformio
+          pio run -d arduino/pepit_nano -e nano -e nano_ancien -e d1_mini

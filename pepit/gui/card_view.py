@@ -206,6 +206,7 @@ class CardView(QWidget):
         if is_nano:
             side.addWidget(self._build_programme())
             side.addWidget(self._build_ecran())
+            side.addWidget(self._build_console())
 
         # --- sorties (verrouillées)
         obox = QGroupBox("Sorties (numéros SIOC)")
@@ -719,6 +720,10 @@ class CardView(QWidget):
                 self.key_pressed_at[ev.index] = ev.t
                 self._paint_key(ev.index, True)
             return
+        if ev.kind == "ligne":
+            if hasattr(self, "console"):
+                self._console_recue(ev.value)
+            return
         if ev.kind == "ecran" and hasattr(self, "ecran_etat"):
             self.ecran_etat.setText({
                 "direct": "L'écran a reçu ses broches : il doit afficher « Pepit : ecran OK ».",
@@ -824,6 +829,59 @@ class CardView(QWidget):
         dialogue = ProgrammerDialog(self.detected.info.path, self.hub, self.carte,
                                     accueil.get("version"), self)
         dialogue.exec()
+
+    # ------------------------------------------------------------------ console série
+    def _build_console(self):
+        """Lignes échangées avec la carte (programme générique), et une ligne à lui envoyer :
+        pour comprendre ce qu'elle dit (« ? » : se présenter)."""
+        box = QGroupBox("Console série")
+        lay = QVBoxLayout(box)
+        self.console = QListWidget()
+        self.console.setMaximumHeight(140)
+        self.console.setStyleSheet("font-family: monospace;")
+        lay.addWidget(self.console)
+        ligne = QHBoxLayout()
+        self.console_etat = QCheckBox("Montrer chaque « E » (état des entrées)")
+        self.console_etat.setToolTip("Sans cette case, seuls les « E » qui changent s'affichent")
+        ligne.addWidget(self.console_etat)
+        ligne.addStretch()
+        lay.addLayout(ligne)
+        envoi = QHBoxLayout()
+        self.console_saisie = QLineEdit()
+        self.console_saisie.setPlaceholderText("ligne à envoyer (« ? » : se présenter)")
+        self.console_saisie.returnPressed.connect(self._console_envoyer)
+        envoi.addWidget(self.console_saisie, 1)
+        bouton = QPushButton("Envoyer")
+        bouton.clicked.connect(self._console_envoyer)
+        envoi.addWidget(bouton)
+        lay.addLayout(envoi)
+        self._console_dernier_e = None
+        return box
+
+    def _console_ajouter(self, texte):
+        self.console.addItem(f"{time.strftime('%H:%M:%S')}  {texte}")
+        if self.console.count() > 200:
+            self.console.takeItem(0)
+        self.console.scrollToBottom()
+
+    def _console_recue(self, ligne):
+        if ligne.startswith("E ") and not self.console_etat.isChecked():
+            if ligne == self._console_dernier_e:
+                return                               # « E » répété chaque seconde
+            self._console_dernier_e = ligne
+        self._console_ajouter(f"← {ligne}")
+
+    def _console_envoyer(self):
+        texte = self.console_saisie.text()
+        if not texte:
+            return
+        try:
+            self._write(texte.encode("ascii", "replace") + b"\n")
+        except OSError as e:
+            self._console_ajouter(f"envoi impossible : {e}")
+            return
+        self._console_ajouter(f"→ {texte}")
+        self.console_saisie.clear()
 
     # ------------------------------------------------------------------ écran du Nano
     # écrans pilotés en direct : broches nommées comme sur l'écran (et leur rôle)

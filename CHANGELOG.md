@@ -3,6 +3,15 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## Prochaine version
+
+(À renommer « ## X.Y.Z » au moment de publier.)
+
+- Rapport de diagnostic pour le forum (menu de l'icône) : version, système, outils, profil,
+  X-Plane, cartes et périphériques, fin du journal ; rien de personnel.
+- Console série des cartes au programme générique (page Cartes) : lignes reçues et
+  envoyées, envoi d'une ligne (« ? »).
+
 ## 0.1.0
 
 Première version publiée.
