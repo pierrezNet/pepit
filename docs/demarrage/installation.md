@@ -9,7 +9,7 @@ Une seule commande installe la dernière version publiée, sans git et sans `sud
 ```sh
 sudo apt install python3-venv
 wget https://github.com/pierrezNet/pepit/releases/latest/download/installer-pepit.sh
-less installer-pepit.sh
+less installer-pepit.sh                 # lire le script (touche q pour quitter)
 bash installer-pepit.sh
 ```
 
@@ -39,7 +39,7 @@ Les cartes OpenCockpits et EFDE sont des périphériques HID que Linux réserve 
 Lisez d'abord le script, puis lancez-le :
 
 ```sh
-less ~/.local/share/pepit/courante/bin/pepit-installer
+less ~/.local/share/pepit/courante/bin/pepit-installer    # touche q pour quitter
 sudo ~/.local/share/pepit/courante/bin/pepit-installer
 ```
 
