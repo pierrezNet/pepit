@@ -7,4 +7,3 @@ cards:
     # usb_port: "1-3"         # sa prise : seulement s'il y a plusieurs Nano
   tca_q_eng_1_2:
     product: TCA Q-Eng 1&2          # ajoutée par l'assistant de la page Cartes
-    usb_port: "1-4.1.6"
