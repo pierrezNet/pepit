@@ -207,3 +207,79 @@ class XPlaneWeb:
                 self._ws.close()
                 self._ws = None
             self._stop.wait(RETRY_EVERY)
+
+
+# ------------------------------------------------------------ commandes actionnées
+# déplacements de la vue (souris, clavier) : jamais ce qu'on cherche à assigner
+VUE = ("sim/general/", "sim/view/")
+PAQUET = 500             # identifiants de commandes par demande d'abonnement
+
+
+def commande_utile(name):
+    return not name.startswith(VUE)
+
+
+class XPlaneCommandes:
+    """Commandes qu'X-Plane active (clic dans le cockpit 3D, clavier, matériel), par l'API
+    web (X-Plane 12.1.4 et suivants, « command_subscribe_is_active ») : abonnement à toutes
+    les commandes, en lecture seule. Vérifié le 2026-12-05 avec la 12.4.4 et le Cessna 172 :
+    un clic donne « sim/autopilot/heading_up »… ; 3 209 commandes acceptées en 7 demandes,
+    rien ne s'active sans action. Aucune commande n'est jamais activée par ce module."""
+
+    def __init__(self, host="127.0.0.1", port=WEB_PORT):
+        self.host, self.port = host, port
+        self.connected = False
+        self.error = None
+        self._actives = []
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._ws = None
+
+    def start(self):
+        threading.Thread(target=self._run, name="X-Plane commandes", daemon=True).start()
+        return self
+
+    def poll(self):
+        """Commandes activées depuis l'appel précédent, dans l'ordre (noms)."""
+        with self._lock:
+            out, self._actives = self._actives, []
+        return out
+
+    def close(self):
+        self._stop.set()
+        if self._ws is not None:
+            self._ws.close()
+
+    def _run(self):
+        while not self._stop.is_set():
+            try:
+                url = f"http://{self.host}:{self.port}/api/v2/commands?fields=id,name"
+                with urllib.request.urlopen(url, timeout=5) as r:
+                    noms = {int(c["id"]): c["name"] for c in json.loads(r.read())["data"]
+                            if c.get("id") and commande_utile(c.get("name", ""))}
+                self._ws = WebSocket(self.host, self.port, "/api/v2")
+                ids = sorted(noms)
+                for k in range(0, len(ids), PAQUET):
+                    self._ws.send_json({"req_id": 1000 + k, "type": "command_subscribe_is_active",
+                                        "params": {"commands": [{"id": i}
+                                                                for i in ids[k:k + PAQUET]]}})
+                self._ws.sock.settimeout(None)
+                self.connected, self.error = True, None
+                while not self._stop.is_set():
+                    msg = self._ws.recv_json()
+                    if msg.get("type") == "result" and not msg.get("success"):
+                        self.error = str(msg.get("error_message") or msg)
+                    if msg.get("type") != "command_update_is_active":
+                        continue
+                    with self._lock:
+                        for key, actif in (msg.get("data") or {}).items():
+                            nom = noms.get(int(str(key).strip()))
+                            if actif and nom is not None:
+                                self._actives.append(nom)
+            except (OSError, ValueError, KeyError) as e:
+                self.error = str(e)
+            self.connected = False
+            if self._ws is not None:
+                self._ws.close()
+                self._ws = None
+            self._stop.wait(RETRY_EVERY)

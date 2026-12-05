@@ -6,6 +6,7 @@ X-Plane charge un avion, Pepit prend le profil qui le déclare.
 
 import glob
 import os
+import re
 from dataclasses import dataclass
 
 import yaml
@@ -60,3 +61,32 @@ def same(a, b):
     """Deux chemins de profil désignent-ils le même dossier ? (« …/bae146-jf/ » compris)"""
     norm = lambda p: os.path.normpath(os.path.join(ROOT, p)) if p else ""   # noqa: E731
     return norm(a) == norm(b)
+
+
+def exemple(profile):
+    """Profil fourni pour essayer ou apprendre (« exemple-nano », « rj85-simule ») : rangé à
+    part dans la liste."""
+    return profile.name.startswith("exemple") or profile.name.endswith("-simule")
+
+
+def creer(icao, nom=None, root=ROOT, folder=PROFILES):
+    """Crée le profil d'un avion (dossier config/avions/<nom>, avec un sim.yaml qui le
+    déclare : « avion: C172 ») et rend son chemin relatif. Les cartes viennent du
+    config/materiel.yaml commun ; l'assistant y ajoute ses commandes (assignations.yaml).
+    ValueError si le code ou le nom ne conviennent pas, ou si le dossier existe."""
+    icao = (icao or "").strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{2,4}", icao):
+        raise ValueError(f"code OACI de l'avion attendu (ex. C172), pas {icao!r}")
+    nom = (nom or icao.lower()).strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", nom):
+        raise ValueError("nom du profil : lettres, chiffres, « - », « _ » ou « . », sans espace")
+    dossier = os.path.join(root, folder, nom)
+    if os.path.exists(dossier):
+        raise ValueError(f"le profil « {nom} » existe déjà")
+    os.makedirs(dossier)
+    with open(os.path.join(dossier, "sim.yaml"), "w", encoding="utf-8") as f:
+        f.write(f"# Profil créé par Pepit (page Simulateur) pour l'avion {icao} d'X-Plane.\n"
+                "# Les commandes assignées avec l'assistant de la page Cartes vont dans\n"
+                "# assignations.yaml, à côté ; les cartes sont celles de config/materiel.yaml.\n"
+                f"\nsim:\n  type: xplane\n  avion: {icao}\n")
+    return os.path.relpath(dossier, root)

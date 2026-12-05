@@ -12,7 +12,8 @@ La page Simulateur, c'est le cockpit : elle ouvre les cartes déclarées par le 
 ## La page
 
 - **En haut** :
-    - le **profil** d'avion, choisi dans la liste des dossiers de `config/avions/` (avec les avions que chacun déclare) ;
+    - le **profil** d'avion, choisi dans la liste des dossiers de `config/avions/` (avec les avions que chacun déclare) ; vos profils d'abord, les exemples fournis à part, en fin de liste ;
+    - **« Nouveau profil… »** (ci-dessous) ;
     - la case **« Selon l'avion chargé dans X-Plane »** (ci-dessous) ;
     - le bouton **« Lancer X-Plane »** et, à côté, « … » pour choisir son exécutable ;
     - l'état de X-Plane (avec l'avion chargé) et le nombre de cartes connectées ; le détail carte par carte s'affiche au survol.
@@ -51,6 +52,8 @@ sim:
 ```
 
 Case cochée, quand X-Plane charge un avion, Pepit prend le profil qui le déclare. Il ne réagit qu'au **changement** d'avion : un profil choisi à la main reste en place tant que l'avion ne change pas. Un avion qu'aucun profil ne déclare est signalé dans le journal, et le profil reste le même.
+
+**Créer le profil d'un avion.** Quand l'avion chargé dans X-Plane n'a pas de profil, le bouton devient **« Créer le profil du C172… »**. Il crée le dossier `config/avions/c172` (le nom se change), avec un `sim.yaml` qui déclare l'avion, et le charge. Il est vide au départ : les cartes sont celles du `config/materiel.yaml` commun, et l'[assistant de la page Cartes](banc.md#assigner-une-commande-sans-yaml) y ajoute chaque commande assignée. L'assistant écrit toujours dans le profil chargé, et il le dit à son étape 1, avec un avertissement quand ce n'est pas celui de l'avion chargé dans X-Plane.
 
 ## X-Plane 12
 

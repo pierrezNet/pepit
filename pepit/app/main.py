@@ -93,6 +93,14 @@ class AssignContext:
         path = self._panel().path
         return path if os.path.isabs(path) else os.path.join(ROOT, path)
 
+    def aircraft(self):
+        """Code OACI de l'avion chargé dans X-Plane, « » s'il n'est pas connu."""
+        e = self._engine()
+        try:
+            return (e.aircraft or "") if e is not None else ""
+        except Exception:
+            return ""
+
     def materiel_path(self):
         from ..logic.config import find_materiel
         return find_materiel(self.profile_path()) or os.path.join(ROOT, "config", "materiel.yaml")
@@ -161,6 +169,8 @@ class Pepit(QObject):
             menu.addAction(self._maj_action)
             menu.addAction(self._diag_action)
         self.profile = profile or settings().value("profil", DEFAULT_PROFILE)
+        if not profile and not os.path.isdir(os.path.join(ROOT, self.profile)):
+            self.profile = DEFAULT_PROFILE           # profil retenu, puis supprimé ou renommé
         self.page("simulateur")              # le cockpit tourne dès le démarrage
         from ..gui.maj_dialog import Verifieur
         self.maj = Verifieur(settings(), self)

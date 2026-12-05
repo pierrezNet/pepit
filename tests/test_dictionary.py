@@ -44,6 +44,12 @@ class TestResolution(unittest.TestCase):
         spec = dico().resolve({"type": "switch", "input": 14, "command_on": "pa.mode.hdg"}, "x")
         self.assertEqual(spec["command_on"], "avion/hdg")
 
+    def test_plusieurs_commandes(self):
+        spec = dico().resolve({"type": "switch", "input": 14,
+                               "command_on": ["pa.mode.hdg", "sim/lights/landing_02_light_on"]},
+                              "x")
+        self.assertEqual(spec["command_on"], ["avion/hdg", "sim/lights/landing_02_light_on"])
+
     def test_erreurs_claires(self):
         d = dico()
         with self.assertRaisesRegex(DictionaryError, "absente.*pa.mode.hdg"):

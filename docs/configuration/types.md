@@ -11,7 +11,7 @@ Chaque commande d'un instrument a un `type`, qui dit comment lire les entrées d
 | `octal_digits` | chiffres codés en binaire sur 3 entrées (transpondeur) | `inputs`, `dataref` |
 | `encoder` | encodeur rotatif : une valeur, ou une commande par cran | `inputs`, `min`, `max`, `step`, `wrap`, `invert`, `initial`, `accel`, `dataref`, `transitions`, `command_up`, `command_down` |
 | `speed_encoder` | vitesse avec bascule IAS / Mach (bouton C/O) | `toggle_input`, `toggle_level`, `ias`, `mach`, `altitude_from`, `mach_dataref`, `toggle_command` |
-| `commands` | poussoirs → commandes du simulateur | `inputs` (`{entrée: commande}`), `level` |
+| `commands` | poussoirs → commandes du simulateur | `inputs` (`{entrée: commande}`, ou une liste de commandes), `level` |
 | `sim_leds` | voyants qui suivent des valeurs du simulateur | `leds` (`{voyant: dataref}`) |
 | `keypad` | clavier (CDU) : chaque touche déclenche une commande | `keys` |
 | `cdu_screen` | écran du FMS standard d'X-Plane (16 × 24 caractères, couleurs) | `side` (1 commandant, 2 copilote) |
@@ -48,6 +48,17 @@ fd_gauche:
 ```
 
 - `command_on` / `command_off` sont envoyées à chaque changement de position, et à la connexion du simulateur.
+- **Plusieurs commandes pour une position** : une liste, envoyée dans l'ordre. Un seul interrupteur pour les deux phares, ou les deux essuie-glaces, du RJ :
+
+    ```yaml
+    phares:
+      type: switch
+      input: 7
+      command_on: [sim/lights/landing_01_light_on, sim/lights/landing_02_light_on]
+      command_off: [sim/lights/landing_01_light_off, sim/lights/landing_02_light_off]
+    ```
+
+    De même pour un poussoir (`commands`) : `inputs: {4: [commande_1, commande_2]}`, et pour un encodeur en mode commande (`command_up`, `command_down`). Les noms du [dictionnaire](dictionnaire.md) sont acceptés dans la liste. Avec `state_dataref`, l'état de l'avion n'est suivi que par ce seul dataref : réservez la liste aux commandes qui vont ensemble.
 - `toggle_command` + `state_dataref` + `state_on` : pour un interrupteur que le simulateur ne connaît qu'en bascule ; la commande est répétée tant que l'avion n'est pas dans la position du matériel.
 - `command_on` / `command_off` + `state_dataref` : interrupteur à commandes haut / bas (FD BARS du BAe 146) ; la commande n'est envoyée que si l'avion n'est pas déjà dans la bonne position, au plus trois fois.
 - `invert: true` : la position « on » est l'entrée au repos (barre DISENGAGE baissée).

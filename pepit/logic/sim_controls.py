@@ -72,7 +72,9 @@ class Commands(Control):
         if self._pressed is None:
             return None
         cmd, self._pressed = self._pressed, None
-        return cmd.rsplit("/", 1)[-1] + ("" if self.sim_connected else " (X-Plane absent)")
+        noms = [cmd] if isinstance(cmd, str) else list(cmd)
+        texte = " + ".join(c.rsplit("/", 1)[-1] for c in noms)
+        return texte + ("" if self.sim_connected else " (X-Plane absent)")
 
     def describe(self):
         return f"{len(self.commands)} poussoirs → commandes X-Plane"

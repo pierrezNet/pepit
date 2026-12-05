@@ -11,7 +11,8 @@ import time
 from PySide6.QtCore import QRectF, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog,
-                               QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QMainWindow,
+                               QGridLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
+                               QMainWindow, QMessageBox,
                                QPushButton, QScrollArea, QSpinBox, QSplitter, QStackedWidget,
                                QToolButton, QVBoxLayout, QWidget)
 
@@ -644,6 +645,19 @@ class ControlWidget(QWidget):
                                 f" plein gaz {c.full:g})  {zone}")
 
 
+class _ListeProfils(QComboBox):
+    """Liste des profils relue à chaque ouverture : un dossier créé, renommé ou supprimé à
+    la main dans config/avions/ y apparaît sans relancer Pepit."""
+
+    def __init__(self, relire):
+        super().__init__()
+        self._relire = relire
+
+    def showPopup(self):
+        self._relire()
+        super().showPopup()
+
+
 class PanelWindow(QMainWindow):
     # profil changé (choix dans la liste, avion chargé, autre lanceur) : chemin du dossier
     profile_changed = Signal(str)
@@ -664,7 +678,7 @@ class PanelWindow(QMainWindow):
         self.root = QVBoxLayout(central)
         tools = QHBoxLayout()
         tools.addWidget(QLabel("Profil :"))
-        self.profile_box = QComboBox()
+        self.profile_box = _ListeProfils(self._fill_profiles)
         self.profile_box.setToolTip("Dossier de config/avions/ : cartes, instruments et liaison"
                                     " de cet avion")
         self.profile_box.activated.connect(self._profile_chosen)
@@ -675,6 +689,11 @@ class PanelWindow(QMainWindow):
         self.auto.setChecked(self.settings.value("simulateur/profil_auto", True, bool))
         self.auto.toggled.connect(lambda on: self.settings.setValue("simulateur/profil_auto", on))
         tools.addWidget(self.auto)
+        self.nouveau_btn = QPushButton("Nouveau profil…")
+        self.nouveau_btn.setToolTip("Crée le profil de l'avion chargé dans X-Plane : l'assistant"
+                                    " de la page Cartes y mettra ses commandes")
+        self.nouveau_btn.clicked.connect(self.nouveau_profil)
+        tools.addWidget(self.nouveau_btn)
         tools.addStretch()
         self.xplane_btn = QPushButton("Lancer X-Plane")
         self.xplane_btn.clicked.connect(self.launch_xplane)
@@ -744,19 +763,30 @@ class PanelWindow(QMainWindow):
 
     # ------------------------------------------------------------ profils
     def _fill_profiles(self):
-        self.profiles = profiles.list_profiles()
+        """Vos profils d'abord ; les exemples fournis à part, après un séparateur."""
+        tous = profiles.list_profiles()
+        self.profiles = ([p for p in tous if not profiles.exemple(p)]
+                         + [p for p in tous if profiles.exemple(p)])
         self.profile_box.clear()
         for p in self.profiles:
+            if profiles.exemple(p) and (self.profile_box.count() == 0 or not profiles.exemple(
+                    self.profiles[self.profiles.index(p) - 1])) and self.profile_box.count():
+                self.profile_box.insertSeparator(self.profile_box.count())
             planes = f"  ({', '.join(p.aircraft)})" if p.aircraft else ""
-            self.profile_box.addItem(p.name + planes, p.path)
+            self.profile_box.addItem(p.name + planes + ("  — exemple" if profiles.exemple(p)
+                                                         else ""), p.path)
         self._sync_box()
 
     def _sync_box(self):
-        for i, p in enumerate(self.profiles):
-            if profiles.same(p.path, self.path):
+        for i in range(self.profile_box.count()):
+            path = self.profile_box.itemData(i)
+            if path and profiles.same(path, self.path):
                 self.profile_box.setCurrentIndex(i)
                 return
-        self.profile_box.addItem(self.path, self.path)          # dossier hors de config/avions
+        absent = not os.path.isdir(self.path if os.path.isabs(self.path)
+                                   else os.path.join(profiles.ROOT, self.path))
+        self.profile_box.addItem(self.path + ("  — dossier introuvable" if absent else ""),
+                                 self.path)              # dossier hors de config/avions, ou parti
         self.profile_box.setCurrentIndex(self.profile_box.count() - 1)
 
     def _profile_chosen(self, index):
@@ -779,17 +809,51 @@ class PanelWindow(QMainWindow):
         if not plane or plane == self._aircraft:
             return False              # rien de reçu (moteur rechargé, X-Plane absent) ou inchangé
         self._aircraft = plane
+        self._nouveau_texte()
         if not self.auto.isChecked():
             return False
         target = profiles.profile_for(plane, self.profiles)
         if target is None:
             self._log(f"avion {plane} : aucun profil ne le déclare (sim.yaml, « avion: »),"
-                      " profil inchangé")
+                      " profil inchangé ; « Créer le profil du " + plane + " » en haut")
         elif not profiles.same(target.path, self.path):
             self._log(f"avion {plane} chargé dans X-Plane : profil {target.name}")
             self.set_profile(target.path)
             return True
         return False
+
+    def _nouveau_texte(self):
+        """« Créer le profil du C172… » quand l'avion chargé n'a pas encore de profil."""
+        plane = self._aircraft
+        manque = bool(plane) and profiles.profile_for(plane, self.profiles) is None
+        self.nouveau_btn.setText(f"Créer le profil du {plane}…" if manque else "Nouveau profil…")
+        self.nouveau_btn.setStyleSheet("font-weight:bold; color:#f0c040;" if manque else "")
+
+    def nouveau_profil(self):
+        """Crée le profil de l'avion chargé dans X-Plane (ou d'un code OACI saisi) et le
+        charge : l'assistant de la page Cartes y écrira ses commandes."""
+        plane = self._aircraft or (self.engine.aircraft if self.engine else "")
+        if not plane:
+            plane, ok = QInputDialog.getText(
+                self, "Nouveau profil", "X-Plane ne dit pas quel avion est chargé.\n"
+                "Code OACI de l'avion (C172, B738, B462…) :")
+            if not ok:
+                return
+        nom, ok = QInputDialog.getText(
+            self, "Nouveau profil",
+            f"Profil de l'avion {plane.upper()}. Nom du dossier (config/avions/…) :",
+            text=plane.strip().lower())
+        if not ok:
+            return
+        try:
+            path = profiles.creer(plane, nom)
+        except (ValueError, OSError) as e:
+            QMessageBox.warning(self, "Nouveau profil", str(e))
+            return
+        self._log(f"profil créé : {path} (avion {plane.upper()})")
+        self._fill_profiles()
+        self.set_profile(path)
+        self._nouveau_texte()
 
     # ------------------------------------------------------------ X-Plane
     def xplane_path(self):

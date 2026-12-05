@@ -63,5 +63,27 @@ class TestLanceur(unittest.TestCase):
         self.assertFalse(launcher.usable(""))
 
 
+class TestCreer(unittest.TestCase):
+    def test_profil_d_un_avion(self):
+        import os
+        import tempfile
+        from pepit.logic import config
+        with tempfile.TemporaryDirectory() as r:
+            os.makedirs(os.path.join(r, "config", "avions", "exemple-nano"))
+            open(os.path.join(r, "config", "avions", "exemple-nano", "sim.yaml"), "w").write("{}\n")
+            open(os.path.join(r, "config", "materiel.yaml"), "w").write("cards: {}\n")
+            chemin = profiles.creer("c172", root=r)
+            self.assertEqual(chemin, os.path.join("config", "avions", "c172"))
+            self.assertEqual(config.load(os.path.join(r, chemin)).sim["aircraft"], ("C172",))
+            liste = profiles.list_profiles(root=r)
+            self.assertEqual([(p.name, profiles.exemple(p)) for p in liste],
+                             [("c172", False), ("exemple-nano", True)])
+            self.assertEqual(profiles.profile_for("C172", liste).name, "c172")
+            with self.assertRaisesRegex(ValueError, "existe déjà"):
+                profiles.creer("C172", root=r)
+            with self.assertRaisesRegex(ValueError, "OACI"):
+                profiles.creer("Cessna 172", root=r)
+
+
 if __name__ == "__main__":
     unittest.main()

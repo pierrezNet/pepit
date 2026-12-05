@@ -24,7 +24,7 @@ from ..logic.catalogue import (AVION, COMMANDE, DATAREF, FONCTION, ORIGINES, PEP
 from ..logic.learn import Learner
 from ..logic.sim_controls import cadence
 from ..sim import xplane_catalog
-from ..sim.xplane_web import XPlaneWeb
+from ..sim.xplane_web import XPlaneCommandes, XPlaneWeb
 
 REPERAGE_MAX = 60        # datarefs suivis au plus pendant un repérage (jamais tout l'avion)
 CALAGE = 1.5             # s : au début du repérage, ce qui bouge tout seul (mesures) est écarté
@@ -62,6 +62,7 @@ class AssignDialog(QDialog):
         self.detection = None
         self.cible = None
         self.catalogue = None
+        self._cmd_vues = {}           # commande cliquée → nombre de clics (étape 2)
         self._arrivee = _Arrivee()
         self._arrivee.catalogue.connect(self._catalogue_pret)
         self._arrivee.valeur.connect(self._valeur_lue)
@@ -105,6 +106,10 @@ class AssignDialog(QDialog):
             self._recommencer()                      # une nouvelle commande à reconnaître
         if n != 1 and hasattr(self, "reperer_btn"):
             self.reperer_btn.setChecked(False)       # le repérage ne survit pas à l'étape 2
+        if n == 1:
+            self._suivre_commandes()
+        else:
+            self._arreter_commandes()
         self.pages.setCurrentIndex(n)
         self.titre.setText(["1. Actionnez la commande", "2. Que doit-elle faire dans X-Plane ?",
                             "3. Vérifier et enregistrer"][n])
@@ -124,6 +129,7 @@ class AssignDialog(QDialog):
     def closeEvent(self, event):
         self._valeur_timer.stop()
         self._arreter_suivi()
+        self._arreter_commandes()
         try:
             self.view.input_seen.disconnect(self._entree)
         except (RuntimeError, TypeError):
@@ -134,6 +140,9 @@ class AssignDialog(QDialog):
     def _page_geste(self):
         w = QWidget()
         lay = QVBoxLayout(w)
+        self.profil_info = QLabel()                  # dans quel profil l'assistant écrit
+        self.profil_info.setWordWrap(True)
+        lay.addWidget(self.profil_info)
         self.consigne = QLabel(CONSIGNES[None] + "\n\n" + "\n".join(
             v for k, v in CONSIGNES.items() if k))
         self.consigne.setWordWrap(True)
@@ -174,7 +183,26 @@ class AssignDialog(QDialog):
         lay.addWidget(again, 0, Qt.AlignLeft)
         return w
 
+    def _profil_texte(self):
+        """« Profil : ma-radio » ; avertit si ce n'est pas le profil de l'avion chargé."""
+        if not self.ctx:
+            return ""
+        nom = os.path.basename(os.path.normpath(self.ctx.profile_path()))
+        cockpit = self.ctx.cockpit()
+        declares = (cockpit.sim or {}).get("aircraft", ()) if cockpit else ()
+        avion = self.ctx.aircraft() if hasattr(self.ctx, "aircraft") else ""
+        texte = f"La commande sera enregistrée dans le profil <b>{nom}</b>."
+        if avion and declares and avion not in declares:
+            texte += (f" <span style='color:#e0a030'>X-Plane a chargé le {avion}, mais ce profil"
+                      f" est celui du {', '.join(declares)}.</span>")
+        elif avion and not declares:
+            texte += (f" <span style='color:#e0a030'>Ce profil ne déclare pas d'avion ; X-Plane a"
+                      f" chargé le {avion}. Pour un profil propre au {avion} : page Simulateur,"
+                      f" « Créer le profil du {avion} ».</span>")
+        return texte
+
     def _recommencer(self):
+        self.profil_info.setText(self._profil_texte())
         self.learner.reset([v if v is not None else 0 for v in self.view.state])
         self.detection = None
         self.reconnu.setText("En attente…")
@@ -196,18 +224,33 @@ class AssignDialog(QDialog):
         notes = [self.detection.message] if self.detection.message else []
         prises = self._entrees_prises()
         self._miennes = self._affectations()
+        details = self._details()
         if self._miennes:
-            notes.append("Déjà affectée par l'assistant : " + ", ".join(n for _i, n in self._miennes)
-                         + ". En continuant, la nouvelle affectation la remplacera.")
+            notes.append("Déjà affectée par l'assistant : " + "; ".join(
+                f"{n} → {details.get(('assignations.yaml', n), '?')}" for _i, n in self._miennes)
+                + ". En continuant, la nouvelle affectation la remplacera.")
         autres = {i: qui for i, qui in prises.items()
                   if not qui.startswith("assignations_")}
         if autres:
-            notes.append("Utilisée dans un fichier du profil écrit à la main : " + ", ".join(
-                f"entrée {i} ({qui})" for i, qui in autres.items())
+            notes.append("Utilisée dans un fichier du profil écrit à la main : " + "; ".join(
+                f"entrée {i} : {qui} → {details.get(qui, '?')}" for i, qui in autres.items())
                 + ". L'assistant ne peut pas l'assigner ; modifiez ce fichier.")
         self.avertissement.setText("\n".join(notes))
         self.supprimer_btn.setVisible(bool(self._miennes))
         self._etat_suivant()
+
+    def _details(self):
+        """Ce que font les commandes de la carte (commandes X-Plane, datarefs), par
+        (fichier, nom) pour celles de l'assistant et par « instrument.nom » pour toutes."""
+        cid = self._carte()
+        if cid is None or not self.ctx:
+            return {}
+        out = {}
+        for l in assign.liste(self.ctx.profile_path(), cid, self.ctx.cockpit()):
+            texte = f"{l.resume} ({l.fichier})"
+            out[(l.fichier, l.nom)] = texte
+            out[f"{l.instrument}.{l.nom}"] = texte
+        return out
 
     def _carte(self):
         """Nom de la carte dans config/materiel.yaml (toutes les cartes), ou None."""
@@ -252,11 +295,12 @@ class AssignDialog(QDialog):
         self.recherche.textChanged.connect(lambda _t: self._recherche_timer.start())
         ligne = QHBoxLayout()
         ligne.addWidget(self.recherche, 1)
-        self.reperer_btn = QPushButton("Repérer dans le cockpit")
+        self.reperer_btn = QPushButton("Repérer les valeurs")
         self.reperer_btn.setCheckable(True)
-        self.reperer_btn.setToolTip("Suit les datarefs de la recherche (au plus 60) : actionnez la"
-                                    " commande à la souris dans le cockpit d'X-Plane, ceux qui"
-                                    " bougent passent en tête")
+        self.reperer_btn.setToolTip("Les commandes cliquées dans le cockpit d'X-Plane apparaissent"
+                                    " toutes seules. Ce bouton suit en plus les datarefs de la"
+                                    " recherche (au plus 60) : ceux qui bougent quand on actionne"
+                                    " la commande à la souris passent en tête")
         self.reperer_btn.toggled.connect(self._reperer)
         ligne.addWidget(self.reperer_btn)
         lay.addLayout(ligne)
@@ -274,6 +318,8 @@ class AssignDialog(QDialog):
         filtres.addStretch()
         lay.addLayout(filtres)
         self._suivi = None            # XPlaneWeb pendant un repérage
+        self._cmd_suivi = None        # XPlaneCommandes pendant l'étape 2 : commandes cliquées
+        self._cmd_timer = QTimer(self, interval=200, timeout=self._cmd_poll)
         self._depart, self._bouges = {}, {}
         self._suivi_timer = QTimer(self, interval=200, timeout=self._suivi_poll)
         self.source = QLabel("Lecture de la liste d'X-Plane…")
@@ -288,7 +334,8 @@ class AssignDialog(QDialog):
         self.bouge_liste.hide()
         lay.addWidget(self.bouge_titre)
         lay.addWidget(self.bouge_liste)
-        self._recents = []            # datarefs qui ont bougé, le dernier en tête
+        self._recents = []            # ce qui a bougé, le dernier en tête : un dataref (nom), ou
+        #                               ("cmd", nom) pour une commande cliquée dans le cockpit
         self.resultats = QListWidget()
         self.resultats.currentItemChanged.connect(
             lambda item, _p: self._choix_dans(self.resultats, item))
@@ -324,9 +371,13 @@ class AssignDialog(QDialog):
 
     def _catalogue_pret(self, cat, msg):
         self.catalogue = cat
+        self._xplane_ok = not msg
+        if self.pages.currentIndex() == 1:
+            self._suivre_commandes()
         n = {k: sum(1 for e in cat.elements if e.kind == k) for k in (FONCTION, COMMANDE, DATAREF)}
         self.source.setText(msg or f"{n[FONCTION]} fonctions du dictionnaire, {n[COMMANDE]} commandes"
-                            f" et {n[DATAREF]} datarefs de l'avion chargé.")
+                            f" et {n[DATAREF]} datarefs de l'avion chargé. Cliquez la commande dans"
+                            " le cockpit d'X-Plane : elle apparaît en tête.")
         self._chercher()
 
     def _origines(self):
@@ -378,15 +429,25 @@ class AssignDialog(QDialog):
             return
         accepte = acceptables(self.detection.kind)
         datarefs = {e.name: e for e in self.catalogue.elements if e.kind == DATAREF}
+        commandes = {e.name: e for e in self.catalogue.elements if e.kind == COMMANDE}
         for ref in self._recents:
-            e = datarefs.get(ref)
-            if e is None:
-                continue
-            avant, apres = self._bouges[ref]
-            quoi = f"a bougé, revenu à {_court(apres)}" if avant == apres else \
-                f"a bougé ({_court(avant)} → {_court(apres)})"
+            if isinstance(ref, tuple):               # commande cliquée dans le cockpit
+                e = commandes.get(ref[1])
+                if e is None:
+                    continue
+                n = self._cmd_vues.get(ref[1], 1)
+                quoi = "cliquée dans le cockpit" + (f" ({n} fois)" if n > 1 else "")
+                refus = f"   — ne convient pas à un {self.detection.kind}"
+            else:
+                e = datarefs.get(ref)
+                if e is None:
+                    continue
+                avant, apres = self._bouges[ref]
+                quoi = f"a bougé, revenu à {_court(apres)}" if avant == apres else \
+                    f"a bougé ({_court(avant)} → {_court(apres)})"
+                refus = "   — lecture seule : ne peut pas être écrit"
             item = QListWidgetItem(f"★ {quoi}   ·   {e.name}   [{e.origine} · {ETIQUETTES[e.kind]}]"
-                                   + ("" if accepte(e) else "   — lecture seule : ne peut pas être écrit"))
+                                   + ("" if accepte(e) else refus))
             item.setData(Qt.UserRole, e)
             f = item.font()
             f.setBold(True)
@@ -428,7 +489,8 @@ class AssignDialog(QDialog):
                                 + "Cachés : " + ", ".join(sorted(cachees)) + ".")
         self._trouves = found
         # ce qui a bougé est épinglé au-dessus (_remplir_bouges) : pas en double ici
-        found = [e for e in found if not (e.kind == DATAREF and e.name in self._bouges)]
+        found = [e for e in found if not (e.kind == DATAREF and e.name in self._bouges)
+                 and not (e.kind == COMMANDE and ("cmd", e.name) in self._recents)]
         for e in found[:AFFICHES + 1]:
             texte = (f"{e.description}   ·   {e.name}" if e.description else e.name) \
                 + f"   [{e.origine} · {ETIQUETTES[e.kind]}]"
@@ -459,8 +521,9 @@ class AssignDialog(QDialog):
         # ceux d'X-Plane (sim/…), nombreux et aux noms courts, qui passaient devant
         refs.sort(key=lambda r: r.startswith("sim/"))
         if not refs:
-            self.source.setText("Rien à suivre : tapez d'abord des mots-clés qui trouvent des datarefs"
-                                " (« start », « brake »…).")
+            self.source.setText("Aucune valeur à suivre : tapez d'abord des mots-clés qui trouvent"
+                                " des datarefs (« start », « brake »…). Les commandes cliquées,"
+                                " elles, apparaissent toutes seules.")
             self.reperer_btn.setChecked(False)
             return
         host, port = self.ctx.web_address() if self.ctx else ("127.0.0.1", 8086)
@@ -469,7 +532,7 @@ class AssignDialog(QDialog):
             self._suivi.subscribe(ref)
         self._suivi.start()
         self._depart, self._bouges, self._bruit, self._vus = {}, {}, set(), {}
-        self._recents = []
+        self._recents = [r for r in self._recents if isinstance(r, tuple)]   # commandes gardées
         self._remplir_bouges()
         self._calage, self._calage_annonce = None, False                      # fin du calage, dès les premières valeurs
         self._suivi_timer.start()
@@ -511,6 +574,44 @@ class AssignDialog(QDialog):
             self.source.setText(f"Repérage : X-Plane ne répond pas ({self._suivi.error}).")
         if bouge:
             self._chercher()
+
+    # ------------------------------------------------------------ commandes cliquées
+    def _suivre_commandes(self):
+        """Étape 2 : suivre les commandes qu'X-Plane active (lecture seule), pour proposer
+        celle qu'on vient de cliquer dans le cockpit 3D."""
+        if self._cmd_suivi is not None or not getattr(self, "_xplane_ok", False):
+            return
+        host, port = self.ctx.web_address() if self.ctx else ("127.0.0.1", 8086)
+        self._cmd_vues = getattr(self, "_cmd_vues", {})
+        self._cmd_suivi = XPlaneCommandes(host, port).start()
+        self._cmd_timer.start()
+
+    def _arreter_commandes(self):
+        self._cmd_timer.stop()
+        if self._cmd_suivi is not None:
+            self._cmd_suivi.close()
+            self._cmd_suivi = None
+
+    def _cmd_poll(self):
+        if self._cmd_suivi is None or self.catalogue is None:
+            return
+        noms = self._cmd_suivi.poll()
+        if not noms:
+            return
+        for nom in noms:
+            cle = ("cmd", nom)
+            self._cmd_vues[nom] = self._cmd_vues.get(nom, 0) + 1
+            if cle in self._recents:
+                self._recents.remove(cle)
+            self._recents.insert(0, cle)
+        self._chercher()
+        dernier = self.catalogue.exact(noms[-1])
+        if dernier is not None and dernier.kind == COMMANDE and self.detection is not None \
+                and acceptables(self.detection.kind)(dernier):
+            for r in range(self.bouge_liste.count()):  # la dernière cliquée est choisie
+                if getattr(self.bouge_liste.item(r).data(Qt.UserRole), "name", None) == dernier.name:
+                    self.bouge_liste.setCurrentRow(r)
+                    break
 
     def _arreter_suivi(self):
         self._suivi_timer.stop()

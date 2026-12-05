@@ -11,6 +11,15 @@ la mise à jour (et celui de la publication sur GitHub).
   X-Plane, cartes et périphériques, fin du journal ; rien de personnel.
 - Console série des cartes au programme générique (page Cartes) : lignes reçues et
   envoyées, envoi d'une ligne (« ? »).
+- Assistant : la commande cliquée à la souris dans le cockpit 3D d'X-Plane apparaît en
+  tête et est choisie, sans rien taper (X-Plane 12.1.4 et suivants, lecture seule).
+- Plusieurs commandes X-Plane pour une même position (YAML) : `command_on: [a, b]`,
+  `inputs: {4: [a, b]}` ; par exemple les deux phares ou les deux essuie-glaces du RJ sur
+  un seul interrupteur.
+- Page Simulateur : « Créer le profil du C172… » quand l'avion chargé n'a pas de profil ;
+  les profils d'exemple sont rangés à part ; la liste est relue à chaque ouverture (dossier
+  créé, renommé ou supprimé à la main). L'assistant dit dans quel profil il écrit, et
+  ce que fait une entrée déjà assignée.
 - « Assignations… » (page Cartes) : ce que fait chaque entrée de la carte dans le profil,
   d'où ça vient ; retirer ce que l'assistant a écrit.
 - Arduino tout juste branché (D1 mini qui démarre) : question posée deux fois, carte muette

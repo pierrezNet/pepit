@@ -46,7 +46,13 @@ class Control:
         """X-Plane vient d'apparaître : renvoyer l'état du matériel (interrupteurs…)."""
 
     def _sim(self, *action):
-        self.__dict__.setdefault("_sim_actions", []).append(action)
+        actions = self.__dict__.setdefault("_sim_actions", [])
+        if action[0] == "cmd" and isinstance(action[1], (list, tuple)):
+            # plusieurs commandes pour une même position (« command_on: [a, b] ») : dans
+            # l'ordre (essuie-glaces ou phares gauche et droit sur un seul interrupteur)
+            actions.extend(("cmd", c) for c in action[1] if c)
+        else:
+            actions.append(action)
 
     def take_sim_actions(self):
         """Actions à transmettre : ("cmd", nom) ou ("dref", nom, valeur)."""

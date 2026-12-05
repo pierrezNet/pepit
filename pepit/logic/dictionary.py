@@ -145,6 +145,9 @@ class Dictionary:
         for param in COMMAND_PARAMS:
             if is_logical(spec.get(param)):
                 spec[param] = self.field(spec[param], "commande", f"{where}.{param}")
+            elif isinstance(spec.get(param), list):      # plusieurs commandes : chacune
+                spec[param] = [self.field(v, "commande", f"{where}.{param}") if is_logical(v)
+                               else v for v in spec[param]]
         table = TABLES.get(spec.get("type"))
         if table is not None and isinstance(spec.get(table[0]), dict):
             key, field = table
