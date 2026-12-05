@@ -688,9 +688,11 @@ class PanelWindow(QMainWindow):
                                     " de cet avion")
         self.profile_box.activated.connect(self._profile_chosen)
         tools.addWidget(self.profile_box)
-        self.auto = QCheckBox("Selon l'avion chargé dans X-Plane")
-        self.auto.setToolTip("Quand X-Plane charge un autre avion, prendre le profil qui le"
-                             " déclare (sim.yaml : « avion: B462 »).")
+        self.auto = QCheckBox("Changer de profil avec l'avion d'X-Plane")
+        self.auto.setToolTip("Coché : quand X-Plane charge un autre avion, Pepit passe tout seul"
+                             " au profil de cet avion (celui dont le sim.yaml dit « avion: C172 »)."
+                             "\nDécoché : le profil choisi dans la liste reste, quel que soit"
+                             " l'avion.")
         self.auto.setChecked(self.settings.value("simulateur/profil_auto", True, bool))
         self.auto.toggled.connect(lambda on: self.settings.setValue("simulateur/profil_auto", on))
         tools.addWidget(self.auto)
@@ -708,7 +710,10 @@ class PanelWindow(QMainWindow):
         pick.setToolTip("Choisir l'exécutable d'X-Plane")
         pick.clicked.connect(self._pick_xplane)
         tools.addWidget(pick)
-        reload_btn = QPushButton("Recharger la configuration")
+        reload_btn = QPushButton("Relire le profil")
+        reload_btn.setToolTip("Pepit relit déjà tout seul un fichier du profil modifié dans un"
+                              " éditeur. Ce bouton force la relecture (après avoir corrigé une"
+                              " erreur, par exemple) et rouvre les cartes.")
         reload_btn.clicked.connect(self.load)
         tools.addWidget(reload_btn)
         self.root.addLayout(tools)
@@ -768,18 +773,25 @@ class PanelWindow(QMainWindow):
 
     # ------------------------------------------------------------ profils
     def _fill_profiles(self):
-        """Vos profils d'abord ; les exemples fournis à part, après un séparateur."""
+        """Trois rubriques titrées : vos avions d'X-Plane, les avions simulés par Pepit seul
+        (RJ85), les exemples fournis."""
         tous = profiles.list_profiles()
-        self.profiles = ([p for p in tous if not profiles.exemple(p)]
-                         + [p for p in tous if profiles.exemple(p)])
+        self.profiles = [p for r in profiles.RUBRIQUES for p in tous if profiles.rubrique(p) == r]
         self.profile_box.clear()
-        for p in self.profiles:
-            if profiles.exemple(p) and (self.profile_box.count() == 0 or not profiles.exemple(
-                    self.profiles[self.profiles.index(p) - 1])) and self.profile_box.count():
-                self.profile_box.insertSeparator(self.profile_box.count())
-            planes = f"  ({', '.join(p.aircraft)})" if p.aircraft else ""
-            self.profile_box.addItem(p.name + planes + ("  — exemple" if profiles.exemple(p)
-                                                         else ""), p.path)
+        modele = self.profile_box.model()
+        for r in profiles.RUBRIQUES:
+            membres = [p for p in self.profiles if profiles.rubrique(p) == r]
+            if not membres:
+                continue
+            self.profile_box.addItem(r.upper())                  # titre : pas choisissable
+            titre = modele.item(self.profile_box.count() - 1)
+            titre.setEnabled(False)
+            f = titre.font()
+            f.setBold(True)
+            titre.setFont(f)
+            for p in membres:
+                planes = f"  ({', '.join(p.aircraft)})" if p.aircraft else ""
+                self.profile_box.addItem(p.name + planes, p.path)
         self._sync_box()
 
     def _sync_box(self):

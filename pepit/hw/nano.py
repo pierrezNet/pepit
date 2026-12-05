@@ -382,7 +382,7 @@ class Sondeur:
 
     def resonder(self):
         """Toutes les cartes qui n'ont pas répondu sont à sonder de nouveau (bouton
-        « Rechercher les cartes »)."""
+        « Actualiser » de la page Cartes)."""
         with self._lock:
             self._non.clear()
             self._muettes.clear()

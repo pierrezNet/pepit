@@ -7,6 +7,15 @@ la mise à jour (et celui de la publication sur GitHub).
 
 (À renommer « ## X.Y.Z » au moment de publier.)
 
+- Libellés plus clairs : « Changer de profil avec l'avion d'X-Plane », « Relire le
+  profil », « Voir les assignations… », « Supprimer l'assignation », « Actualiser ».
+- Un fichier du profil modifié dans un éditeur est relu tout seul (plus seulement en mode
+  développement).
+- Liste des profils en trois rubriques : avions d'X-Plane, avions simulés (sans X-Plane),
+  exemples.
+- Liste des assignations plus lisible : sorte en clair (poussoir, interrupteur, manette…),
+  une commande par ligne, axe des manettes ; double-clic pour ouvrir le fichier.
+
 - Rapport de diagnostic pour le forum (menu de l'icône) : version, système, outils, profil,
   X-Plane, cartes et périphériques, fin du journal ; rien de personnel.
 - Console série des cartes au programme générique (page Cartes) : lignes reçues et

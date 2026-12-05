@@ -103,8 +103,8 @@ def environnement():
                     f" session {os.environ.get('XDG_SESSION_TYPE', '?')}"),
         ("Python", f"{platform.python_version()}, PySide6 {_version_module('PySide6')},"
                    f" PyYAML {_version_module('yaml')}, esptool {_version_module('esptool')}"),
-        ("Outils", f"avrdude {'oui' if shutil.which('avrdude') else 'non'},"
-                   f" PlatformIO {'oui' if programmer.commande_compiler('nano') else 'non'},"
+        ("Outils", f"avrdude {'oui' if shutil.which('avrdude') else 'non (sert seulement à programmer un Arduino Nano)'},"
+                   f" PlatformIO {'oui' if programmer.commande_compiler('nano') else 'non (inutile, sauf pour développer)'},"
                    f" programme des cartes fourni : version {programmer.version_fournie()}"),
         ("Accès", f"assistant « Autoriser » {'installé' if authorize.installed() else 'absent'},"
                   f" groupes : {_groupes()}"),

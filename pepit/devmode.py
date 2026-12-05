@@ -17,10 +17,10 @@ POLL = 0.5      # secondes entre deux vérifications
 SETTLE = 0.3    # laisse l'éditeur finir d'écrire avant de relancer
 
 
-def _snapshot(patterns):
+def _snapshot(patterns, root=ROOT):
     files = {}
     for pattern in patterns:
-        for f in ROOT.glob(pattern):
+        for f in Path(root).glob(pattern):
             if "__pycache__" not in f.parts:
                 try:
                     files[f] = f.stat().st_mtime_ns
@@ -29,8 +29,8 @@ def _snapshot(patterns):
     return files
 
 
-def _changed(old, new):
-    return sorted(str(f.relative_to(ROOT)) for f in old.keys() | new.keys()
+def _changed(old, new, root=ROOT):
+    return sorted(str(f.relative_to(root)) for f in old.keys() | new.keys()
                   if old.get(f) != new.get(f))
 
 
@@ -91,17 +91,20 @@ class YamlWatch:
     """Fichiers YAML modifiés depuis le dernier appel (le programme les recharge lui-même,
     sans relance : la page affichée, un assistant ouvert, restent en place)."""
 
-    def __init__(self, patterns=("config/**/*.yaml", "*.yaml"), ignore=("config/ecrans.yaml",)):
-        self.patterns, self.ignore = patterns, {ROOT / f for f in ignore}
+    def __init__(self, patterns=("config/**/*.yaml", "*.yaml"), ignore=("config/ecrans.yaml",),
+                 root=ROOT):
+        self.root = Path(root)
+        self.patterns, self.ignore = patterns, {self.root / f for f in ignore}
         self.files = self._snapshot()
 
     def _snapshot(self):
-        return {f: t for f, t in _snapshot(self.patterns).items() if f not in self.ignore}
+        return {f: t for f, t in _snapshot(self.patterns, self.root).items()
+                if f not in self.ignore}
 
     def changes(self):
         """[(chemin relatif, date de modification)] des fichiers changés ; vide sinon."""
         new = self._snapshot()
-        out = [(f, new.get(ROOT / f)) for f in _changed(self.files, new)]
+        out = [(f, new.get(self.root / f)) for f in _changed(self.files, new, self.root)]
         self.files = new
         return out
 

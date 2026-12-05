@@ -1,0 +1,7 @@
+# Profil créé par Pepit (page Simulateur) pour l'avion C172 d'X-Plane.
+# Les commandes assignées avec l'assistant de la page Cartes vont dans
+# assignations.yaml, à côté ; les cartes sont celles de config/materiel.yaml.
+
+sim:
+  type: xplane
+  avion: C172

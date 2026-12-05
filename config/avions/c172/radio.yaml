@@ -1,0 +1,18 @@
+# Radio COM1 sur un Nano Pepit : l'écran LCD 16x2 (écran I2C sur A4 = SDA, A5 = SCL).
+# Les encodeurs et le bouton sont dans assignations.yaml, le fichier de l'assistant
+# « Assigner » de la page Cartes : on peut les réassigner pour un autre câblage.
+
+instruments:
+  radio:
+    label: Radio COM1 (écran de la D1 mini)
+    card: d1
+    controls:
+      ecran:
+        type: lcd_text
+        lignes:
+          - "Active   Standby"
+          - "{actif:7.3f}↔ {attente:7.3f}"
+        valeurs:
+          actif: sim/cockpit2/radios/actuators/com1_frequency_hz_833       # kHz
+          attente: sim/cockpit2/radios/actuators/com1_standby_frequency_hz_833
+        echelles: {actif: 0.001, attente: 0.001}                           # kHz → MHz

@@ -34,6 +34,8 @@ from ..logic.profiles import same as same_profile
 from . import instance
 
 ROOT = REGLAGES                       # les chemins de profil se lisent depuis les réglages
+# réglages que Pepit écrit lui-même (pages Cartes, écrans) : pas de relecture du profil
+REGLAGES_PROPRES = ("config/ecrans.yaml", "config/fdbus.yaml", "config/nano.yaml")
 ICON = PROGRAMME / "docs" / "assets" / "favicon.svg"
 PAGES = {"simulateur": "Simulateur", "cartes": "Cartes", "peripheriques": "Périphériques"}
 DEFAULT_PROFILE = "config/avions/rj85-simule"
@@ -177,13 +179,13 @@ class Pepit(QObject):
         self.maj.resultat.connect(self._maj_resultat)
         self._maj_manuelle = False
         QTimer.singleShot(4000, self._maj_au_lancement)
-        if os.environ.get(devmode.DEV):      # mode développement : un YAML modifié recharge
-            self._yaml = devmode.YamlWatch()  # le profil, sans relancer Pepit
-            self._yaml_changed = []
-            self._yaml_settle = QTimer(self, singleShot=True, interval=400,
-                                       timeout=self._reload_yaml)
-            self._yaml_timer = QTimer(self, interval=500, timeout=self._poll_yaml)
-            self._yaml_timer.start()
+        # un fichier du profil modifié (à la main, dans un éditeur) : le profil est relu tout
+        # seul, sans relancer Pepit. Les réglages que Pepit écrit lui-même sont écartés.
+        self._yaml = devmode.YamlWatch(("config/**/*.yaml",), REGLAGES_PROPRES, REGLAGES)
+        self._yaml_changed = []
+        self._yaml_settle = QTimer(self, singleShot=True, interval=400, timeout=self._reload_yaml)
+        self._yaml_timer = QTimer(self, interval=500, timeout=self._poll_yaml)
+        self._yaml_timer.start()
 
     # ------------------------------------------------------------ pages
     def page(self, name):
@@ -231,11 +233,16 @@ class Pepit(QObject):
             return
         # ce que Pepit a écrit lui-même (assistant « Assigner ») est déjà rechargé
         loaded = getattr(panel, "loaded_at", 0)
-        names = sorted({f for f, mtime in changes if mtime is None or mtime / 1e9 > loaded})
+        profil = os.path.relpath(panel.path if os.path.isabs(panel.path)
+                                 else os.path.join(ROOT, panel.path), ROOT)
+        utiles = lambda f: (f.startswith(profil + os.sep) or f.endswith("materiel.yaml")  # noqa: E731
+                            or f.startswith(os.path.join("config", "dictionnaire")))
+        names = sorted({f for f, mtime in changes
+                        if utiles(f) and (mtime is None or mtime / 1e9 > loaded)})
         if names:
             panel.load()
-            panel._log(f"[dev] modifié : {', '.join(names[:3])}{' …' if len(names) > 3 else ''}"
-                       " — profil rechargé")
+            panel._log(f"fichier modifié : {', '.join(names[:3])}{' …' if len(names) > 3 else ''}"
+                       " — profil relu")
 
     def _remember_profile(self, path):
         self.profile = path

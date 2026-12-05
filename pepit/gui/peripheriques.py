@@ -135,7 +135,9 @@ class PeripheriquesPage(QMainWindow):
         for box, key in ((self.only_cockpit, "cockpit"), (self.show_absent, "debranches")):
             box.toggled.connect(lambda on, k=key: (
                 self.settings.setValue(f"peripheriques/{k}", on), self.fill()))
-        again = QPushButton("Relire")
+        again = QPushButton("Actualiser")
+        again.setToolTip("La liste se met à jour toute seule à chaque branchement. Ce bouton la"
+                         " relit à la demande.")
         again.clicked.connect(watcher.refresh)
         bar.addWidget(self.summary, 1)
         bar.addWidget(self.only_cockpit)

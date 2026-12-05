@@ -60,7 +60,10 @@ class MainWindow(QMainWindow):
         lay = QVBoxLayout(central)
         bar = QHBoxLayout()
         self.found = QLabel()
-        refresh = QPushButton("Rechercher les cartes")
+        refresh = QPushButton("Actualiser")
+        refresh.setToolTip("Les cartes branchées apparaissent toutes seules. Ce bouton refait la"
+                           " recherche, et réinterroge les Arduino qui n'ont pas répondu (une"
+                           " carte qui démarrait au moment du branchement).")
         refresh.clicked.connect(self.rechercher)
         self.follow = QCheckBox("Suivre la carte actionnée")
         self.follow.setToolTip("Affiche la carte dont on vient d'actionner une commande."
@@ -70,9 +73,11 @@ class MainWindow(QMainWindow):
         self.assigner.setToolTip("Actionnez une commande de la carte affichée, choisissez ce"
                                  " qu'elle fait dans X-Plane : Pepit écrit la configuration.")
         self.assigner.clicked.connect(self.assign)
-        self.liste_btn = QPushButton("Assignations…")
-        self.liste_btn.setToolTip("Ce que fait chaque entrée de la carte affichée dans le profil"
-                                  " chargé ; retirer ce que l'assistant a écrit.")
+        self.liste_btn = QPushButton("Voir les assignations…")
+        self.liste_btn.setToolTip("Ce que fait déjà chaque entrée de la carte affichée, dans le"
+                                  " profil chargé : la lire, ouvrir son fichier, supprimer ce que"
+                                  " l'assistant a écrit. Pour en créer une : « Assigner une"
+                                  " commande… ».")
         self.liste_btn.clicked.connect(self.assignations)
         if contexte is None:
             self.liste_btn.setEnabled(False)
@@ -94,7 +99,7 @@ class MainWindow(QMainWindow):
         self.list.setTextElideMode(Qt.ElideNone)
         self.stack = QStackedWidget()
         self.empty = QLabel("Aucune carte de cockpit détectée.\n"
-                            "Branchez-la puis « Rechercher les cartes ».")
+                            "Branchez-la : elle apparaît toute seule (ou « Actualiser »).")
         self.empty.setAlignment(Qt.AlignCenter)
         self.stack.addWidget(self.empty)
         self.list.currentItemChanged.connect(self._select)
@@ -122,7 +127,7 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------ cartes
     def rechercher(self):
-        """« Rechercher les cartes » : les Arduino qui n'ont pas répondu sont ressondés."""
+        """« Actualiser » : les Arduino qui n'ont pas répondu sont ressondés."""
         from ..hw import nano
         nano.sondeur().resonder()
         self.rescan()

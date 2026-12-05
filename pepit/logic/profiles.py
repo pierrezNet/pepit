@@ -23,10 +23,12 @@ class Profile:
     path: str            # « config/avions/bae146-jf », relatif au dossier des réglages
     name: str            # « bae146-jf »
     aircraft: tuple      # codes OACI déclarés : ("B461", "B462", "B463")
+    simule: bool = False  # pas de liaison X-Plane : la logique tourne seule (RJ85 simulé)
 
 
 def _declared(folder):
-    """Codes OACI de la section sim du profil (lecture légère : sans tout charger)."""
+    """(codes OACI de la section sim, section sim présente) — lecture légère, sans tout
+    charger."""
     for path in sorted(glob.glob(os.path.join(folder, "*.yaml"))):
         try:
             with open(path, encoding="utf-8") as f:
@@ -34,12 +36,12 @@ def _declared(folder):
         except (OSError, yaml.YAMLError):
             continue
         sim = data.get("sim") if isinstance(data, dict) else None
-        if isinstance(sim, dict) and "avion" in sim:
+        if isinstance(sim, dict):
             try:
-                return aircraft_codes(sim["avion"])
+                return aircraft_codes(sim.get("avion")), True
             except ConfigError:
-                return ()
-    return ()
+                return (), True
+    return (), False
 
 
 def list_profiles(root=ROOT, folder=PROFILES):
@@ -47,7 +49,8 @@ def list_profiles(root=ROOT, folder=PROFILES):
     for d in sorted(glob.glob(os.path.join(root, folder, "*", ""))):
         d = d.rstrip(os.sep)
         if glob.glob(os.path.join(d, "*.yaml")):
-            out.append(Profile(os.path.relpath(d, root), os.path.basename(d), _declared(d)))
+            codes, sim = _declared(d)
+            out.append(Profile(os.path.relpath(d, root), os.path.basename(d), codes, not sim))
     return out
 
 
@@ -63,10 +66,21 @@ def same(a, b):
     return norm(a) == norm(b)
 
 
+AVIONS, SIMULES, EXEMPLES = "Avions (X-Plane)", "Avions simulés (sans X-Plane)", "Exemples"
+RUBRIQUES = (AVIONS, SIMULES, EXEMPLES)
+
+
+def rubrique(profile):
+    """Rubrique de la liste des profils : un avion d'X-Plane, un avion simulé par Pepit seul
+    (pas de section sim : le RJ85 simulé), ou un exemple fourni (« exemple-nano »)."""
+    if profile.name.startswith("exemple"):
+        return EXEMPLES
+    return SIMULES if profile.simule else AVIONS
+
+
 def exemple(profile):
-    """Profil fourni pour essayer ou apprendre (« exemple-nano », « rj85-simule ») : rangé à
-    part dans la liste."""
-    return profile.name.startswith("exemple") or profile.name.endswith("-simule")
+    """Profil fourni pour essayer ou apprendre (exemple, avion simulé) : rangé après."""
+    return rubrique(profile) != AVIONS
 
 
 def creer(icao, nom=None, root=ROOT, folder=PROFILES):

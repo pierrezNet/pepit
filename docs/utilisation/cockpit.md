@@ -12,9 +12,9 @@ La page Simulateur, c'est le cockpit : elle ouvre les cartes déclarées par le 
 ## La page
 
 - **En haut** :
-    - le **profil** d'avion, choisi dans la liste des dossiers de `config/avions/` (avec les avions que chacun déclare) ; vos profils d'abord, les exemples fournis à part, en fin de liste ;
+    - le **profil** d'avion, choisi dans la liste des dossiers de `config/avions/` (avec les avions que chacun déclare), rangée en trois rubriques : **Avions (X-Plane)**, **Avions simulés (sans X-Plane)** (un profil sans section `sim`, comme le RJ85 simulé, dont la logique tourne dans Pepit seul) et **Exemples** (`exemple-…`) ;
     - **« Nouveau profil… »** (ci-dessous) ;
-    - la case **« Selon l'avion chargé dans X-Plane »** (ci-dessous) ;
+    - la case **« Changer de profil avec l'avion d'X-Plane »** (ci-dessous) ;
     - le bouton **« Lancer X-Plane »** et, à côté, « … » pour choisir son exécutable ;
     - l'état de X-Plane (avec l'avion chargé) et le nombre de cartes connectées ; le détail carte par carte s'affiche au survol.
 - **À gauche, la liste des instruments**, rangés en trois groupes : Écrans, Commandes, Jauges et afficheurs. Le groupe se déduit des commandes de l'instrument, rien à déclarer. Chaque ligne porte :
@@ -26,7 +26,7 @@ La page Simulateur, c'est le cockpit : elle ouvre les cartes déclarées par le 
 
 L'instrument choisi, la largeur de la liste et le journal déplié ou non sont retenus d'une séance à l'autre.
 
-Après une modification d'un YAML, cliquez sur « Recharger la configuration », ou lancez Pepit en mode développement :
+Un fichier du profil modifié dans un éditeur est relu tout seul : le profil se recharge, et le journal le dit. **« Relire le profil »** force la relecture (après avoir corrigé une erreur, par exemple). Pour développer Pepit lui-même, lancez-le en mode développement :
 
 ```sh
 pepit-simulateur --dev config/avions/bae146-jf

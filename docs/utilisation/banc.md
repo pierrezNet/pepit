@@ -17,7 +17,7 @@ La page Cartes, le banc de test, montre les cartes **telles qu'elles sont**, san
 
 Une carte nommée dans la [page Périphériques](peripheriques.md#nommer-un-peripherique) apparaît sous ce nom. La carte choisie s'affiche à droite. La liste défile quel que soit le nombre de cartes, et la carte choisie est retenue d'un lancement à l'autre. Avec « Suivre la carte actionnée », la carte dont on vient d'actionner une commande est choisie toute seule.
 
-Une carte branchée ou débranchée apparaît ou disparaît d'elle-même. « Rechercher les cartes » relit la liste à la demande.
+Une carte branchée ou débranchée apparaît ou disparaît d'elle-même. « Actualiser » refait la recherche à la demande, et réinterroge les Arduino qui n'avaient pas répondu (une carte qui démarrait encore au branchement).
 
 ## La vue d'une carte
 
@@ -84,7 +84,7 @@ Dans les résultats de la recherche, la description vient d'abord : « Rudder ri
 
 ## Les assignations d'une carte
 
-**« Assignations… »** liste ce que fait chaque entrée de la carte affichée dans le profil chargé : les entrées (avec le nom de la broche sur un Arduino), la commande, son type, ce qu'elle fait dans X-Plane (commandes, datarefs, fonctions) et le fichier d'où elle vient. Cliquer une ligne encadre ses entrées en bleu sur la carte. Les lignes de `assignations.yaml` viennent de l'assistant : **Retirer** les enlève, et le cockpit les oublie aussitôt. Les autres sont écrites à la main : **Ouvrir le fichier** ouvre le YAML où elles sont.
+**« Voir les assignations… »** liste ce que fait chaque entrée de la carte affichée dans le profil chargé : les entrées (avec le nom de la broche sur un Arduino), la commande, son type, ce qu'elle fait dans X-Plane (commandes, datarefs, fonctions) et le fichier d'où elle vient. Cliquer une ligne encadre ses entrées en bleu sur la carte. Le tableau donne, pour chaque entrée, sa sorte en clair (poussoir, interrupteur, encodeur…), ce qu'elle fait dans X-Plane (une commande par ligne), son nom et son fichier. Pour **changer** une assignation, refaites-la avec « Assigner une commande… » (elle remplace l'ancienne), ou modifiez son fichier : **Ouvrir le fichier**, ou un double-clic sur la ligne. Les lignes de `assignations.yaml` viennent de l'assistant : **Supprimer l'assignation** l'enlève, l'entrée ne fait plus rien et redevient libre. Les autres sont écrites à la main, dans leur fichier.
 
 ## Les jauges du bus FDBUS
 

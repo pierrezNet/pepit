@@ -314,11 +314,12 @@ def supprimer(dossier, iid, nom):
 
 class Ligne:
     """Une commande d'une carte, dans un fichier du profil (liste des assignations)."""
-    __slots__ = ("fichier", "instrument", "nom", "type", "entrees", "resume", "assistant")
+    __slots__ = ("fichier", "instrument", "nom", "type", "entrees", "resume", "assistant", "axe")
 
-    def __init__(self, fichier, instrument, nom, type_, entrees, resume, assistant):
+    def __init__(self, fichier, instrument, nom, type_, entrees, resume, assistant, axe=None):
         self.fichier, self.instrument, self.nom, self.type = fichier, instrument, nom, type_
         self.entrees, self.resume, self.assistant = entrees, resume, assistant
+        self.axe = axe                    # manette (throttle_axis) : son axe, pas une entrée
 
 
 def _cibles(spec):
@@ -379,8 +380,10 @@ def liste(dossier, cid, cockpit=None):
                     entrees = sorted(getattr(ctrl, "indexes", None) or _entrees_de(spec))
                 except (TypeError, ValueError):
                     entrees = []
+                axe = spec.get("axis")
                 out.append(Ligne(f, iid, nom, str(spec.get("type", "?")), entrees,
-                                 resume(spec), f == FICHIER))
+                                 resume(spec), f == FICHIER,
+                                 int(axe) if isinstance(axe, int) else None))
     out.sort(key=lambda l: (l.entrees[0] if l.entrees else 1 << 30, l.fichier, l.nom))
     return out
 

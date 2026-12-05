@@ -1,0 +1,24 @@
+# Manettes du TQ Thrustmaster TCA Q-Eng 1&2 pour le Cessna 172 (un moteur) :
+# manette 1 (axe 0) = gaz, manette 2 (axe 1) = mélange. Positions du TQ relevées pour le 146
+# (0 = tout en avant, cran 0,72) : plein gaz / plein riche en avant (0,03), ralenti /
+# étouffoir au cran (0,70) ; derrière le cran, la valeur reste à 0.
+# À faire dans X-Plane : désaffecter les deux axes du TQ (Réglages → Joystick), sinon
+# X-Plane et Pepit écrivent tous deux.
+
+instruments:
+  manettes:
+    label: Manettes (gaz, mélange)
+    card: tca_q_eng_1_2
+    controls:
+      gaz:
+        type: throttle_axis
+        axis: 0
+        datarefs: [moteur1.manette]
+        ralenti: 0.70
+        plein_gaz: 0.03
+      melange:
+        type: throttle_axis
+        axis: 1
+        datarefs: [moteur1.melange]
+        ralenti: 0.70           # au cran : étouffoir (mélange coupé, le moteur s'arrête)
+        plein_gaz: 0.03         # tout en avant : plein riche

@@ -1,5 +1,6 @@
-"""Liste des assignations d'une carte (page Cartes, « Assignations… ») : ce que fait chaque
-entrée dans le profil chargé, d'où ça vient, et retirer ce que l'assistant a écrit."""
+"""Liste des assignations d'une carte (page Cartes, « Voir les assignations… ») : ce que
+fait chaque entrée dans le profil chargé, d'où ça vient, et supprimer ce que l'assistant a
+écrit (pour modifier : « Ouvrir le fichier », ou refaire l'assignation avec l'assistant)."""
 
 import os
 
@@ -11,7 +12,15 @@ from PySide6.QtWidgets import (QAbstractItemView, QDialog, QHBoxLayout, QHeaderV
 
 from ..logic import assign
 
-COLONNES = ("Entrées", "Commande", "Type", "Ce que ça fait", "Fichier")
+COLONNES = ("Entrée", "Sorte", "Ce que ça fait dans X-Plane", "Nom", "Fichier")
+# types du YAML → ce que c'est, en clair
+SORTES = {"commands": "poussoir", "switch": "interrupteur", "encoder": "encodeur",
+          "selector": "sélecteur", "octal_digits": "chiffres (transpondeur)",
+          "lcd_text": "écran", "throttle_axis": "manette (axe)", "sim_leds": "voyants",
+          "iocp_inputs": "entrées IOCP", "iocp_outputs": "sorties IOCP", "gauge": "jauge",
+          "keypad": "clavier", "dme_indicator": "DME", "radio_panel": "radio",
+          "annunciator_panel": "panneau d'annonces", "weather_radar": "radar météo",
+          "rj_autopilot": "pilote automatique"}
 
 
 class AssignationsDialog(QDialog):
@@ -30,16 +39,21 @@ class AssignationsDialog(QDialog):
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.verticalHeader().setVisible(False)
-        self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.Stretch)
+        self.table.setWordWrap(True)
+        self.table.setAlternatingRowColors(True)
         self.table.itemSelectionChanged.connect(self._choisie)
+        self.table.itemDoubleClicked.connect(lambda _item: self._ouvrir())
         lay.addWidget(self.table, 1)
-        aide = QLabel("Cliquez une ligne : ses entrées s'encadrent en bleu sur la carte. Les"
-                      " lignes de assignations.yaml viennent de l'assistant et se retirent"
-                      " ici ; les autres sont écrites à la main, dans leur fichier.")
+        aide = QLabel("Cliquez une ligne : ses entrées s'encadrent en bleu sur la carte ;"
+                      " double-cliquez pour ouvrir son fichier. Pour changer une assignation :"
+                      " refaites-la avec « Assigner une commande… » (elle remplace l'ancienne),"
+                      " ou modifiez le fichier. Celles de assignations.yaml viennent de"
+                      " l'assistant et se suppriment ici (l'entrée redevient libre) ; les"
+                      " autres sont écrites à la main.")
         aide.setWordWrap(True)
         lay.addWidget(aide)
         boutons = QHBoxLayout()
-        self.retirer = QPushButton("Retirer")
+        self.retirer = QPushButton("Supprimer l'assignation")
         self.retirer.clicked.connect(self._retirer)
         self.ouvrir = QPushButton("Ouvrir le fichier")
         self.ouvrir.clicked.connect(self._ouvrir)
@@ -77,15 +91,22 @@ class AssignationsDialog(QDialog):
                                f" {len(self.lignes)} commande(s).")
         self.table.setRowCount(len(self.lignes))
         for r, l in enumerate(self.lignes):
-            entrees = ", ".join(self.view.nom_entree(i) for i in l.entrees) or "(sortie)"
-            cellules = [entrees, f"{l.instrument}.{l.nom}", l.type, l.resume,
-                        l.fichier + ("" if l.assistant else " (à la main)")]
-            for c, texte in enumerate(cellules):
+            entrees = (", ".join(self.view.nom_entree(i) for i in l.entrees)
+                       or (f"axe {l.axe}" if l.axe is not None else "(sortie)"))
+            fait = l.resume.replace(", ", "\n")      # une commande par ligne
+            cellules = [entrees, SORTES.get(l.type, l.type), fait, l.nom,
+                        l.fichier + ("" if l.assistant else "\n(écrit à la main)")]
+            infos = [entrees, f"type : {l.type}", l.resume, f"{l.instrument}.{l.nom}",
+                     l.fichier]
+            for c, (texte, info) in enumerate(zip(cellules, infos)):
                 item = QTableWidgetItem(texte)
-                item.setToolTip(texte)
+                item.setToolTip(info)
                 self.table.setItem(r, c, item)
-        self.table.resizeColumnsToContents()
-        self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.Stretch)
+        en_tete = self.table.horizontalHeader()
+        for c in range(len(COLONNES)):
+            en_tete.setSectionResizeMode(c, QHeaderView.ResizeToContents)
+        en_tete.setSectionResizeMode(2, QHeaderView.Stretch)
+        self.table.resizeRowsToContents()
         self._choisie()
 
     def _ligne(self):
@@ -95,8 +116,10 @@ class AssignationsDialog(QDialog):
     def _choisie(self):
         l = self._ligne()
         self.retirer.setEnabled(bool(l and l.assistant))
-        self.retirer.setToolTip("" if l is None or l.assistant else
-                                "Écrite à la main : à retirer dans son fichier")
+        self.retirer.setToolTip("Retire cette assignation de assignations.yaml : l'entrée ne fait"
+                                " plus rien et redevient libre pour l'assistant"
+                                if l is None or l.assistant else
+                                "Écrite à la main : à modifier ou retirer dans son fichier")
         self.ouvrir.setEnabled(l is not None)
         if l is not None and l.entrees:
             self.view.surligner(l.entrees)
@@ -105,8 +128,9 @@ class AssignationsDialog(QDialog):
         l = self._ligne()
         if l is None or not l.assistant:
             return
-        if QMessageBox.question(self, "Retirer l'assignation",
-                                f"Retirer « {l.nom} » ({l.resume}) de assignations.yaml ?",
+        if QMessageBox.question(self, "Supprimer l'assignation",
+                                f"Supprimer « {l.nom} » ({l.resume}) ? L'entrée ne fera plus"
+                                " rien.",
                                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
             return
         if assign.supprimer(self.ctx.profile_path(), l.instrument, l.nom):

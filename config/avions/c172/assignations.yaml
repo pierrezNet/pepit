@@ -1,0 +1,28 @@
+# Commandes assignées avec l'assistant de la page Cartes (Pepit). Fichier ordinaire :
+# on peut le modifier à la main (les commentaires ne sont pas conservés).
+instruments:
+  assignations_d1:
+    label: Assignations (d1)
+    card: d1
+    controls:
+      stby_com1_coarse_up_833:
+        type: encoder
+        inputs:
+        - 2
+        - 3
+        transitions: 4
+        command_up: sim/radios/stby_com1_coarse_up_833
+        command_down: sim/radios/stby_com1_coarse_down_833
+      stby_com1_fine_up_833:
+        type: encoder
+        inputs:
+        - 5
+        - 6
+        transitions: 4
+        command_up: sim/radios/stby_com1_fine_up_833
+        command_down: sim/radios/stby_com1_fine_down_833
+      com1_standy_flip:
+        type: commands
+        inputs:
+          4: sim/radios/com1_standy_flip
+          7: sim/radios/com1_standy_flip
