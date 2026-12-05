@@ -137,7 +137,10 @@ def virtual_section(parent_layout):
 
 
 def readable(command):
-    """« laminar/B738/autopilot/lvl_chg_press » → « LVL CHG »."""
+    """« laminar/B738/autopilot/lvl_chg_press » → « LVL CHG » ; plusieurs commandes
+    (une liste) → « LANDING 01 LIGHT ON + LANDING 02 LIGHT ON »."""
+    if isinstance(command, (list, tuple)):
+        return " + ".join(readable(c) for c in command if c)
     name = command.rsplit("/", 1)[-1]
     for suffix in ("_press", "_toggle"):
         if name.endswith(suffix):
@@ -544,7 +547,8 @@ class CommandsWidget(QWidget):
         for k, (index, cmd) in enumerate(ctrl.commands.items()):
             b = QPushButton(readable(cmd))
             b.setMinimumHeight(30)
-            b.setToolTip(f"entrée {index} : {cmd}")
+            b.setToolTip(f"entrée {index} : "
+                         + (cmd if isinstance(cmd, str) else ", puis ".join(cmd)))
             b.clicked.connect(lambda _=False, i=index: ctrl.press(i))
             grid.addWidget(b, k // 7, k % 7)
         virtual_section(lay).addLayout(grid)
@@ -552,7 +556,8 @@ class CommandsWidget(QWidget):
 
     def show_value(self, value):
         if value:
-            self.last.setText(f"dernier appui : {readable(str(value).split(' (')[0])}")
+            texte = str(value).split(" (")[0]          # « wipers_up + wipers2_up »
+            self.last.setText("dernier appui : " + " + ".join(readable(t) for t in texte.split(" + ")))
 
 
 class ControlWidget(QWidget):
@@ -951,31 +956,41 @@ class PanelWindow(QMainWindow):
             lay = QGridLayout()
             g = 0                    # rang parmi les commandes rangées en trois colonnes
             for k, (name, ctrl) in enumerate(inst.controls.items()):
-                if isinstance(ctrl, RjAutopilot):          # sur toute la largeur, sous les afficheurs
-                    w = AutopilotWidget(ctrl)
-                    lay.addWidget(w, 100, 0, 1, 3)
-                elif isinstance(ctrl, RadioPanel):
-                    w = RadioWidget(ctrl)
-                    lay.addWidget(w, k // 3, 0, 1, 3)
-                elif isinstance(ctrl, (CduScreen, UfmcScreen)):   # façade : LSK de part et d'autre
-                    w = CduScreenWidget(ctrl, keypad)
-                    lay.addWidget(w, 40, 0, 1, 3, Qt.AlignHCenter)
-                elif isinstance(ctrl, Keypad):
-                    w = KeypadWidget(ctrl, show_lsk=not has_screen)
-                    lay.addWidget(w, 50 + k, 0, 1, 3)
-                elif isinstance(ctrl, AnnunciatorPanel):    # sur toute la largeur
-                    web = cockpit.cards[inst.card].product == "WEB"     # tablette en réseau
-                    w = AnnoncesWidget(ctrl, (lambda cid=inst.card: self.engine and
-                                              self.engine.web_page(cid)) if web else None)
-                    lay.addWidget(w, 50 + k, 0, 1, 3)
-                elif isinstance(ctrl, (SimLeds, Commands)):  # sur toute la largeur
-                    w = {SimLeds: SimLedsWidget, Commands: CommandsWidget}[type(ctrl)](ctrl)
-                    lay.addWidget(w, 50 + k, 0, 1, 3)
-                else:
-                    w = (DmeWidget(ctrl) if isinstance(ctrl, DmeIndicator)
-                         else GaugeWidget(ctrl) if isinstance(ctrl, Gauge) else ControlWidget(ctrl))
-                    lay.addWidget(w, g // 3, g % 3)   # les commandes sur toute la largeur
-                    g += 1                             # ne comptent pas (sinon : trous)
+                try:
+                    if isinstance(ctrl, RjAutopilot):          # sur toute la largeur, sous les afficheurs
+                        w = AutopilotWidget(ctrl)
+                        lay.addWidget(w, 100, 0, 1, 3)
+                    elif isinstance(ctrl, RadioPanel):
+                        w = RadioWidget(ctrl)
+                        lay.addWidget(w, k // 3, 0, 1, 3)
+                    elif isinstance(ctrl, (CduScreen, UfmcScreen)):   # façade : LSK de part et d'autre
+                        w = CduScreenWidget(ctrl, keypad)
+                        lay.addWidget(w, 40, 0, 1, 3, Qt.AlignHCenter)
+                    elif isinstance(ctrl, Keypad):
+                        w = KeypadWidget(ctrl, show_lsk=not has_screen)
+                        lay.addWidget(w, 50 + k, 0, 1, 3)
+                    elif isinstance(ctrl, AnnunciatorPanel):    # sur toute la largeur
+                        web = cockpit.cards[inst.card].product == "WEB"     # tablette en réseau
+                        w = AnnoncesWidget(ctrl, (lambda cid=inst.card: self.engine and
+                                                  self.engine.web_page(cid)) if web else None)
+                        lay.addWidget(w, 50 + k, 0, 1, 3)
+                    elif isinstance(ctrl, (SimLeds, Commands)):  # sur toute la largeur
+                        w = {SimLeds: SimLedsWidget, Commands: CommandsWidget}[type(ctrl)](ctrl)
+                        lay.addWidget(w, 50 + k, 0, 1, 3)
+                    else:
+                        w = (DmeWidget(ctrl) if isinstance(ctrl, DmeIndicator)
+                             else GaugeWidget(ctrl) if isinstance(ctrl, Gauge) else ControlWidget(ctrl))
+                        lay.addWidget(w, g // 3, g % 3)   # les commandes sur toute la largeur
+                        g += 1                             # ne comptent pas (sinon : trous)
+                except Exception as e:                    # une vue en défaut n'empêche pas
+                    w = None                               # les autres de s'afficher
+                    erreur = QLabel(f"⚠ {name} : affichage impossible ({type(e).__name__} : {e})")
+                    erreur.setStyleSheet("color:#e55;")
+                    erreur.setWordWrap(True)
+                    lay.addWidget(erreur, 90 + k, 0, 1, 3)
+                    self._log(f"⚠ {inst.id}.{name} : affichage impossible ({e})")
+                if w is None:
+                    continue
                 self.widgets[(inst.id, name)] = w
             outer.addLayout(lay)
             outer.addStretch()

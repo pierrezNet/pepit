@@ -27,8 +27,19 @@ SENS = (("up", "down"), ("up", "dn"), ("inc", "dec"), ("increase", "decrease"), 
         ("right", "left"), ("plus", "minus"), ("more", "less"))
 
 
+BASCULES = ("_toggle", "_tog")   # X-Plane écrit les deux (landing_01_light_tog)
+
+
 def est_bascule(commande):
-    return commande.endswith("_toggle")
+    return commande.endswith(BASCULES)
+
+
+def base_bascule(commande):
+    """« sim/lights/landing_01_light_tog » → « sim/lights/landing_01_light »."""
+    for fin in BASCULES:
+        if commande.endswith(fin):
+            return commande[: -len(fin)]
+    return commande
 
 
 @dataclass(frozen=True)
@@ -137,7 +148,7 @@ class Catalogue:
         remplacée par la paire qui existe (park_brake_toggle → park_brake_set / _release) ;
         sinon (None, None) : il faudra la bascule et l'état lu dans X-Plane."""
         if est_bascule(commande):
-            base = commande[: -len("_toggle")]
+            base = base_bascule(commande)
             noms = self._commandes()
             for on, off in PAIRES:
                 if base + on in noms and base + off in noms:
@@ -147,6 +158,11 @@ class Catalogue:
         for on, off in PAIRES:
             if commande.endswith(off) and autre:             # « _off » choisi : on remet dans l'ordre
                 return autre, commande
+        if autre is None:            # bascule sans suffixe qui a sa paire (monitor_audio_nav1
+            noms = self._commandes()  # → monitor_audio_nav1_on / _off)
+            for on, off in PAIRES:
+                if commande + on in noms and commande + off in noms:
+                    return commande + on, commande + off
         return commande, autre
 
     def sens_inverse(self, commande):

@@ -58,7 +58,7 @@ fd_gauche:
       command_off: [sim/lights/landing_01_light_off, sim/lights/landing_02_light_off]
     ```
 
-    De même pour un poussoir (`commands`) : `inputs: {4: [commande_1, commande_2]}`, et pour un encodeur en mode commande (`command_up`, `command_down`). Les noms du [dictionnaire](dictionnaire.md) sont acceptés dans la liste. Avec `state_dataref`, l'état de l'avion n'est suivi que par ce seul dataref : réservez la liste aux commandes qui vont ensemble.
+    De même pour un poussoir (`commands`) : `inputs: {4: [commande_1, commande_2]}`, et pour un encodeur en mode commande (`command_up`, `command_down`). Les noms du [dictionnaire](dictionnaire.md) sont acceptés dans la liste. L'assistant de la page Cartes l'écrit aussi : « Ajouter une autre commande » à son étape 2. Avec `state_dataref`, l'état de l'avion n'est suivi que par ce seul dataref : réservez la liste aux commandes qui vont ensemble.
 - `toggle_command` + `state_dataref` + `state_on` : pour un interrupteur que le simulateur ne connaît qu'en bascule ; la commande est répétée tant que l'avion n'est pas dans la position du matériel.
 - `command_on` / `command_off` + `state_dataref` : interrupteur à commandes haut / bas (FD BARS du BAe 146) ; la commande n'est envoyée que si l'avion n'est pas déjà dans la bonne position, au plus trois fois.
 - `invert: true` : la position « on » est l'entrée au repos (barre DISENGAGE baissée).

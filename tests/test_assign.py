@@ -372,5 +372,61 @@ class TestListe(unittest.TestCase):
             self.assertEqual(assign.liste(os.path.join(d, "absent"), "nano"), [])
 
 
+class TestPlusieursCommandes(unittest.TestCase):
+    """Deux commandes sur la même entrée, choisies l'une après l'autre dans l'assistant."""
+
+    def test_interrupteur_deux_phares(self):
+        nom, spec = assign.construire(
+            Detection("interrupteur", [7]), Element(COMMANDE, "sim/lights/landing_02_light_on"),
+            {"commande_on": "sim/lights/landing_02_light_on",
+             "commande_off": "sim/lights/landing_02_light_off",
+             "en_plus": [{"commande_on": "sim/lights/landing_01_light_on",
+                          "commande_off": "sim/lights/landing_01_light_off"}]})
+        self.assertEqual(spec["command_on"], ["sim/lights/landing_01_light_on",
+                                              "sim/lights/landing_02_light_on"])
+        self.assertEqual(spec["command_off"], ["sim/lights/landing_01_light_off",
+                                               "sim/lights/landing_02_light_off"])
+        sw = controls.make(nom, spec)                  # le cockpit l'accepte tel quel
+        self.assertEqual(sw.command_on[0], "sim/lights/landing_01_light_on")
+
+    def test_poussoir_et_encodeur(self):
+        _n, spec = assign.construire(Detection("poussoir", [3]),
+                                     Element(COMMANDE, "sim/systems/wipers2_up"),
+                                     {"en_plus": [{"commande": "sim/systems/wipers_up"}]})
+        self.assertEqual(spec["inputs"], {3: ["sim/systems/wipers_up", "sim/systems/wipers2_up"]})
+        _n, spec = assign.construire(Detection("encodeur", [2, 3]),
+                                     Element(COMMANDE, "b/up"),
+                                     {"commande_plus": "b/up", "commande_moins": "b/dn",
+                                      "en_plus": [{"commande_plus": "a/up",
+                                                   "commande_moins": "a/dn"}]})
+        self.assertEqual((spec["command_up"], spec["command_down"]),
+                         (["a/up", "b/up"], ["a/dn", "b/dn"]))
+
+    def test_bascule_tog_du_172(self):
+        """X-Plane écrit aussi les bascules « _tog » (phares du C172) : la paire _on / _off
+        est proposée, comme pour « _toggle »."""
+        c = Catalogue.construire(None, [{"name": n, "description": ""} for n in (
+            "sim/lights/landing_01_light_tog", "sim/lights/landing_01_light_on",
+            "sim/lights/landing_01_light_off")], [])
+        self.assertEqual(c.paire("sim/lights/landing_01_light_tog"),
+                         ("sim/lights/landing_01_light_on", "sim/lights/landing_01_light_off"))
+
+    def test_bascule_sans_suffixe(self):
+        """monitor_audio_nav1 bascule ; sa paire monitor_audio_nav1_on / _off existe."""
+        c = Catalogue.construire(None, [{"name": n, "description": ""} for n in (
+            "sim/audio_panel/monitor_audio_nav1", "sim/audio_panel/monitor_audio_nav1_on",
+            "sim/audio_panel/monitor_audio_nav1_off")], [])
+        self.assertEqual(c.paire("sim/audio_panel/monitor_audio_nav1"),
+                         ("sim/audio_panel/monitor_audio_nav1_on",
+                          "sim/audio_panel/monitor_audio_nav1_off"))
+
+    def test_bascule_refusee(self):
+        with self.assertRaises(assign.AssignError):
+            assign.construire(Detection("interrupteur", [7]),
+                              Element(COMMANDE, "sim/lights/beacon_lights_toggle"),
+                              {"etat": "sim/cockpit/electrical/beacon_lights_on",
+                               "en_plus": [{"commande_on": "x/on", "commande_off": "x/off"}]})
+
+
 if __name__ == "__main__":
     unittest.main()

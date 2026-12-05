@@ -6,7 +6,7 @@ le matériel du produit de sa carte. Sans Qt : la page ne fait qu'afficher ces l
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..hw import cards
 
@@ -98,6 +98,10 @@ def lignes(cockpit, statuts):
         detail = " · ".join(x for x in (_raison(statut, e), materiel(spec.product)) if x)   # le problème d'abord
         infobulle = (f"{inst.label}\ncarte « {inst.card} » ({spec.product}) : {statut}")
         out.append(Ligne(inst.id, groupe(inst), nom_court(inst.label), detail, e, infobulle))
+    # deux noms courts pareils (« Assignations (d1) », « Assignations (tq) ») : le nom entier
+    courts = [l.nom for l in out]
+    labels = {i.id: i.label for i in cockpit.instruments.values()}
+    out = [l if courts.count(l.nom) == 1 else replace(l, nom=labels[l.id]) for l in out]
     rang = {g: n for n, g in enumerate(GROUPES)}
     return sorted(out, key=lambda l: rang[l.groupe])     # tri stable : l'ordre du profil reste
 

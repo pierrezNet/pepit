@@ -376,8 +376,10 @@ class Encoder(Control):
     def describe(self):
         mode = "en boucle" if self.wrap else "borné"
         if self.commands:
-            return (f"encodeur {self.indexes} → {self.commands[0].rsplit('/', 1)[-1]}"
-                    f" / {self.commands[1].rsplit('/', 1)[-1]}")
+            def court(c):
+                return " + ".join(x.rsplit("/", 1)[-1] for x in ([c] if isinstance(c, str) else c))
+            return (f"encodeur {self.indexes} → {court(self.commands[0])}"
+                    f" / {court(self.commands[1])}")
         return f"encodeur {self.indexes}, {self.min}..{self.max} par {self.step}, {mode}"
 
 

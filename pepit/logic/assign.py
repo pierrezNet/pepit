@@ -71,8 +71,42 @@ def construire(detection, cible, options=None, card_active_level=1):
     """(nom proposé, paramètres YAML) de la commande. `cible` : catalogue.Element ;
     `options` : commande_on, commande_off (interrupteur), etat, etat_on (bascule sans
     paire : état lu dans X-Plane), valeur_on, valeur_off (interrupteur sur un dataref),
-    libelles, defaut, valeurs (sélecteur), min, max, pas, boucle (encodeur)."""
+    libelles, defaut, valeurs (sélecteur), min, max, pas, boucle (encodeur) ; en_plus :
+    commandes choisies avant celle-ci, envoyées avec elle dans l'ordre ([{commande}] pour un
+    poussoir, [{commande_on, commande_off}] pour un interrupteur, [{commande_plus,
+    commande_moins}] pour un encodeur) : les deux phares sur un seul interrupteur."""
     o = dict(options or {})
+    en_plus = list(o.pop("en_plus", None) or [])
+    nom, spec = _construire(detection, cible, o, card_active_level)
+    if not en_plus:
+        return nom, spec
+    if spec["type"] == "commands":
+        i = next(iter(spec["inputs"]))
+        spec["inputs"][i] = _liste([p.get("commande") for p in en_plus], spec["inputs"][i])
+    elif spec["type"] == "switch" and "fonction" not in spec and "toggle_command" not in spec:
+        spec["command_on"] = _liste([p.get("commande_on") for p in en_plus], spec.get("command_on"))
+        off = _liste([p.get("commande_off") for p in en_plus], spec.get("command_off"))
+        if off:
+            spec["command_off"] = off
+    elif spec["type"] == "encoder" and "command_up" in spec:
+        spec["command_up"] = _liste([p.get("commande_plus") for p in en_plus], spec["command_up"])
+        spec["command_down"] = _liste([p.get("commande_moins") for p in en_plus],
+                                      spec["command_down"])
+    else:
+        raise AssignError("plusieurs commandes : seulement des commandes X-Plane envoyées"
+                          " telles quelles (pas une bascule suivie par un état, une fonction"
+                          " du dictionnaire ou une valeur écrite)")
+    return nom, spec
+
+
+def _liste(avant, derniere):
+    """Les commandes dans l'ordre (celles d'avant, puis la dernière), sans les vides : une
+    seule → son nom, plusieurs → une liste."""
+    noms = [n for n in avant if n] + ([derniere] if derniere else [])
+    return None if not noms else noms[0] if len(noms) == 1 else noms
+
+
+def _construire(detection, cible, o, card_active_level):
     kind, inputs = detection.kind, list(detection.inputs)
     nom = o.get("nom") or nom_court(cible.name)
     invert = detection.active_level != card_active_level   # actionné = entrée au repos électrique

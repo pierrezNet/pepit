@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDou
 
 from ..logic import assign
 from ..logic.catalogue import (AVION, COMMANDE, DATAREF, FONCTION, ORIGINES, PEPIT, XPLANE,
-                               Catalogue, acceptables)
+                               Catalogue, acceptables, est_bascule)
 from ..logic.learn import Learner
 from ..logic.sim_controls import cadence
 from ..sim import xplane_catalog
@@ -40,6 +40,13 @@ ETIQUETTES = {FONCTION: "fonction", COMMANDE: "commande", DATAREF: "dataref"}
 FILTRES = {PEPIT: "Pepit (dictionnaire, vérifié)", AVION: "Avion", XPLANE: "X-Plane (sim/…)"}
 AFFICHES = 60            # résultats montrés au plus
 
+
+
+def _commandes(v):
+    """Une commande ou une liste de commandes → liste (vide si rien)."""
+    if not v:
+        return []
+    return [v] if isinstance(v, str) else [c for c in v if c]
 
 class _Arrivee(QObject):
     """Résultats des lectures faites dans un fil (liste d'X-Plane, valeur en direct)."""
@@ -154,6 +161,22 @@ class AssignDialog(QDialog):
         self.reconnu.setFont(f)
         self.reconnu.setAlignment(Qt.AlignCenter)
         lay.addWidget(self.reconnu, 1)
+        # interrupteur ou poussoir : la durée ne suffit pas toujours (un interrupteur basculé
+        # puis remis vite ressemble à un appui) ; on peut corriger
+        self.type_choix = QWidget()
+        tl = QHBoxLayout(self.type_choix)
+        tl.setContentsMargins(0, 0, 0, 0)
+        tl.addWidget(QLabel("C'est :"))
+        self.type_inter = QRadioButton("un interrupteur (il reste dans sa position)")
+        self.type_pous = QRadioButton("un poussoir (il revient seul)")
+        groupe_type = QButtonGroup(self.type_choix)
+        for b in (self.type_inter, self.type_pous):
+            groupe_type.addButton(b)
+            tl.addWidget(b)
+        tl.addStretch()
+        self.type_inter.toggled.connect(self._type_corrige)
+        self.type_choix.hide()
+        lay.addWidget(self.type_choix)
         # interrupteur : sa position actuelle, pour ne pas inverser ON et OFF
         self.position = QWidget()
         pl = QHBoxLayout(self.position)
@@ -201,8 +224,25 @@ class AssignDialog(QDialog):
                       f" « Créer le profil du {avion} ».</span>")
         return texte
 
+    def _type_corrige(self, _on=None):
+        """L'utilisateur corrige : interrupteur ou poussoir."""
+        if self.detection is None or self.detection.kind not in ("interrupteur", "poussoir"):
+            return
+        kind = "interrupteur" if self.type_inter.isChecked() else "poussoir"
+        self._type_force = kind
+        if kind == self.detection.kind:
+            return
+        self.detection = replace(self.detection, kind=kind, message="")
+        self.reconnu.setText(self.detection.describe().capitalize())
+        self.position.setVisible(kind == "interrupteur")
+
     def _recommencer(self):
         self.profil_info.setText(self._profil_texte())
+        if hasattr(self, "type_choix"):
+            self.type_choix.hide()
+        self._type_force = None
+        if hasattr(self, "en_plus"):
+            self._vider_en_plus()
         self.learner.reset([v if v is not None else 0 for v in self.view.state])
         self.detection = None
         self.reconnu.setText("En attente…")
@@ -219,8 +259,19 @@ class AssignDialog(QDialog):
         self.detection = self.learner.result()
         if self.detection is None:
             return
+        force = getattr(self, "_type_force", None)   # choix de l'utilisateur : il reste
+        if force and self.detection.kind in ("interrupteur", "poussoir") \
+                and self.detection.kind != force:
+            self.detection = replace(self.detection, kind=force, message="")
         self.reconnu.setText(self.detection.describe().capitalize())
         self.position.setVisible(self.detection.kind == "interrupteur")
+        simple = self.detection.kind in ("interrupteur", "poussoir")
+        self.type_choix.setVisible(simple)
+        if simple:
+            bouton = self.type_inter if self.detection.kind == "interrupteur" else self.type_pous
+            bouton.blockSignals(True)
+            bouton.setChecked(True)
+            bouton.blockSignals(False)
         notes = [self.detection.message] if self.detection.message else []
         prises = self._entrees_prises()
         self._miennes = self._affectations()
@@ -350,7 +401,87 @@ class AssignDialog(QDialog):
         self.options = QWidget()
         self.options_lay = QFormLayout(self.options)
         lay.addWidget(self.options)
+        # plusieurs commandes pour la même entrée (les deux phares sur un interrupteur)
+        plus = QHBoxLayout()
+        self.plus_info = QLabel()
+        self.plus_info.setWordWrap(True)
+        plus.addWidget(self.plus_info, 1)
+        self.plus_btn = QPushButton("Ajouter une autre commande")
+        self.plus_btn.setToolTip("Garde la commande choisie et en fait choisir une autre :"
+                                 " l'entrée enverra les deux, dans l'ordre (les deux phares sur"
+                                 " un seul interrupteur)")
+        self.plus_btn.clicked.connect(self._ajouter_commande)
+        self.plus_effacer = QPushButton("Retirer les commandes ajoutées")
+        self.plus_effacer.clicked.connect(lambda: self._vider_en_plus())
+        plus.addWidget(self.plus_btn)
+        plus.addWidget(self.plus_effacer)
+        lay.addLayout(plus)
+        self.en_plus = []
+        self._maj_plus()
         return w
+
+    # ------------------------------------------------------------ plusieurs commandes
+    def _entree_en_plus(self):
+        """(la commande choisie et sa paire, telle que construire() l'attend dans en_plus,
+        ou None ; la raison quand elle ne peut pas s'ajouter à d'autres)."""
+        e, d = self.cible, self.detection
+        if e is None or d is None:
+            return None, "Choisissez d'abord une commande."
+        if not e.is_command or e.is_switch_function:
+            return None, ("Seules des commandes X-Plane peuvent s'enchaîner, pas une valeur"
+                          " écrite ni une fonction d'interrupteur du dictionnaire.")
+        o = self._lire_options()
+        if d.kind == "poussoir":
+            return {"commande": e.name}, ""
+        if d.kind == "interrupteur":
+            if not o.get("commande_off") and (o.get("etat") or est_bascule(e.name)):
+                return None, (f"« {e.name.rsplit('/', 1)[-1]} » est une bascule sans paire ON /"
+                              " OFF : elle ne s'enchaîne pas. Mettez une commande dans"
+                              " « Commande pour OFF » (une paire …_on / …_off), ou choisissez"
+                              " une commande qui a sa paire.")
+            return {"commande_on": o.get("commande_on") or e.name,
+                    "commande_off": o.get("commande_off")}, ""
+        if d.kind == "encodeur":
+            if not o.get("commande_moins"):
+                return None, "Remplissez d'abord la commande du sens inverse."
+            return {"commande_plus": o.get("commande_plus") or e.name,
+                    "commande_moins": o["commande_moins"]}, ""
+        return None, "Un sélecteur écrit une valeur : une seule par position."
+
+    def _maj_plus(self):
+        if not hasattr(self, "plus_btn"):
+            return
+        self.plus_btn.setEnabled(self.cible is not None and self.detection is not None
+                                 and self.detection.kind != "selecteur")
+        self.plus_effacer.setVisible(bool(self.en_plus))
+        if self.en_plus:
+            noms = []
+            for p in self.en_plus:
+                paire = [v.rsplit("/", 1)[-1] for v in p.values() if v]
+                noms.append(" / ".join(paire))
+            self.plus_info.setText("<b>Déjà choisies</b> (envoyées avant celle-ci, dans"
+                                   " l'ordre) : " + " ; ".join(noms)
+                                   + ". Choisissez la suivante, ou « Suivant ».")
+        else:
+            self.plus_info.setText("")
+
+    def _ajouter_commande(self):
+        entree, raison = self._entree_en_plus()
+        if entree is None:
+            self.plus_info.setText(f"<span style='color:#e0a030'>{raison}</span>")
+            return
+        self.en_plus.append(entree)
+        for liste in (self.bouge_liste, self.resultats):   # à choisir : la suivante
+            liste.blockSignals(True)
+            liste.setCurrentRow(-1)
+            liste.clearSelection()
+            liste.blockSignals(False)
+        self._choisir(None)
+        self._maj_plus()
+
+    def _vider_en_plus(self):
+        self.en_plus = []
+        self._maj_plus()
 
     def _charger_catalogue(self):
         ctx = self.ctx
@@ -624,6 +755,7 @@ class AssignDialog(QDialog):
         self.cible = e
         self._etat_suivant()
         self._construire_options()
+        self._maj_plus()
         if e is None:
             self.detail.clear()
             self._valeur_timer.stop()
@@ -700,7 +832,7 @@ class AssignDialog(QDialog):
                               " le dataref d'état ci-dessous.")
                 note.setWordWrap(True)
                 self.options_lay.addRow(note)
-            elif e.name.endswith("_toggle"):
+            elif est_bascule(e.name):
                 note = QLabel(f"Plutôt que la bascule, la paire {on.rsplit('/', 1)[-1]} /"
                               f" {off.rsplit('/', 1)[-1]} : l'interrupteur et l'avion restent d'accord.")
                 note.setWordWrap(True)
@@ -896,7 +1028,8 @@ class AssignDialog(QDialog):
             # laissé sur OFF : la position ON est l'autre
             detection = replace(detection, active_level=1 - detection.active_level)
         try:
-            nom, self.spec = assign.construire(detection, self.cible, self._lire_options(),
+            options = dict(self._lire_options(), en_plus=list(self.en_plus))
+            nom, self.spec = assign.construire(detection, self.cible, options,
                                                self.view.detected.type.active_level)
         except assign.AssignError as e:
             self.detail.setText(f"<span style='color:#e55'>{e}</span>")
@@ -940,7 +1073,7 @@ class AssignDialog(QDialog):
         self._essayer(True)                          # l'appui : une commande tout de suite
         cockpit = self.ctx.cockpit() if self.ctx else None
         spec = cockpit.dictionary.resolve(self.spec, "essai") if cockpit else self.spec
-        self._essai_cmd = next(iter(spec["inputs"].values()))   # nom X-Plane (fonction résolue)
+        self._essai_cmd = next(iter(spec["inputs"].values()))   # nom(s) X-Plane (fonction résolue)
         if self.spec.get("repeter"):                 # puis répétée, comme le vrai bouton
             self._essai_debut = self._essai_dernier = time.monotonic()
             self._essai_n = 1
@@ -973,7 +1106,8 @@ class AssignDialog(QDialog):
         if sim is None or pas is None or t - self._essai_dernier < pas:
             return
         self._essai_dernier = t
-        sim.command(self._essai_cmd)
+        for c in _commandes(self._essai_cmd):
+            sim.command(c)
         self._essai_n += 1
 
     def _essayer(self, on):
@@ -985,14 +1119,19 @@ class AssignDialog(QDialog):
         cockpit = self.ctx.cockpit()
         spec = cockpit.dictionary.resolve(self.spec, "essai") if cockpit else self.spec
         if spec["type"] == "commands":
-            cmd = next(iter(spec["inputs"].values()))
-            sim.command(cmd)
-            self.resultat.setText(f"Commande envoyée : {cmd}")
+            cmds = _commandes(next(iter(spec["inputs"].values())))
+            for c in cmds:
+                sim.command(c)
+            self.resultat.setText(f"Commande{'s' if len(cmds) > 1 else ''} envoyée"
+                                  f"{'s' if len(cmds) > 1 else ''} : {', '.join(cmds)}")
         elif spec["type"] == "switch":
-            cmd = spec.get("command_on" if on else "command_off") or spec.get("toggle_command")
-            if cmd:
-                sim.command(cmd)
-                self.resultat.setText(f"Commande envoyée : {cmd}")
+            cmds = _commandes(spec.get("command_on" if on else "command_off")
+                              or spec.get("toggle_command"))
+            if cmds:
+                for c in cmds:
+                    sim.command(c)
+                self.resultat.setText(f"Commande{'s' if len(cmds) > 1 else ''} envoyée"
+                                      f"{'s' if len(cmds) > 1 else ''} : {', '.join(cmds)}")
             else:
                 self.resultat.setText("Pas de commande pour cette position.")
         elif spec["type"] == "selector":

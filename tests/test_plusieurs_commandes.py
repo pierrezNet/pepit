@@ -49,5 +49,28 @@ class TestListes(unittest.TestCase):
                                                 ("cmd", "sim/systems/wipers2_up")])
 
 
+class TestAffichage(unittest.TestCase):
+    def test_page_simulateur(self):
+        """Un poussoir à deux commandes s'affiche (le profil se chargeait à moitié)."""
+        from pepit.panel.app import readable
+        self.assertEqual(readable(["sim/audio_panel/monitor_audio_nav1",
+                                   "sim/audio_panel/monitor_audio_dme"]),
+                         "MONITOR AUDIO NAV1 + MONITOR AUDIO DME")
+        c = cockpit({"enc": {"type": "encoder", "inputs": [1, 2],
+                             "command_up": ["a/up", "b/up"], "command_down": ["a/dn", "b/dn"]}})
+        self.assertIn("up + up", c.instruments["i"].controls["enc"].describe())
+
+    def test_noms_courts_distincts(self):
+        from pepit.logic import sommaire
+        c = config.parse({"cards": {"d1": {"product": "PEPIT-GENERIQUE"},
+                                    "tq": {"product": "TCA Q-Eng 1&2"}},
+                          "instruments": {
+                              "a": {"label": "Assignations (d1)", "card": "d1", "controls": {}},
+                              "b": {"label": "Assignations (tq)", "card": "tq", "controls": {}},
+                              "r": {"label": "Radio COM1 (écran)", "card": "d1", "controls": {}}}})
+        noms = sorted(l.nom for l in sommaire.lignes(c, {}))
+        self.assertEqual(noms, ["Assignations (d1)", "Assignations (tq)", "Radio COM1"])
+
+
 if __name__ == "__main__":
     unittest.main()

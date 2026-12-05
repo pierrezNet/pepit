@@ -127,6 +127,19 @@ fonctions:
   moteur4.manette:
     description: poussée demandée au moteur 4
     dataref: sim/cockpit2/engine/actuators/throttle_ratio[3]
+  # --- Mélange (moteurs à pistons) : 0 = étouffoir (coupé), 1 = plein riche
+  moteur1.melange:
+    description: richesse du mélange du moteur 1 (0 coupé, 1 plein riche)
+    dataref: sim/cockpit2/engine/actuators/mixture_ratio[0]
+  moteur2.melange:
+    description: richesse du mélange du moteur 2 (0 coupé, 1 plein riche)
+    dataref: sim/cockpit2/engine/actuators/mixture_ratio[1]
+  moteur3.melange:
+    description: richesse du mélange du moteur 3 (0 coupé, 1 plein riche)
+    dataref: sim/cockpit2/engine/actuators/mixture_ratio[2]
+  moteur4.melange:
+    description: richesse du mélange du moteur 4 (0 coupé, 1 plein riche)
+    dataref: sim/cockpit2/engine/actuators/mixture_ratio[3]
 
   # --- Masse
   masse.totale:

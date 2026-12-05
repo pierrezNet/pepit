@@ -15,7 +15,17 @@ la mise à jour (et celui de la publication sur GitHub).
   tête et est choisie, sans rien taper (X-Plane 12.1.4 et suivants, lecture seule).
 - Plusieurs commandes X-Plane pour une même position (YAML) : `command_on: [a, b]`,
   `inputs: {4: [a, b]}` ; par exemple les deux phares ou les deux essuie-glaces du RJ sur
-  un seul interrupteur.
+  un seul interrupteur. Dans l'assistant : « Ajouter une autre commande » à l'étape 2.
+- Page Simulateur : un instrument dont la vue ne peut pas s'afficher est signalé (en
+  rouge, et au journal) au lieu d'interrompre le chargement du profil ; deux instruments
+  au même nom court (« Assignations ») gardent leur nom entier dans la liste.
+- Assistant, étape 1 : « C'est : un interrupteur / un poussoir » corrige la détection
+  (un interrupteur basculé puis remis vite passait pour un poussoir). Une commande qui
+  bascule sans suffixe (monitor_audio_nav1) se voit proposer sa paire …_on / …_off.
+- Dictionnaire d'X-Plane : `moteur1.melange` à `moteur4.melange` (richesse du mélange,
+  0 coupé, 1 plein riche), pour une manette de mélange (`throttle_axis`).
+- Assistant : les bascules « …_tog » d'X-Plane (phares du C172) sont reconnues comme les
+  « …_toggle » : la paire …_on / …_off est proposée.
 - Page Simulateur : « Créer le profil du C172… » quand l'avion chargé n'a pas de profil ;
   les profils d'exemple sont rangés à part ; la liste est relue à chaque ouverture (dossier
   créé, renommé ou supprimé à la main). L'assistant dit dans quel profil il écrit, et
