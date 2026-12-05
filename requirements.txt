@@ -1,4 +1,6 @@
 # Interfaces graphiques (pepit-banc, pepit-cockpit) et configuration YAML.
-# La couche matérielle et la ligne de commande n'utilisent que la bibliothèque standard.
+# La couche matérielle et la ligne de commande n'utilisent que la bibliothèque standard ;
+# esptool : programmer une Wemos D1 mini (ESP8266) depuis Pepit.
 PySide6>=6.10
 PyYAML>=6.0
+esptool>=5.0

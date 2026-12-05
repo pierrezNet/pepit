@@ -204,6 +204,7 @@ class CardView(QWidget):
         abox.setVisible(bool(self.axes))
 
         if is_nano:
+            side.addWidget(self._build_programme())
             side.addWidget(self._build_ecran())
 
         # --- sorties (verrouillées)
@@ -735,6 +736,8 @@ class CardView(QWidget):
                 return
             if hasattr(self, "ecran_etat"):
                 self._ecran_presentation()
+            if hasattr(self, "programme_etat"):
+                self._programme_version()
         elif ev.kind == "input":
             self.activity.emit()
             self.input_seen.emit(ev.index, ev.value, ev.t)
@@ -787,6 +790,40 @@ class CardView(QWidget):
         self.log.insertItem(0, text)
         if self.log.count() > 300:
             self.log.takeItem(300)
+
+    # ------------------------------------------------------------------ programme du Nano
+    def _build_programme(self):
+        box = QGroupBox("Programme de la carte")
+        lay = QHBoxLayout(box)
+        self.programme_etat = QLabel()
+        self.programme_etat.setWordWrap(True)
+        lay.addWidget(self.programme_etat, 1)
+        bouton = QPushButton("Programmer cette carte…")
+        bouton.setToolTip("Téléverse le programme générique Pepit fourni avec cette version")
+        bouton.clicked.connect(self._programmer)
+        lay.addWidget(bouton)
+        self._programme_version()
+        return box
+
+    def _programme_version(self):
+        from ..hw import programmer
+        accueil = getattr(self.card, "nano", None) or {}
+        carte, fournie = accueil.get("version"), programmer.version_fournie()
+        if carte is None:
+            texte = "Version du programme : en attente de la présentation de la carte."
+        elif programmer.plus_ancienne(carte, fournie):
+            texte = (f"<b>Version {carte}</b> : Pepit fournit la version {fournie}."
+                     " Mettez la carte à jour.")
+        else:
+            texte = f"Version {carte} : à jour."
+        self.programme_etat.setText(texte)
+
+    def _programmer(self):
+        from .programmer_dialog import ProgrammerDialog
+        accueil = getattr(self.card, "nano", None) or {}
+        dialogue = ProgrammerDialog(self.detected.info.path, self.hub, self.carte,
+                                    accueil.get("version"), self)
+        dialogue.exec()
 
     # ------------------------------------------------------------------ écran du Nano
     # écrans pilotés en direct : broches nommées comme sur l'écran (et leur rôle)

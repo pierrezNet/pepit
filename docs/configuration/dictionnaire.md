@@ -73,9 +73,9 @@ Un nom qui contient `/` est un vrai dataref ou une vraie commande, gardé tel qu
 ## Consulter le dictionnaire
 
 ```sh
-bin/pepit fonctions                                   # base X-Plane
-bin/pepit fonctions config/avions/bae146-jf           # base + fonctions du 146
-bin/pepit fonctions config/avions/bae146-jf --filtre pa.mode
+pepit fonctions                                   # base X-Plane
+pepit fonctions config/avions/bae146-jf           # base + fonctions du 146
+pepit fonctions config/avions/bae146-jf --filtre pa.mode
 ```
 
 ```

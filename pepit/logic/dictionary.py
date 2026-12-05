@@ -37,7 +37,9 @@ from pathlib import Path
 
 import yaml
 
-DICTIONARY_DIR = Path(__file__).resolve().parents[2] / "config" / "dictionnaire"
+from ..chemins import FOURNI
+
+DICTIONARY_DIR = FOURNI / "dictionnaire"            # fourni avec le programme
 
 # champ du dictionnaire → paramètre de la commande, pour « fonction: »
 FIELD_TO_PARAM = {

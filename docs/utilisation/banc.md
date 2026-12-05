@@ -1,7 +1,7 @@
 # La page Cartes
 
 ```sh
-bin/pepit-cartes
+pepit-cartes
 ```
 
 La page Cartes, le banc de test, montre les cartes **telles qu'elles sont**, sans logique ni simulateur. C'est l'outil pour vérifier un câblage, trouver le numéro d'une entrée ou d'une sortie, et diagnostiquer une pièce.
@@ -94,7 +94,7 @@ Ouvrir la page pendant que le cockpit tourne ne relance pas l'initialisation du 
 ## Mode développement
 
 ```sh
-bin/pepit-cartes --dev
+pepit-cartes --dev
 ```
 
 Pepit se relance de lui-même dès qu'un fichier Python du projet est enregistré.

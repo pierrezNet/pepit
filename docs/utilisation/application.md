@@ -3,9 +3,9 @@
 Pepit est **une seule application**, qui tourne en fond, avec trois pages. Chaque lanceur ouvre une page :
 
 ```sh
-bin/pepit-simulateur      # le cockpit, relié à X-Plane
-bin/pepit-cartes          # le banc de test des cartes
-bin/pepit-peripheriques   # les périphériques USB, leur accès et leur historique
+pepit-simulateur      # le cockpit, relié à X-Plane
+pepit-cartes          # le banc de test des cartes
+pepit-peripheriques   # les périphériques USB, leur accès et leur historique
 ```
 
 Les trois pages se partagent **une seule fenêtre**. Si Pepit tourne déjà, le lanceur n'ouvre pas un second programme : il affiche sa page dans la fenêtre de Pepit, puis s'arrête.
@@ -33,26 +33,26 @@ Chaque carte n'est ouverte qu'une fois, pour toutes les pages : on peut regarder
 ## Démarrer sans fenêtre
 
 ```sh
-bin/pepit-simulateur --fond
+pepit-simulateur --fond
 ```
 
-Pepit démarre alors avec la seule icône de la barre du haut : le cockpit tourne, les pages s'ouvrent à la demande. Pour qu'il démarre avec la session, créez le fichier `~/.config/autostart/pepit.desktop` (en remplaçant le chemin par celui de votre dossier Pepit) :
+Pepit démarre alors avec la seule icône de la barre du haut : le cockpit tourne, les pages s'ouvrent à la demande. Pour qu'il démarre avec la session, créez le fichier `~/.config/autostart/pepit.desktop` (en remplaçant `vous` par votre nom d'utilisateur ; depuis un clone git, mettez le chemin de `bin/pepit-simulateur`) :
 
 ```ini
 [Desktop Entry]
 Type=Application
 Name=Pepit
-Exec=/home/vous/pepit/bin/pepit-simulateur --fond
+Exec=/home/vous/.local/bin/pepit-simulateur --fond
 X-GNOME-Autostart-enabled=true
 ```
 
 ## Mode développement
 
 ```sh
-bin/pepit-simulateur --dev config/avions/bae146-jf
+pepit-simulateur --dev config/avions/bae146-jf
 ```
 
 Pepit se relance tout seul à chaque modification d'un fichier Python ou YAML du projet. S'il plante, il est relancé à la correction suivante.
 
 !!! note "Anciens lanceurs"
-    `bin/pepit-banc` et `bin/pepit-cockpit` existent encore : ils ouvrent la page Cartes et la page Simulateur.
+    `pepit-banc` et `pepit-cockpit` existent encore : ils ouvrent la page Cartes et la page Simulateur.

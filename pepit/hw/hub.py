@@ -28,6 +28,7 @@ class DeviceHub:
         self.cards = {}            # chemin hidraw -> Card ouverte
         self._ident = {}           # chemin -> (produit, port) au moment de l'ouverture
         self._drivers = {}         # chemin -> {« cockpit », …}
+        self.reserves = set()      # ports réservés (carte en cours de programmation)
 
     def refresh(self):
         """Relit les cartes branchées ; referme celles qui sont parties ou perdues."""
@@ -42,6 +43,9 @@ class DeviceHub:
         """La carte ouverte pour `detected` (ouverte maintenant si besoin).
         Lève PermissionError ou OSError si elle ne peut pas être ouverte."""
         path = detected.info.path
+        if path in self.reserves:
+            import errno
+            raise OSError(errno.EBUSY, f"{path} : carte en cours de programmation")
         card = self.cards.get(path)
         if card is not None and (self._ident[path] != _identity(detected) or not card.alive):
             self._close(path)
@@ -61,6 +65,17 @@ class DeviceHub:
 
     def drivers(self, card):
         return frozenset(self._drivers.get(card.info.path, ()))
+
+    # ------------------------------------------------------------ programmation
+    def reserver(self, path):
+        """Libère le port (la carte ouverte est refermée) et le garde fermé pour tous
+        (cockpit, banc) jusqu'à `liberer` : le temps de téléverser un programme."""
+        self.reserves.add(path)
+        if path in self.cards:
+            self._close(path)
+
+    def liberer(self, path):
+        self.reserves.discard(path)
 
     # ------------------------------------------------------------ fin
     def _close(self, path):

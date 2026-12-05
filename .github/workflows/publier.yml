@@ -1,0 +1,68 @@
+# Publie une version de Pepit quand une étiquette vX.Y.Z est poussée :
+#   git tag v0.1.0 && git push origin v0.1.0
+# L'étiquette doit correspondre à pepit/__init__.py (__version__), et CHANGELOG.md doit avoir
+# une section « ## 0.1.0 » (les nouveautés affichées par Pepit avant la mise à jour).
+#
+# La publication contient :
+#   - pepit-X.Y.Z.tar.gz : le programme (git archive) et, dans firmware/, le programme
+#     générique des cartes compilé (Nano, Nano ancien chargeur, D1 mini) ;
+#   - installer-pepit.sh : l'installation sans git.
+# GitHub donne l'empreinte SHA-256 de chaque fichier ; Pepit la vérifie avant d'installer.
+name: Publier une version
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Version
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          python -c "import pepit, sys; sys.exit(pepit.__version__ != '$VERSION')" \
+            || { echo "::error::$GITHUB_REF_NAME ne correspond pas à pepit/__init__.py"; exit 1; }
+          awk -v v="## $VERSION" '$0 == v {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "::error::CHANGELOG.md : pas de section « ## $VERSION »"; exit 1; }
+
+      - name: Tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+          pip install -r requirements.txt
+          QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -t .
+
+      - name: Programme des cartes
+        run: |
+          pip install platformio
+          pio run -d arduino/pepit_nano -e nano -e nano_ancien -e d1_mini
+
+      - name: Archive
+        run: |
+          D="pepit-$VERSION"
+          mkdir -p dist/stage
+          git archive --format=tar --prefix="$D/" HEAD | tar -x -C dist/stage
+          mkdir "dist/stage/$D/firmware"
+          B=arduino/pepit_nano/.pio/build
+          cp "$B/nano/firmware.hex"        "dist/stage/$D/firmware/pepit_nano-nano.hex"
+          cp "$B/nano_ancien/firmware.hex" "dist/stage/$D/firmware/pepit_nano-nano_ancien.hex"
+          cp "$B/d1_mini/firmware.bin"     "dist/stage/$D/firmware/pepit_nano-d1_mini.bin"
+          tar -C dist/stage -czf "dist/$D.tar.gz" "$D"
+          cp installer-pepit.sh dist/
+
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "dist/pepit-$VERSION.tar.gz" \
+            dist/installer-pepit.sh --title "Pepit $VERSION" --notes-file notes.md

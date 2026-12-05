@@ -1,0 +1,18 @@
+# Nouveautés de Pepit
+
+Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
+la mise à jour (et celui de la publication sur GitHub).
+
+## 0.1.0
+
+Première version publiée.
+
+- Installation sans git : `bash installer-pepit.sh` (voir la page Installation de la doc).
+  Pepit vérifie, si vous l'acceptez, qu'une nouvelle version est publiée et sait
+  l'installer lui-même ; vos réglages (dossier `~/Pepit`) ne sont jamais touchés.
+- « Programmer cette carte » : le programme générique se téléverse depuis Pepit (page
+  Cartes ou Périphériques), sans PlatformIO. Arduino Nano (avrdude) et Wemos D1 mini.
+- Programme générique (version 2) : Wemos D1 mini, écrans sans module I2C (LCD 16 × 2 en
+  direct, écran graphique 12864 ST7920 en série), réglés dans la page Cartes.
+- Pages Simulateur, Cartes et Périphériques ; assistant d'assignation ; cartes
+  OpenCockpits, EFDE, manettes, IOCP (wifi et USB), Arduino au programme générique.

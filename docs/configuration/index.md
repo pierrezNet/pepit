@@ -32,7 +32,7 @@ cards:
     port: 8092
 ```
 
-- `product` est le nom USB affiché par `bin/pepit list` (ou `IOCP` pour une [carte wifi](../materiel/cartes-wifi.md)).
+- `product` est le nom USB affiché par `pepit list` (ou `IOCP` pour une [carte wifi](../materiel/cartes-wifi.md)).
 - `usb_port` (par exemple `"1-14"`) distingue deux cartes identiques : branchez-les toujours sur les mêmes prises.
 
 ## Un avion est un dossier

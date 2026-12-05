@@ -385,6 +385,9 @@ class Engine:
         if node is None:
             self.status[cid] = "non trouvée"
             return
+        if node in getattr(self.hub, "reserves", ()):
+            self.status[cid] = f"en attente : carte en cours de programmation ({node})"
+            return
         try:
             self.links[cid] = SerialLink(node, spec.vitesse).start()
         except OSError as e:
@@ -422,6 +425,9 @@ class Engine:
         node = self._serial_node(spec)
         if node is None:
             self.status[cid] = "non trouvée"
+            return
+        if node in getattr(self.hub, "reserves", ()):
+            self.status[cid] = f"en attente : carte en cours de programmation ({node})"
             return
         try:
             link = self.iocp_links[cid] = IocpSerie(node, spec.vitesse).start()

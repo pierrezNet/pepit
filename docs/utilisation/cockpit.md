@@ -1,10 +1,10 @@
 # La page Simulateur
 
 ```sh
-bin/pepit-simulateur                                # le dernier profil utilisé
-bin/pepit-simulateur config/avions/b738-laminar     # Boeing 737-800 de Laminar
-bin/pepit-simulateur config/avions/bae146-jf        # BAe 146 de Just Flight
-bin/pepit-simulateur config/avions/rj85-simule      # Avro RJ85, logique simulée, sans X-Plane
+pepit-simulateur                                # le dernier profil utilisé
+pepit-simulateur config/avions/b738-laminar     # Boeing 737-800 de Laminar
+pepit-simulateur config/avions/bae146-jf        # BAe 146 de Just Flight
+pepit-simulateur config/avions/rj85-simule      # Avro RJ85, logique simulée, sans X-Plane
 ```
 
 La page Simulateur, c'est le cockpit : elle ouvre les cartes déclarées par le profil d'avion, exécute la logique de chaque instrument, met à jour les afficheurs, voyants et aiguilles, et dialogue avec X-Plane. Elle tourne même cachée (voir [L'application](application.md)).
@@ -28,7 +28,7 @@ L'instrument choisi, la largeur de la liste et le journal déplié ou non sont r
 Après une modification d'un YAML, cliquez sur « Recharger la configuration », ou lancez Pepit en mode développement :
 
 ```sh
-bin/pepit-simulateur --dev config/avions/bae146-jf
+pepit-simulateur --dev config/avions/bae146-jf
 ```
 
 Il se relance alors tout seul à chaque modification d'un fichier Python, et revient sur la page qui était affichée. Un YAML modifié recharge seulement le profil, sans relancer Pepit : la page affichée et l'assistant « Assigner » restent ouverts. Les fichiers que Pepit écrit lui-même (assignations, réglages d'écran) ne provoquent pas de rechargement en plus.

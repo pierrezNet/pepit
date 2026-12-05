@@ -137,7 +137,9 @@ def trame_ecran(spec, carte="nano"):
 
 # câblage des écrans en direct, par carte (sa prise USB) : réglé dans la page Cartes, valable
 # pour tous les profils ; un « ecran: » dans materiel.yaml passe avant
-FICHIER_ECRANS = Path(__file__).resolve().parents[2] / "config" / "nano.yaml"
+from ..chemins import reglage  # noqa: E402
+
+FICHIER_ECRANS = reglage("nano.yaml")
 _ENTETE = """\
 # Écrans LCD branchés en direct (sans module I2C) sur les cartes au programme générique
 # Pepit (Nano, D1 mini), écrit par la page Cartes. Par prise USB (« port 1-14 » dans la

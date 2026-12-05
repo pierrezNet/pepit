@@ -116,9 +116,10 @@ class PeripheriquesPage(QMainWindow):
     # un périphérique a été renommé (clé) : les autres pages mettent leurs noms à jour
     renamed = Signal(str)
 
-    def __init__(self, watcher):
+    def __init__(self, watcher, hub=None):
         super().__init__()
         self.watcher = watcher
+        self.hub = hub              # concentrateur : réserver le port d'une carte à programmer
         self.settings = QSettings("pepit", "app")
         self.setWindowTitle("Pepit — périphériques")
         remember(self, "peripheriques", (1150, 600))
@@ -254,6 +255,9 @@ class PeripheriquesPage(QMainWindow):
             return
         menu = QMenu(self)
         menu.addAction("Renommer…", lambda: self.rename(key))
+        port = self._port_arduino(key)
+        if port is not None:
+            menu.addAction("Programmer en carte Pepit…", lambda: self.programmer(port))
         if self.watcher.names.get(key):
             menu.addAction("Reprendre le nom annoncé", lambda: self._set_name(key, ""))
         seen = self.watcher.history.seen.get(key)
@@ -261,6 +265,22 @@ class PeripheriquesPage(QMainWindow):
             menu.addSeparator()
             menu.addAction("Oublier ce périphérique", lambda: self._forget(key))
         menu.exec(table.viewport().mapToGlobal(pos))
+
+    def _port_arduino(self, key):
+        """Port série (/dev/ttyUSB0) du périphérique, si c'est une puce d'Arduino branchée."""
+        from ..hw import nano
+        for dev in self.watcher.devices:
+            if dev.key == key and dev.vid_pid.lower() in nano.PUCES:
+                serie = [n for n in dev.nodes if n.kind == "serie"]
+                return serie[0].path if serie else None
+        return None
+
+    def programmer(self, port):
+        from .programmer_dialog import ProgrammerDialog
+        dialogue = ProgrammerDialog(port, self.hub, parent=self)
+        dialogue.termine.connect(lambda ok, p=port: self._journal(
+            f"{'programmé' if ok else 'échec de la programmation'} : {p}"))
+        dialogue.exec()
 
     def _forget(self, key):
         seen = self.watcher.history.seen.get(key)

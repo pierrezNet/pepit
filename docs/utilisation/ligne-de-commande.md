@@ -1,14 +1,14 @@
 # Ligne de commande
 
 ```sh
-bin/pepit list [--all]               # détecter et classer les cartes
-bin/pepit watch [--axes]             # changements d'entrées (anti-rebond 50 ms)
-bin/pepit diag -s 10                 # repérer les entrées instables
-bin/pepit check                      # assistant : tester les entrées borne par borne
-bin/pepit outputs                    # assistant : tester les sorties une par une
-bin/pepit listen --port 1-14         # trames brutes, sans rien envoyer
-bin/pepit send --port 1-14 "…"       # envoyer une trame brute (essais)
-bin/pepit fonctions [dossier d'avion] [--filtre hdg]   # dictionnaire des fonctions
+pepit list [--all]               # détecter et classer les cartes
+pepit watch [--axes]             # changements d'entrées (anti-rebond 50 ms)
+pepit diag -s 10                 # repérer les entrées instables
+pepit check                      # assistant : tester les entrées borne par borne
+pepit outputs                    # assistant : tester les sorties une par une
+pepit listen --port 1-14         # trames brutes, sans rien envoyer
+pepit send --port 1-14 "…"       # envoyer une trame brute (essais)
+pepit fonctions [dossier d'avion] [--filtre hdg]   # dictionnaire des fonctions
 ```
 
 | Commande | Usage |

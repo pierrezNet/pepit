@@ -14,7 +14,7 @@
 | Arduino Nano au programme générique Pepit | `PEPIT-NANO` (reconnu tout seul) | ✅ 17 broches : interrupteurs, poussoirs, encodeurs | ✅ écran LCD 16 × 2 (I2C) ; voir [Nano Pepit](cartes-wifi.md#arduino-nano-sans-programmer-le-programme-generique-pepit) |
 | Arduino sans wifi (Nano, Uno, Mega), IOCP par le câble USB | `IOCP-USB` | ✅ encodeurs, poussoirs | ✅ voir [Cartes Arduino et ESP](cartes-wifi.md#une-carte-iocp-par-le-cable-usb) |
 
-Une carte OpenCockpits ou EFDE dont le modèle est inconnu est quand même détectée. Elle est ouverte en **écoute seule** : rien ne lui est envoyé, et `bin/pepit listen` montre ses trames.
+Une carte OpenCockpits ou EFDE dont le modèle est inconnu est quand même détectée. Elle est ouverte en **écoute seule** : rien ne lui est envoyé, et `pepit listen` montre ses trames.
 
 ## Particularités
 

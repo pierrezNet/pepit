@@ -94,15 +94,17 @@ Le programme `arduino/pepit_nano/` ne sait pas ce qui est branché sur le Nano. 
 - **Toutes les broches libres sont des entrées** : D2 à D12 et A0 à A5. Un interrupteur, un poussoir ou les deux contacts d'un encodeur vont **de la broche à la masse** (GND) ; rien d'autre à câbler, le Nano tire ses entrées vers le +5 V. Le numéro d'entrée est le numéro de broche : D2 = 2, A0 = 14, A5 = 19.
 - **Un écran LCD 16 × 2 à module I2C** (4 fils : GND, VCC, SDA sur A4, SCL sur A5) est trouvé tout seul, à l'adresse 0x20 à 0x27 ou 0x38 à 0x3F (0x27 et 0x3F, les plus courantes, d'abord). A4 et A5 ne sont alors plus des entrées.
 - D0 et D1 servent au câble USB, D13 à la LED de la carte ; A6 et A7 ne lisent que des tensions (pas utilisées).
+- **Un écran sans module I2C** (LCD 16 × 2 branché en direct, ou écran graphique 12864 à contrôleur ST7920 branché en série, PSB à la masse) se règle dans la page Cartes, section « Écran » : on choisit son type et ses broches ; Pepit les envoie à la carte à chaque connexion. Le 12864 affiche 4 lignes de 16 caractères.
+- Le même programme tourne sur une **Wemos D1 mini** (ESP8266, wifi éteint) : entrée n = GPIO n, broches D3 à D7 libres, écran I2C sur D1 (SCL) et D2 (SDA) ; D3 et D4 ne doivent pas être à la masse au démarrage.
 
 **Le mettre en service :**
 
-1. Téléverser le programme, Pepit fermé (il occupe le port série) :
+1. Le programmer **depuis Pepit** : page Périphériques, clic droit sur la ligne du Nano → « Programmer en carte Pepit… » (il faut `avrdude` : `sudo apt install avrdude`). Chaque version de Pepit apporte le programme déjà compilé ; quand elle en apporte un plus récent, la page Cartes le signale avec un bouton « Programmer cette carte… ». Depuis un clone git, PlatformIO marche aussi, Pepit fermé (il occupe le port série) :
 
     ```sh
     cd arduino/pepit_nano
-    ~/.platformio/penv/bin/pio run -t upload                 # Nano récent
-    ~/.platformio/penv/bin/pio run -e nano_ancien -t upload  # clone : « not in sync »
+    pio run -t upload                 # Nano récent
+    pio run -e nano_ancien -t upload  # clone : « not in sync »
     ```
 
 2. Lancer Pepit. Quelques secondes après le branchement, la page **Cartes** montre « Arduino Nano » et ses broches, qui s'allument quand on actionne un bouton (une bulle l'annonce aussi). Si la page Périphériques marque le Nano inaccessible, le bouton « Autoriser » lui ouvre l'accès.
@@ -112,7 +114,7 @@ Le programme `arduino/pepit_nano/` ne sait pas ce qui est branché sur le Nano. 
 **Un exemple complet** : la radio COM1 de `config/avions/exemple-nano/` (écran, deux encodeurs MHz et kHz, échange des fréquences), avec son propre `materiel.yaml`. L'écran est dans `radio.yaml` ; les encodeurs et le bouton sont dans `assignations.yaml`, le fichier de l'assistant, qui peut donc les réassigner pour un autre câblage. Pas à pas : le [tutoriel](../demarrage/tutoriel-nano.md).
 
 ```sh
-bin/pepit-simulateur config/avions/exemple-nano
+pepit-simulateur config/avions/exemple-nano
 ```
 
 **Comment Pepit le reconnaît.** Il essaie chaque port série d'une puce d'Arduino (CH340, CH9102, FTDI, Arduino d'origine) une fois par branchement : il l'ouvre et attend la présentation « PEPIT NANO ». Ouvrir le port redémarre l'Arduino : un autre montage branché en USB redémarre donc une fois au lancement de Pepit, sans autre effet. Un port déjà ouvert par Pepit (le radar, une carte IOCP par USB) n'est jamais essayé.
@@ -141,7 +143,7 @@ Ouvrir le port redémarre l'Arduino : Pepit n'envoie rien tant qu'il ne s'est pa
 cd arduino/radio_nano_iocp
 ~/.platformio/penv/bin/pio run -t upload            # Nano récent
 ~/.platformio/penv/bin/pio run -e nano_ancien -t upload   # clone avec l'ancien chargeur
-bin/pepit-simulateur config/avions/exemple-radio-usb
+pepit-simulateur config/avions/exemple-radio-usb
 ```
 
 Le programme n'utilise aucune bibliothèque à installer (le pilote de l'écran est dans `lcd.h`). Si un encodeur tourne à l'envers, mettez `INVERSER_SENS` à `true` ; s'il compte deux crans par clic, `TRANSITIONS_PAR_CRAN` à 2 (ou 4 s'il en faut deux clics pour un cran).

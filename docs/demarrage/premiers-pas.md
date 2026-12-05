@@ -7,7 +7,7 @@ Ce tutoriel relie un interrupteur et un voyant branchés sur une carte EFDE IO32
 Branchez la carte et lancez :
 
 ```sh
-bin/pepit list
+pepit list
 ```
 
 ```
@@ -20,7 +20,7 @@ Le **port USB** (ici `1-14`) identifie la carte. Ces cartes n'ont pas de numéro
 ## 2. Trouver le numéro de l'interrupteur
 
 ```sh
-bin/pepit-cartes
+pepit-cartes
 ```
 
 La page Cartes montre toutes ses entrées. Basculez l'interrupteur : sa case s'allume et son numéro s'affiche en grand. Notez-le, par exemple **12**.
@@ -34,7 +34,7 @@ Dans `config/materiel.yaml`, chaque carte est décrite une seule fois, sous un n
 ```yaml
 cards:
   io32:
-    product: USB32I04AD     # nom USB affiché par « bin/pepit list »
+    product: USB32I04AD     # nom USB affiché par « pepit list »
 ```
 
 ## 4. Décrire la pièce
@@ -55,7 +55,7 @@ instruments:
 Lancez le cockpit sur ce dossier :
 
 ```sh
-bin/pepit-simulateur --dev config/avions/essai
+pepit-simulateur --dev config/avions/essai
 ```
 
 L'instrument « Essai », dans la liste de gauche, montre l'état de l'interrupteur, et le journal note chaque bascule. Avec `--dev`, Pepit recharge le profil à chaque modification d'un YAML.

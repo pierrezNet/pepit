@@ -19,21 +19,22 @@ import os
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, QSettings, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QObject, QProcess, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence, QShortcut
-from PySide6.QtWidgets import (QApplication, QMainWindow, QMenu, QStackedWidget,
-                               QSystemTrayIcon)
+from PySide6.QtWidgets import (QApplication, QMainWindow, QMenu, QMessageBox,
+                               QStackedWidget, QSystemTrayIcon)
 
 from ..gui.peripheriques import PeripheriquesPage, UsbWatcher
 from ..gui.qtenv import prepare
 from ..gui.winstate import forget, remember
 from .. import devmode
+from ..chemins import PROGRAMME, REGLAGES, preparer
 from ..hw.hub import DeviceHub
 from ..logic.profiles import same as same_profile
 from . import instance
 
-ROOT = Path(__file__).resolve().parents[2]
-ICON = ROOT / "docs" / "assets" / "favicon.svg"
+ROOT = REGLAGES                       # les chemins de profil se lisent depuis les réglages
+ICON = PROGRAMME / "docs" / "assets" / "favicon.svg"
 PAGES = {"simulateur": "Simulateur", "cartes": "Cartes", "peripheriques": "Périphériques"}
 DEFAULT_PROFILE = "config/avions/rj85-simule"
 
@@ -156,8 +157,15 @@ class Pepit(QObject):
             menu = self.window.menuBar().addMenu("Pages")
             for action in self._actions.values():
                 menu.addAction(action)
+            menu.addSeparator()
+            menu.addAction(self._maj_action)
         self.profile = profile or settings().value("profil", DEFAULT_PROFILE)
         self.page("simulateur")              # le cockpit tourne dès le démarrage
+        from ..gui.maj_dialog import Verifieur
+        self.maj = Verifieur(settings(), self)
+        self.maj.resultat.connect(self._maj_resultat)
+        self._maj_manuelle = False
+        QTimer.singleShot(4000, self._maj_au_lancement)
         if os.environ.get(devmode.DEV):      # mode développement : un YAML modifié recharge
             self._yaml = devmode.YamlWatch()  # le profil, sans relancer Pepit
             self._yaml_changed = []
@@ -179,7 +187,7 @@ class Pepit(QObject):
                 from ..gui.app import MainWindow
                 window = MainWindow(self.hub, AssignContext(self))
             else:
-                window = PeripheriquesPage(self.usb)
+                window = PeripheriquesPage(self.usb, self.hub)
                 window.renamed.connect(self._renamed)
             self.window.add(window)
             self.pages[name] = window
@@ -275,6 +283,8 @@ class Pepit(QObject):
             action.setCheckable(True)
             action.triggered.connect(lambda _=False, n=name: self.show(n))
             self._actions[name] = action
+        self._maj_action = QAction("Vérifier les mises à jour", self)
+        self._maj_action.triggered.connect(self.maj_menu)
         if not QSystemTrayIcon.isSystemTrayAvailable():
             return None
         tray = QSystemTrayIcon(QIcon(str(ICON)), self)
@@ -287,6 +297,8 @@ class Pepit(QObject):
         xplane.triggered.connect(self.launch_xplane)
         menu.addAction(xplane)
         menu.addSeparator()
+        menu.addAction(self._maj_action)
+        menu.addSeparator()
         quit_action = QAction("Quitter Pepit", menu)
         quit_action.triggered.connect(self.quit)
         menu.addAction(quit_action)
@@ -296,6 +308,55 @@ class Pepit(QObject):
                                if reason == QSystemTrayIcon.Trigger else None)
         tray.show()
         return tray
+
+    # ------------------------------------------------------------ nouvelles versions
+    def _maj_au_lancement(self):
+        """Version installée : demander une fois l'accord, puis vérifier (une fois par jour)."""
+        from .. import maj
+        if maj.installation() is None or os.environ.get(devmode.DEV):
+            return                               # clone git : on se met à jour par git pull
+        if self.maj.accord() is None:
+            self.maj.demander_accord(self.window if self.window.isVisible() else None)
+        if self.maj.peut_verifier():
+            self.maj.verifier()
+
+    def maj_menu(self):
+        if self.maj.publication is not None:
+            self.maj_ouvrir()
+            return
+        self._maj_manuelle = True
+        self._maj_action.setText("Vérification…")
+        self.maj.verifier()
+
+    def _maj_resultat(self, publication, erreur):
+        from .. import __version__
+        manuelle, self._maj_manuelle = self._maj_manuelle, False
+        if publication is not None:
+            self._maj_action.setText(f"Mettre à jour Pepit ({publication.version})…")
+            if self.tray is not None:
+                self.tray.showMessage("Pepit", f"Pepit {publication.version} est disponible :"
+                                      " menu de l'icône, « Mettre à jour Pepit ».",
+                                      QSystemTrayIcon.Information, 8000)
+            if manuelle:
+                self.maj_ouvrir()
+            return
+        self._maj_action.setText("Vérifier les mises à jour")
+        if manuelle:
+            QMessageBox.information(self.window if self.window.isVisible() else None,
+                                    "Pepit", f"Impossible de vérifier : {erreur}" if erreur
+                                    else f"Pepit {__version__} est à jour.")
+
+    def maj_ouvrir(self):
+        from ..gui.maj_dialog import MajDialog
+        self._maj_dialog = MajDialog(self.maj.publication)
+        self._maj_dialog.relancer.connect(self.relancer)
+        self._maj_dialog.show()
+
+    def relancer(self):
+        from ..gui.maj_dialog import commande_relance
+        argv = commande_relance(self.current)
+        QProcess.startDetached(argv[0], argv[1:])
+        self.quit()
 
     def quit(self):
         self.quitting = True
@@ -314,10 +375,14 @@ def main(argv=None):
     if os.environ.get(devmode.RELANCE) and settings().value("page") in PAGES:
         args.page = settings().value("page")         # relance du mode développement
     prepare()
+    profil_demande = Path(args.profil).resolve() if args.profil else None   # avant chdir
+    preparer()                                   # installé : ~/Pepit et ses exemples
+    os.chdir(REGLAGES)
     app = QApplication(sys.argv[:1])
     app.setApplicationName("Pepit")
-    profile = str(Path(args.profil).resolve().relative_to(ROOT)) if args.profil and \
-        Path(args.profil).resolve().is_relative_to(ROOT) else args.profil
+    profile = (str(profil_demande.relative_to(ROOT)) if profil_demande is not None and
+               profil_demande.is_relative_to(ROOT) else
+               str(profil_demande) if profil_demande is not None else None)
     message = instance.encode("afficher", args.page, *([profile] if profile else []))
     if not args.fond and instance.send(message):
         print(f"Pepit est déjà ouvert : page « {PAGES[args.page]} » affichée.", flush=True)

@@ -10,22 +10,25 @@ La logique du cockpit se décrit en YAML : transpondeur, pilote automatique, rad
 
 ## Installation (Ubuntu / Debian)
 
+Sans git ni `sudo`, la dernière version publiée (lisez le script avant de le lancer) :
+
 ```sh
-sudo apt install python3-venv git
-git clone https://github.com/pierrezNet/pepit.git && cd pepit
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-sudo bin/pepit-installer        # une fois, après l'avoir lu : accès aux cartes, bouton « Autoriser »
+sudo apt install python3-venv
+wget https://github.com/pierrezNet/pepit/releases/latest/download/installer-pepit.sh
+bash installer-pepit.sh
 ```
+
+Pepit se met ensuite à jour lui-même (avec votre accord) ; vos réglages sont dans `~/Pepit`. Détails, accès aux cartes et installation depuis git pour développer : [Installation](https://pierreznet.github.io/pepit/demarrage/installation/).
 
 ## Démarrer
 
 ```sh
-bin/pepit-simulateur config/avions/bae146-jf    # le cockpit, relié à X-Plane (bouton « Lancer X-Plane »)
-bin/pepit-cartes                                # le banc de test : entrées, sorties, jauges
-bin/pepit-peripheriques                         # les périphériques USB, leur accès, leur historique
+pepit-simulateur config/avions/bae146-jf    # le cockpit, relié à X-Plane (bouton « Lancer X-Plane »)
+pepit-cartes                                # le banc de test : entrées, sorties, jauges
+pepit-peripheriques                         # les périphériques USB, leur accès, leur historique
 ```
 
-Les trois lanceurs ouvrent les pages d'**une seule application**, qui tourne en fond avec une icône dans la barre du haut : lancer `pepit-cartes` alors que Pepit tourne ajoute la page Cartes au Pepit ouvert. Le banc et le cockpit partagent les cartes. `bin/pepit list` liste les cartes branchées en ligne de commande.
+Les trois lanceurs (aussi dans le menu d'Ubuntu) ouvrent les pages d'**une seule application**, qui tourne en fond avec une icône dans la barre du haut : lancer `pepit-cartes` alors que Pepit tourne ajoute la page Cartes au Pepit ouvert. Le banc et le cockpit partagent les cartes. `pepit list` liste les cartes branchées en ligne de commande. Depuis un clone git, ces commandes sont dans `bin/` (`bin/pepit-cartes`…).
 
 Suite : [premiers pas](https://pierreznet.github.io/pepit/demarrage/premiers-pas/), [cartes prises en charge](https://pierreznet.github.io/pepit/materiel/cartes/), [configuration](https://pierreznet.github.io/pepit/configuration/).
 

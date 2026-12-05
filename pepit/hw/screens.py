@@ -9,7 +9,9 @@ rien n'est figé dans le code.
 from dataclasses import dataclass, field
 from pathlib import Path
 
-SCREENS_FILE = Path(__file__).resolve().parents[2] / "config" / "ecrans.yaml"
+from ..chemins import reglage  # noqa: E402
+
+SCREENS_FILE = reglage("ecrans.yaml")
 ROTATIONS = (0, 90, 180, 270)
 MIN_SIZE = 40          # px : taille minimale de la zone utile, quelles que soient les marges
 _HEADER = """\

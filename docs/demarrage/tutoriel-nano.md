@@ -1,6 +1,6 @@
 # Tutoriel : une radio sur Arduino Nano
 
-Ce tutoriel construit une radio COM1 pour X-Plane 12 : un écran LCD qui affiche les fréquences active et d'attente, deux encodeurs pour régler les MHz et les kHz, un bouton pour échanger les deux fréquences. Il ne demande d'écrire aucun code : le Nano reçoit une fois le programme générique de Pepit, et tout le reste se règle dans Pepit.
+Ce tutoriel construit une radio COM1 pour X-Plane 12 : un écran LCD qui affiche les fréquences active et d'attente, deux encodeurs pour régler les MHz et les kHz, un bouton pour échanger les deux fréquences. Il ne demande d'écrire ni de compiler aucun code : Pepit téléverse lui-même son programme générique sur le Nano, et tout le reste se règle dans Pepit.
 
 ## Ce qu'il faut
 
@@ -12,19 +12,15 @@ Ce tutoriel construit une radio COM1 pour X-Plane 12 : un écran LCD qui affiche
 
 ## 1. Installer Pepit
 
-Suivez la page [Installation](installation.md), sans oublier `sudo bin/pepit-installer` : il prépare le bouton « Autoriser », qui ouvre l'accès au Nano sans mot de passe.
+Suivez la page [Installation](installation.md), sans oublier l'accès aux cartes (`pepit-installer` avec `sudo`) : il prépare le bouton « Autoriser », qui ouvre l'accès au Nano sans mot de passe.
 
-## 2. Installer PlatformIO
+## 2. Installer avrdude
 
-PlatformIO compile le programme du Nano et le téléverse :
+C'est l'outil qui téléverse un programme sur un Nano ; Pepit s'en sert :
 
 ```sh
-sudo apt install pipx
-pipx install platformio
-pipx ensurepath
+sudo apt install avrdude
 ```
-
-Fermez puis rouvrez le terminal ; `pio --version` doit répondre.
 
 ## 3. Câbler
 
@@ -41,25 +37,24 @@ Ce câblage est celui de l'exemple fourni : avec lui, il n'y a rien à assigner.
 
 Un encodeur nu (sans module) a trois pattes d'un côté : celle du milieu va à la masse, les deux autres à deux broches du Nano ; les deux pattes du poussoir, de l'autre côté, vont à une broche et à la masse.
 
-## 4. Téléverser le programme générique
+## 4. Programmer le Nano
 
-Branchez le Nano, puis :
+Branchez le Nano et ouvrez la page Périphériques :
 
 ```sh
-cd arduino/pepit_nano
-pio run -t upload
+pepit-peripheriques
 ```
 
-L'écran affiche « Pepit Nano » puis « en attente... ». Le programme est en place pour de bon : on n'y retouchera plus.
+Le Nano y apparaît sous le nom de sa puce USB (souvent « USB2.0-Ser! », CH340). Si la colonne Accès dit « refusé », cliquez d'abord « Autoriser ». Puis **clic droit sur sa ligne → « Programmer en carte Pepit… »**, choisissez « Arduino Nano » et cliquez **Programmer**.
 
-- **« not in sync »** : c'est un clone avec l'ancien chargeur, téléversez avec `pio run -e nano_ancien -t upload` ;
-- **« permission denied »** : ouvrez la page Périphériques de Pepit (`bin/pepit-peripheriques`) et cliquez « Autoriser » sur la ligne du Nano ;
-- **Pepit est ouvert** : quittez-le d'abord (« Quitter Pepit » dans l'icône de la barre du haut), il occupe le port du Nano.
+Le téléversement prend une quinzaine de secondes. S'il échoue avec « not in sync », Pepit réessaie tout seul avec l'ancien chargeur des clones. À la fin, l'écran affiche « Pepit Nano » puis « en attente... » : le programme est en place pour de bon. Quand une nouvelle version de Pepit apportera un programme plus récent, la page Cartes le dira, avec son bouton « Programmer cette carte… ».
+
+Pour qui préfère PlatformIO (clone git) : `cd arduino/pepit_nano && pio run -t upload`, Pepit fermé (il occupe le port).
 
 ## 5. Voir le Nano dans Pepit
 
 ```sh
-bin/pepit-cartes
+pepit-cartes
 ```
 
 Quelques secondes après le lancement, une bulle annonce « Arduino Nano reconnu » et la page Cartes le montre avec ses broches. Tournez un encodeur, appuyez sur son bouton : les cases des broches s'allument (D2 et D3, puis D4).
@@ -69,8 +64,9 @@ Quelques secondes après le lancement, une bulle annonce « Arduino Nano reconnu
 Faites de l'exemple votre profil (vos réglages restent à vous, même quand Pepit est mis à jour) :
 
 ```sh
+cd ~/Pepit
 cp -r config/avions/exemple-nano config/avions/ma-radio
-bin/pepit-simulateur config/avions/ma-radio
+pepit-simulateur config/avions/ma-radio
 ```
 
 Dans la page Simulateur, **décochez « Selon l'avion chargé dans X-Plane »** : sinon, Pepit changerait de profil en chargeant un avion qui a le sien (le 737 de Laminar, par exemple).
@@ -87,11 +83,11 @@ Si vos encodeurs sont sur d'autres broches, ou pour donner un rôle à l'encodeu
 
 Pour le bouton : appuyez, choisissez `sim/radios/com1_standy_flip` (sic : « standy » dans X-Plane), enregistrez.
 
-L'assistant écrit dans `config/avions/ma-radio/assignations.yaml`, un fichier ordinaire qu'on peut relire. Une entrée déjà assignée l'est de nouveau : la nouvelle commande remplace l'ancienne. Pour trouver une autre commande d'X-Plane, l'assistant cherche par mots-clés en anglais (« heading », « altitude », « nav1 »…) ; voir [la page Cartes](../utilisation/banc.md#assigner-une-commande-sans-yaml).
+L'assistant écrit dans `~/Pepit/config/avions/ma-radio/assignations.yaml`, un fichier ordinaire qu'on peut relire. Une entrée déjà assignée l'est de nouveau : la nouvelle commande remplace l'ancienne. Pour trouver une autre commande d'X-Plane, l'assistant cherche par mots-clés en anglais (« heading », « altitude », « nav1 »…) ; voir [la page Cartes](../utilisation/banc.md#assigner-une-commande-sans-yaml).
 
 ## 8. Changer ce qu'affiche l'écran
 
-L'écran se décrit dans `config/avions/ma-radio/radio.yaml` :
+L'écran se décrit dans `~/Pepit/config/avions/ma-radio/radio.yaml` :
 
 ```yaml
         lignes:
@@ -104,7 +100,7 @@ Chaque ligne est un modèle : `{actif:7.3f}` affiche la valeur `actif` sur 7 car
 ## Si ça ne marche pas
 
 - **Le Nano n'apparaît pas du tout** (`ls /dev/ttyUSB*` ne montre rien) : sur Ubuntu, le paquet `brltty` (afficheurs braille) capture souvent la puce CH340 des clones. Si vous n'utilisez pas d'afficheur braille : `sudo apt remove brltty`, puis rebranchez le Nano.
-- **Le Nano est branché mais la page Cartes ne le montre pas** : vérifiez qu'il est accessible (page Périphériques, bouton « Autoriser »), puis débranchez et rebranchez-le : Pepit essaie chaque port une fois par branchement. L'écran doit afficher « Pepit Nano » ; sinon, téléversez de nouveau le programme (étape 4).
+- **Le Nano est branché mais la page Cartes ne le montre pas** : vérifiez qu'il est accessible (page Périphériques, bouton « Autoriser »), puis débranchez et rebranchez-le : Pepit essaie chaque port une fois par branchement. L'écran doit afficher « Pepit Nano » ; sinon, programmez-le de nouveau (étape 4).
 - **L'écran reste vide, ou n'affiche que des pavés** : tournez la petite vis bleue du module I2C (le contraste). Le programme le cherche aux adresses 0x20 à 0x27 et 0x38 à 0x3F : la présentation de la carte dit où il l'a trouvé (`ecran=i2c:27`), ou `ecran=aucun`.
 - **Un cran compte double, ou il faut deux crans pour un pas** : refaites l'assignation en changeant « Changements par cran » (2 ou 4).
 - **Un encodeur tourne à l'envers** : refaites l'assignation en tournant bien dans le sens horaire, ou inversez ses fils CLK et DT.

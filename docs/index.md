@@ -89,19 +89,19 @@ flowchart LR
 1.  **Voir les cartes branchées**
 
     ```sh
-    bin/pepit list
+    pepit list
     ```
 
 2.  **Les tester au banc** : chaque entrée s'allume quand on l'actionne, chaque sortie se commande.
 
     ```sh
-    bin/pepit-cartes
+    pepit-cartes
     ```
 
 3.  **Lancer le cockpit**, puis X-Plane d'un clic depuis la page Simulateur :
 
     ```sh
-    bin/pepit-simulateur config/avions/bae146-jf
+    pepit-simulateur config/avions/bae146-jf
     ```
 
 </div>

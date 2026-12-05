@@ -1,0 +1,6 @@
+# Hors des archives publiées (git archive, voir .github/workflows/publier.yml) : réglages
+# propres au poste du développeur, et l'outillage du dépôt.
+config/fdbus.yaml export-ignore
+config/ecrans.yaml export-ignore
+.github export-ignore
+.gitattributes export-ignore

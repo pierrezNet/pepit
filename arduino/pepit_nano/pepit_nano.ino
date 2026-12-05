@@ -37,7 +37,7 @@
 #include <ESP8266WiFi.h>
 #endif
 
-const char VERSION[] = "1";
+const char VERSION[] = "2";                  // 2 : écrans en direct (« L », « S »)
 #ifdef ESP8266
 const uint8_t BROCHES[] = {0, 2, 4, 5, 12, 13, 14};
 const uint8_t SDA_ = 4, SCL_ = 5;

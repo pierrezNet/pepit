@@ -1,7 +1,7 @@
 # La page Périphériques
 
 ```sh
-bin/pepit-peripheriques
+pepit-peripheriques
 ```
 
 La page Périphériques montre tout ce qui est branché en USB ou connecté en wifi : où, depuis quand, et si Pepit peut s'en servir. Elle sert à comprendre pourquoi une carte n'apparaît pas, et à lui ouvrir l'accès d'un clic.

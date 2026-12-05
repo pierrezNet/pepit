@@ -306,7 +306,9 @@ class Calibration:
         return [v for (_, p0), (v, p) in zip(pts, pts[1:]) if (p - p0) * sens <= 0]
 
 
-CALIBRATION_FILE = Path(__file__).resolve().parents[2] / "config" / "fdbus.yaml"
+from ..chemins import reglage  # noqa: E402
+
+CALIBRATION_FILE = reglage("fdbus.yaml")
 _HEADER = """\
 # Jauges du bus FDBUS (EFDE), écrit par le banc de test (onglet FDBUS).
 # Par adresse de module : type du module, puis pour chaque sortie la jauge qui y est

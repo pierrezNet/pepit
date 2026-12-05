@@ -10,15 +10,16 @@ from dataclasses import dataclass
 
 import yaml
 
+from ..chemins import REGLAGES
 from .config import ConfigError, aircraft_codes
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = str(REGLAGES)          # les chemins de profil se lisent depuis le dossier des réglages
 PROFILES = "config/avions"
 
 
 @dataclass(frozen=True)
 class Profile:
-    path: str            # « config/avions/bae146-jf », relatif à la racine du dépôt
+    path: str            # « config/avions/bae146-jf », relatif au dossier des réglages
     name: str            # « bae146-jf »
     aircraft: tuple      # codes OACI déclarés : ("B461", "B462", "B463")
 
