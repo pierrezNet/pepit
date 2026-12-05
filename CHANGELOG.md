@@ -3,49 +3,49 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
-## Prochaine version
+## 0.2.0
 
-(À renommer « ## X.Y.Z » au moment de publier.)
+**Assigner sans chercher les noms**
 
-- Libellés plus clairs : « Changer de profil avec l'avion d'X-Plane », « Relire le
-  profil », « Voir les assignations… », « Supprimer l'assignation », « Actualiser ».
-- Un fichier du profil modifié dans un éditeur est relu tout seul (plus seulement en mode
-  développement).
-- Liste des profils en trois rubriques : avions d'X-Plane, avions simulés (sans X-Plane),
-  exemples.
-- Liste des assignations plus lisible : sorte en clair (poussoir, interrupteur, manette…),
-  une commande par ligne, axe des manettes ; double-clic pour ouvrir le fichier.
+- Dans l'assistant « Assigner une commande… », cliquez simplement le bouton voulu à la
+  souris dans le cockpit 3D d'X-Plane : sa commande apparaît en tête et se trouve choisie
+  (X-Plane 12.1.4 ou plus récent ; Pepit ne fait qu'écouter, il ne déclenche rien).
+- Plusieurs commandes sur une même entrée : « Ajouter une autre commande », par exemple
+  les deux phares ou les deux essuie-glaces sur un seul interrupteur. En YAML :
+  `command_on: [a, b]`.
+- Interrupteur ou poussoir : si la détection se trompe, « C'est : un interrupteur / un
+  poussoir » la corrige. La paire …_on / …_off est proposée pour les bascules d'X-Plane
+  (…_tog, monitor_audio_nav1…).
+- L'assistant dit dans quel profil il écrit, et ce que fait déjà une entrée assignée.
+- « Voir les assignations… » (page Cartes) : ce que fait chaque entrée d'une carte, d'où
+  ça vient ; supprimer une assignation, ouvrir son fichier.
 
-- Rapport de diagnostic pour le forum (menu de l'icône) : version, système, outils, profil,
-  X-Plane, cartes et périphériques, fin du journal ; rien de personnel.
-- Console série des cartes au programme générique (page Cartes) : lignes reçues et
-  envoyées, envoi d'une ligne (« ? »).
-- Assistant : la commande cliquée à la souris dans le cockpit 3D d'X-Plane apparaît en
-  tête et est choisie, sans rien taper (X-Plane 12.1.4 et suivants, lecture seule).
-- Plusieurs commandes X-Plane pour une même position (YAML) : `command_on: [a, b]`,
-  `inputs: {4: [a, b]}` ; par exemple les deux phares ou les deux essuie-glaces du RJ sur
-  un seul interrupteur. Dans l'assistant : « Ajouter une autre commande » à l'étape 2.
-- Page Simulateur : un instrument dont la vue ne peut pas s'afficher est signalé (en
-  rouge, et au journal) au lieu d'interrompre le chargement du profil ; deux instruments
-  au même nom court (« Assignations ») gardent leur nom entier dans la liste.
-- Assistant, étape 1 : « C'est : un interrupteur / un poussoir » corrige la détection
-  (un interrupteur basculé puis remis vite passait pour un poussoir). Une commande qui
-  bascule sans suffixe (monitor_audio_nav1) se voit proposer sa paire …_on / …_off.
-- Dictionnaire d'X-Plane : `moteur1.melange` à `moteur4.melange` (richesse du mélange,
-  0 coupé, 1 plein riche), pour une manette de mélange (`throttle_axis`).
-- Assistant : les bascules « …_tog » d'X-Plane (phares du C172) sont reconnues comme les
-  « …_toggle » : la paire …_on / …_off est proposée.
-- Page Simulateur : « Créer le profil du C172… » quand l'avion chargé n'a pas de profil ;
-  les profils d'exemple sont rangés à part ; la liste est relue à chaque ouverture (dossier
-  créé, renommé ou supprimé à la main). L'assistant dit dans quel profil il écrit, et
-  ce que fait une entrée déjà assignée.
-- « Assignations… » (page Cartes) : ce que fait chaque entrée de la carte dans le profil,
-  d'où ça vient ; retirer ce que l'assistant a écrit.
-- Arduino tout juste branché (D1 mini qui démarre) : question posée deux fois, carte muette
-  ressondée une fois ; « Rechercher les cartes » ressonde celles qui n'ont pas répondu.
-- Carte non déclarée : le message dit le fichier fautif et les cartes déclarées.
-- `product: PEPIT-GENERIQUE` : le nom des cartes au programme générique (Nano, D1 mini) ;
-  l'ancien nom `PEPIT-NANO` reste accepté dans les profils.
+**Profils d'avion**
+
+- « Créer le profil du C172… » quand l'avion chargé dans X-Plane n'a pas encore de
+  profil. Nouveau profil d'essai : Cessna 172 (radio COM1 sur Arduino, gaz et mélange sur
+  le Thrustmaster TCA).
+- La liste des profils est rangée en rubriques (avions d'X-Plane, avions simulés,
+  exemples) et se met à jour toute seule.
+- Un fichier du profil modifié dans un éditeur est relu tout seul.
+- Dictionnaire d'X-Plane : le mélange (`moteur1.melange`…), pour une manette de mélange.
+
+**Cartes Arduino**
+
+- `product: PEPIT-GENERIQUE` pour les cartes au programme générique (Nano, D1 mini) ;
+  l'ancien nom `PEPIT-NANO` reste accepté.
+- Une carte qui démarrait encore au branchement est réinterrogée ; « Actualiser » la
+  réinterroge à la demande.
+- Console série dans la page Cartes : ce que la carte envoie, et une ligne à lui envoyer.
+
+**Aide et fiabilité**
+
+- Rapport de diagnostic pour le forum (menu de l'icône Pepit) : tout ce qu'il faut pour
+  aider à distance, rien de personnel.
+- Libellés et infobulles plus clairs dans les trois pages.
+- Messages d'erreur plus précis (carte non déclarée : le fichier et les cartes connues).
+- Une vue qui ne peut pas s'afficher est signalée sans empêcher le reste du profil de se
+  charger.
 
 ## 0.1.0
 
