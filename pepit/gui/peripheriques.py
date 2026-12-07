@@ -237,8 +237,17 @@ class PeripheriquesPage(QMainWindow):
 
     def _name_cell(self, key, seen, tip, color=None):
         custom = self.watcher.names.get(key)
-        it = _item(custom or seen.name,
+        # sans numéro de série (CH340…), Linux ne distingue deux cartes du même modèle que
+        # par leur prise : le nom choisi est celui de la prise, et une autre carte du même
+        # modèle branchée là le porte aussi (le radar pris pour la D1 mini)
+        par_prise = bool(custom) and not seen.serial and "@" in key
+        prise = key.rsplit("@", 1)[-1] if par_prise else ""
+        texte = f"{custom} (nom de la prise {prise})" if par_prise else (custom or seen.name)
+        it = _item(texte,
                    ((f"Nom choisi. Nom annoncé : {seen.name}\n" if custom else "")
+                    + (f"Ce modèle n'a pas de numéro de série : le nom est attaché à la prise"
+                       f" USB {prise}. Une autre carte du même modèle branchée sur cette prise"
+                       " le portera aussi.\n" if par_prise else "")
                     + tip + "\nDouble-clic ou clic droit : renommer"), color)
         if custom:
             font = it.font()
@@ -257,9 +266,13 @@ class PeripheriquesPage(QMainWindow):
             return
         menu = QMenu(self)
         menu.addAction("Renommer…", lambda: self.rename(key))
-        port = self._port_arduino(key)
-        if port is not None:
-            menu.addAction("Programmer en carte Pepit…", lambda: self.programmer(port))
+        dev = next((d for d in self.watcher.devices if d.key == key), None)
+        if dev is not None and dev.access in ("refusé", "partiel") and \
+                authorize.command(dev) is not None and authorize.installed():
+            menu.addAction("Autoriser l'accès", lambda: self.authorize(dev))
+        arduino = self._port_arduino(key)
+        if arduino is not None:
+            menu.addAction("Programmer en carte Pepit…", lambda: self.programmer(*arduino))
         if self.watcher.names.get(key):
             menu.addAction("Reprendre le nom annoncé", lambda: self._set_name(key, ""))
         seen = self.watcher.history.seen.get(key)
@@ -269,17 +282,18 @@ class PeripheriquesPage(QMainWindow):
         menu.exec(table.viewport().mapToGlobal(pos))
 
     def _port_arduino(self, key):
-        """Port série (/dev/ttyUSB0) du périphérique, si c'est une puce d'Arduino branchée."""
+        """(port série /dev/ttyUSB0, VID:PID) du périphérique, si c'est une puce d'Arduino
+        branchée ; sinon None."""
         from ..hw import nano
         for dev in self.watcher.devices:
             if dev.key == key and dev.vid_pid.lower() in nano.PUCES:
                 serie = [n for n in dev.nodes if n.kind == "serie"]
-                return serie[0].path if serie else None
+                return (serie[0].path, dev.vid_pid) if serie else None
         return None
 
-    def programmer(self, port):
+    def programmer(self, port, vid_pid=None):
         from .programmer_dialog import ProgrammerDialog
-        dialogue = ProgrammerDialog(port, self.hub, parent=self)
+        dialogue = ProgrammerDialog(port, self.hub, parent=self, vid_pid=vid_pid)
         dialogue.termine.connect(lambda ok, p=port: self._journal(
             f"{'programmé' if ok else 'échec de la programmation'} : {p}"))
         dialogue.exec()

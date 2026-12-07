@@ -79,10 +79,20 @@ class Engine:
     def feed(self, card_id, raw_inputs, t, active_level):
         """Nouvel état brut des entrées d'une carte."""
         active = [int(v == active_level) for v in raw_inputs]
-        for inst in self.cockpit.instruments.values():
-            if inst.card == card_id:
-                for ctrl in inst.controls.values():
-                    ctrl.update(active, t)
+        ctrls = [c for inst in self.cockpit.instruments.values() if inst.card == card_id
+                 for c in inst.controls.values()]
+        # la commande des modes d'abord : un appui qui change de mode n'agit pas, en plus,
+        # dans le nouveau mode (la commande qui s'y réveille reprend l'état présent)
+        ctrls.sort(key=lambda c: c.type != "modes")
+        for ctrl in ctrls:
+            if not ctrl.en_service():
+                ctrl._dort = True                       # autre mode : rien ne lui parvient
+                continue
+            if getattr(ctrl, "_dort", False):
+                ctrl._dort = False
+                ctrl.resync(active, t)
+                continue
+            ctrl.update(active, t)
 
     def key(self, card_id, code, t):
         """Touche reçue d'un clavier (testable sans matériel)."""
@@ -156,9 +166,12 @@ class Engine:
     def resend_all(self, card_id):
         """Remet toutes les sorties d'une carte en file (ex. après (re)connexion)."""
         self._pending[card_id].clear()                      # trames périmées
+        accueil = getattr(self.cards.get(card_id), "nano", None) or {}
         for inst in self.cockpit.instruments.values():
             if inst.card == card_id:
                 for ctrl in inst.controls.values():
+                    if ctrl.type == "modes":                # LED : les broches selon la carte
+                        ctrl.carte = accueil.get("carte") if accueil else None
                     if hasattr(ctrl, "restart"):
                         ctrl.restart(cold=True)             # le DME refait sa mise sous tension
         out = self.outputs.get(card_id)

@@ -219,9 +219,14 @@ def parse(data, calibrations=None):
                 raise ConfigError(f"{iid}.{name} : voyant {ctrl.led!r} inconnu sur cette carte"
                                   + (f" (connus : {', '.join(mcp.LEDS)})" if out == "mcp" else ""))
             for i in ctrl.indexes:
-                if i in used:
-                    raise ConfigError(f"{iid}.{name} : entrée {i} déjà utilisée par {used[i]}")
-                used[i] = name
+                quand = _modes_de(ctrl, i)              # None : dans tous les modes
+                for autre, quand_autre in used.get(i, ()):
+                    if quand is None or quand_autre is None or quand & quand_autre:
+                        commun = "" if quand is None or quand_autre is None else \
+                            f" (en mode {', '.join(sorted(quand & quand_autre))})"
+                        raise ConfigError(f"{iid}.{name} : entrée {i} déjà utilisée par"
+                                          f" {autre}{commun}")
+                used.setdefault(i, []).append((name, quand))
             ctrls[name] = ctrl
         for name, ctrl in ctrls.items():
             src = getattr(ctrl, "altitude_from", None)
@@ -231,6 +236,7 @@ def parse(data, calibrations=None):
                                       " de cet instrument")
                 ctrl.altitude_control = ctrls[src]
         instruments[iid] = Instrument(iid, spec.get("label", iid), card, ctrls)
+    _relier_modes(instruments)
     sim = data.get("sim")
     if sim is not None:
         sim = dict(sim)
@@ -241,6 +247,42 @@ def parse(data, calibrations=None):
                "web_port": int(sim.get("web_port", 8086)),     # API web (X-Plane 12.1.1+)
                "aircraft": aircraft_codes(sim.get("avion"))}   # profil choisi selon l'avion
     return Cockpit(cards, instruments, sim, dictionary)
+
+
+def _modes_de(ctrl, i):
+    """Modes où la commande lit l'entrée i : None (tous), ou un ensemble de noms. La commande
+    « modes » ne lit une entrée que dans les modes où elle sert à changer de mode."""
+    if ctrl.type == "modes":
+        return {m for m in ctrl.modes if i in ctrl.entrees_du_mode(m)}
+    return set(ctrl.modes_actifs) if ctrl.modes_actifs else None
+
+
+def _relier_modes(instruments):
+    """Chaque commande qui déclare un mode (« mode: pilote »), ou un écran aux lignes par
+    mode, est reliée à la commande « modes » de sa carte (une seule par carte)."""
+    par_carte = {}
+    for inst in instruments.values():
+        for name, c in inst.controls.items():
+            if c.type == "modes":
+                if inst.card in par_carte:
+                    raise ConfigError(f"{inst.id}.{name} : la carte {inst.card} a déjà ses modes"
+                                      f" ({par_carte[inst.card][0]})")
+                par_carte[inst.card] = (f"{inst.id}.{name}", c)
+    for inst in instruments.values():
+        for name, c in inst.controls.items():
+            voulus = set(c.modes_actifs or ())
+            voulus |= set(getattr(c, "par_mode", None) or ())
+            if not voulus:
+                continue
+            if inst.card not in par_carte:
+                raise ConfigError(f"{inst.id}.{name} : « mode » demande une commande"
+                                  f" « type: modes » sur la carte {inst.card}")
+            qui, src = par_carte[inst.card]
+            inconnus = sorted(voulus - set(src.modes))
+            if inconnus:
+                raise ConfigError(f"{inst.id}.{name} : mode inconnu {', '.join(inconnus)}"
+                                  f" (modes de {qui} : {', '.join(src.modes)})")
+            c.mode_source = src
 
 
 def aircraft_codes(value):

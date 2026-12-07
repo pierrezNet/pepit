@@ -8,6 +8,10 @@ La page Cartes, le banc de test, montre les cartes **telles qu'elles sont**, san
 
 ## La liste des cartes
 
+Le **clic droit** sur une carte de la liste propose ce qu'on peut en faire : assigner une commande, voir ses assignations, la programmer (carte Arduino au programme générique), la renommer.
+
+**Une carte vue pour la première fois** s'ouvre avec un encadré « Nouvelle carte : et maintenant ? » : l'essayer, la relier à X-Plane avec l'assistant, relire ses assignations. « Compris » le ferme pour de bon.
+
 À gauche, une ligne par carte détectée, avec son port USB et une pastille :
 
 - **verte** : connectée ;
@@ -67,6 +71,8 @@ Une entrée ne sert qu'à une commande :
 **La commande cliquée dans le cockpit 3D.** À l'étape 2, il suffit de cliquer le bouton voulu **à la souris** dans le cockpit d'X-Plane : la commande qu'il déclenche apparaît en tête, dans l'encadré **« Ce qui a bougé »** (« ★ cliquée dans le cockpit · sim/autopilot/heading_up »), et elle est choisie. Rien à taper. Pepit s'abonne pour cela aux commandes d'X-Plane, en lecture seule : il apprend qu'une commande vient d'être déclenchée, sans jamais en déclencher lui-même. Il faut X-Plane 12.1.4 ou plus récent. Les déplacements de la vue (`sim/general/…`, `sim/view/…`) sont écartés. Si l'on clique plusieurs boutons, ils s'empilent, le dernier en tête, et un clic dans la liste en choisit un autre.
 
 **Plusieurs commandes sur la même entrée.** Un seul interrupteur pour les deux phares, ou les deux essuie-glaces : choisissez la première commande (le phare gauche, par exemple en le cliquant dans le cockpit 3D), puis **« Ajouter une autre commande »** ; elle est gardée (avec sa paire ON / OFF, ou les deux sens d'un encodeur) et l'on choisit la suivante (le phare droit). Elles partent dans l'ordre. L'étape 3 montre la liste (`command_on: [… landing_01_light_on, … landing_02_light_on]`), et « Essayer » les envoie toutes. « Retirer les commandes ajoutées » repart d'une seule. Ce n'est possible qu'avec des commandes envoyées telles quelles : pas avec une bascule suivie par un dataref d'état, une fonction du dictionnaire ou une valeur écrite.
+
+**Carte à modes** (radio, pilote… : voir [les modes](../configuration/types.md#modes-dune-carte-modes)). L'étape 2 demande **« Dans le mode : »**, en proposant le mode où est le boîtier : mettez le boîtier dans le mode voulu, puis assignez. L'assignation ne sert alors que dans ce mode (`mode: pilote`), et ne remplace que celle du même mode. Une entrée prise dans un autre mode reste disponible ; l'assistant signale celle qui est déjà prise dans le mode choisi.
 
 **Repérer les valeurs.** Certains boutons d'avion n'ont pas de commande, seulement un dataref (ENGINES START du 146). On tape alors des mots-clés larges (« start », « brake »), on clique « Repérer les valeurs », puis on actionne la commande **à la souris** dans le cockpit 3D d'X-Plane : les datarefs qui bougent s'affichent dans l'encadré **« Ce qui a bougé »**, épinglé au-dessus des résultats, le plus récent en tête. Ils sont marqués « ★ a bougé (0 → 1) », ou « a bougé, revenu à 0 » pour un bouton à ressort ; un clic en choisit un. Un dataref en lecture seule y apparaît aussi (il aide à comprendre ce que fait le bouton), avec la mention « lecture seule ». Tous les datarefs de la recherche sont suivis, quel que soit le type de commande du cockpit (un poussoir aussi). Seuls les datarefs de la recherche sont suivis, 60 au plus, jamais tout l'avion (lire en masse les valeurs d'un avion peut le faire planter). Un élément choisi reste choisi quand la liste se met à jour pendant le repérage.
 

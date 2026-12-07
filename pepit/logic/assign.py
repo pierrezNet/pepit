@@ -77,7 +77,10 @@ def construire(detection, cible, options=None, card_active_level=1):
     commande_moins}] pour un encodeur) : les deux phares sur un seul interrupteur."""
     o = dict(options or {})
     en_plus = list(o.pop("en_plus", None) or [])
+    mode = o.pop("mode", None)                 # carte à modes : la commande de ce mode
     nom, spec = _construire(detection, cible, o, card_active_level)
+    if mode:
+        spec["mode"] = mode
     if not en_plus:
         return nom, spec
     if spec["type"] == "commands":
@@ -203,6 +206,40 @@ def carte_du_materiel(materiel, product, usb_port):
     return None
 
 
+def modes_de_la_carte(cockpit, cid):
+    """La commande « modes » de la carte `cid` (logic/modes.py), ou None."""
+    for inst in cockpit.instruments.values():
+        if inst.card == cid:
+            for c in inst.controls.values():
+                if c.type == "modes":
+                    return c
+    return None
+
+
+def occupants(cockpit, cid):
+    """{entrée: [(« instrument.commande », modes)]} : qui lit chaque entrée de la carte, et
+    dans quels modes (None : dans tous)."""
+    from .config import _modes_de
+    out = {}
+    for inst in cockpit.instruments.values():
+        if inst.card != cid:
+            continue
+        for name, ctrl in inst.controls.items():
+            for i in getattr(ctrl, "indexes", ()):
+                out.setdefault(i, []).append((f"{inst.id}.{name}", _modes_de(ctrl, i)))
+    return out
+
+
+def se_chevauchent(a, b):
+    """Deux ensembles de modes (None : tous) ont-ils un mode en commun ?"""
+    return a is None or b is None or bool(set(a) & set(b))
+
+
+def _modes_spec(spec):
+    m = spec.get("mode")
+    return None if m is None else {m} if isinstance(m, str) else set(m)
+
+
 def entrees_utilisees(cockpit, cid):
     """{entrée: « instrument.commande »} des entrées de la carte déjà assignées."""
     out = {}
@@ -247,7 +284,8 @@ def enregistrer(dossier, cid, nom, spec):
     inst = instruments.setdefault(iid, {"label": f"Assignations ({cid})", "card": cid,
                                         "controls": {}})
     controls = inst.setdefault("controls", {})
-    remplacees = [n for n, s_ in controls.items() if _entrees_de(s_) & _entrees_de(spec)]
+    remplacees = [n for n, s_ in controls.items() if _entrees_de(s_) & _entrees_de(spec)
+                  and se_chevauchent(_modes_spec(s_), _modes_spec(spec))]   # même mode
     for n in remplacees:
         del controls[n]
     final, k = nom, 2
@@ -314,12 +352,14 @@ def supprimer(dossier, iid, nom):
 
 class Ligne:
     """Une commande d'une carte, dans un fichier du profil (liste des assignations)."""
-    __slots__ = ("fichier", "instrument", "nom", "type", "entrees", "resume", "assistant", "axe")
+    __slots__ = ("fichier", "instrument", "nom", "type", "entrees", "resume", "assistant", "axe",
+                 "mode")
 
     def __init__(self, fichier, instrument, nom, type_, entrees, resume, assistant, axe=None):
         self.fichier, self.instrument, self.nom, self.type = fichier, instrument, nom, type_
         self.entrees, self.resume, self.assistant = entrees, resume, assistant
         self.axe = axe                    # manette (throttle_axis) : son axe, pas une entrée
+        self.mode = None                  # carte à modes : « pilote », ou « radio, nav1 »
 
 
 def _cibles(spec):
@@ -381,9 +421,11 @@ def liste(dossier, cid, cockpit=None):
                 except (TypeError, ValueError):
                     entrees = []
                 axe = spec.get("axis")
-                out.append(Ligne(f, iid, nom, str(spec.get("type", "?")), entrees,
-                                 resume(spec), f == FICHIER,
-                                 int(axe) if isinstance(axe, int) else None))
+                ligne = Ligne(f, iid, nom, str(spec.get("type", "?")), entrees,
+                              resume(spec), f == FICHIER, int(axe) if isinstance(axe, int) else None)
+                m = _modes_spec(spec)
+                ligne.mode = ", ".join(sorted(m)) if m else None
+                out.append(ligne)
     out.sort(key=lambda l: (l.entrees[0] if l.entrees else 1 << 30, l.fichier, l.nom))
     return out
 

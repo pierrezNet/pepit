@@ -64,6 +64,21 @@ class Control:
         """`active` : liste complète des entrées (1 = actionnée). Retourne la nouvelle valeur ou None."""
         self._deb.update(active, t)
 
+    # --- modes (logic/modes.py) : une commande qui ne sert que dans certains modes de la
+    #     carte dort ailleurs ; le moteur ne lui transmet pas les entrées
+    modes_actifs = None   # None : tous les modes ; sinon ("pilote",)
+    mode_source = None    # la commande « modes » de la carte
+
+    def en_service(self):
+        return self.modes_actifs is None or self.mode_source is None or \
+            self.mode_source.value in self.modes_actifs
+
+    def resync(self, active, t):
+        """Réveil après un sommeil (autre mode) : reprendre l'état présent des entrées sans
+        rien déclencher pour ce qui a bougé pendant le sommeil. Par défaut, l'état stable
+        est simplement relu (un interrupteur renvoie sa position)."""
+        self.update(active, t)
+
     def poll(self, t):
         bits = self._deb.poll(t)
         if bits is None:
@@ -352,6 +367,10 @@ class Encoder(Control):
         if v != self.value:
             self.value, self._changed = v, True
 
+    def resync(self, active, t):
+        self._state = _GRAY[(active[self.indexes[0]], active[self.indexes[1]])]
+        self._quarts = 0
+
     def update(self, active, t):
         state = _GRAY[(active[self.indexes[0]], active[self.indexes[1]])]
         if self._state is not None and state != self._state:
@@ -503,12 +522,19 @@ def make(name, spec):
     from .lcd_text import LcdText
     from .weather_radar import WeatherRadar
     from .annunciator_panel import AnnunciatorPanel
+    from .modes import Modes
     for cls in (DmeIndicator, RjAutopilot, Commands, Keypad, SimLeds, RadioPanel, CduScreen, Gauge,
                 UfmcScreen, ThrottleAxis, IocpOutputs, IocpLookup, IocpInputs, WeatherRadar,
-                AnnunciatorPanel, LcdText):
+                AnnunciatorPanel, LcdText, Modes):
         TYPES.setdefault(cls.type, cls)
     spec = dict(spec)
     kind = spec.pop("type", None)
+    mode = spec.pop("mode", None)              # commande d'un mode de la carte (modes.py)
     if kind not in TYPES:
         raise ValueError(f"{name} : type inconnu {kind!r} (connus : {', '.join(TYPES)})")
-    return TYPES[kind](name, **spec)
+    ctrl = TYPES[kind](name, **spec)
+    if mode is not None:
+        if kind == "modes":
+            raise ValueError(f"{name} : la commande des modes sert dans tous les modes")
+        ctrl.modes_actifs = tuple(str(m) for m in ([mode] if isinstance(mode, str) else mode))
+    return ctrl

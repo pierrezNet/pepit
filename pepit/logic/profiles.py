@@ -104,3 +104,16 @@ def creer(icao, nom=None, root=ROOT, folder=PROFILES):
                 "# assignations.yaml, à côté ; les cartes sont celles de config/materiel.yaml.\n"
                 f"\nsim:\n  type: xplane\n  avion: {icao}\n")
     return os.path.relpath(dossier, root)
+
+
+def fichier_instrument(dossier, iid):
+    """Le fichier du profil qui décrit l'instrument `iid`, ou None."""
+    for path in sorted(glob.glob(os.path.join(dossier, "*.yaml"))):
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = yaml.safe_load(f) or {}
+        except (OSError, yaml.YAMLError):
+            continue
+        if isinstance(data, dict) and iid in (data.get("instruments") or {}):
+            return path
+    return None

@@ -115,6 +115,7 @@ class AssignDialog(QDialog):
             self.reperer_btn.setChecked(False)       # le repérage ne survit pas à l'étape 2
         if n == 1:
             self._suivre_commandes()
+            self._remplir_modes()
         else:
             self._arreter_commandes()
         self.pages.setCurrentIndex(n)
@@ -129,9 +130,38 @@ class AssignDialog(QDialog):
 
     def _etat_suivant(self):
         n = self.pages.currentIndex()
-        libre = self.detection is not None and not any(
-            not qui.startswith("assignations_") for qui in self._entrees_prises().values())
-        self.suivant.setEnabled((n == 0 and libre) or (n == 1 and self.cible is not None))
+        libre = self.detection is not None and not self._conflits(None if n == 0 else "choisi")
+        self.suivant.setEnabled((n == 0 and libre) or (n == 1 and self.cible is not None
+                                                       and libre))
+
+    def _conflits(self, mode="choisi"):
+        """Commandes écrites à la main qui lisent déjà ces entrées : à l'étape 1 (mode
+        None), celles qui les lisent dans tous les modes ; à l'étape 2, celles qui les
+        lisent dans le mode choisi. [(entrée, « instrument.commande »)]"""
+        cockpit = self.ctx.cockpit() if self.ctx else None
+        cid = self._carte()
+        if cockpit is None or cid is None or self.detection is None:
+            return []
+        voulu = self._mode_choisi() if mode == "choisi" else "*"
+        voulus = None if voulu is None else ({voulu} if voulu != "*" else None)
+        modes = assign.modes_de_la_carte(cockpit, cid)
+        tous = set(modes.modes) if modes is not None else set()
+        out = []
+        for i in self.detection.inputs:
+            for qui, quand in assign.occupants(cockpit, cid).get(i, []):
+                if qui.startswith("assignations_"):
+                    continue                          # l'assistant remplace les siennes
+                if mode is None and quand is not None and set(quand) != tous:
+                    continue                          # prise dans certains modes : à l'étape 2
+                if assign.se_chevauchent(quand, voulus):
+                    out.append((i, qui))
+        return out
+
+    def _mode_choisi(self):
+        """Le mode choisi à l'étape 2 (carte à modes), ou None (tous les modes)."""
+        box = getattr(self, "mode_box", None)
+        return box.currentData() if box is not None and getattr(self, "_avec_modes", False) \
+            else None
 
     def closeEvent(self, event):
         self._valeur_timer.stop()
@@ -280,12 +310,14 @@ class AssignDialog(QDialog):
             notes.append("Déjà affectée par l'assistant : " + "; ".join(
                 f"{n} → {details.get(('assignations.yaml', n), '?')}" for _i, n in self._miennes)
                 + ". En continuant, la nouvelle affectation la remplacera.")
-        autres = {i: qui for i, qui in prises.items()
-                  if not qui.startswith("assignations_")}
-        if autres:
+        bloquants = self._conflits(None)
+        if bloquants:
             notes.append("Utilisée dans un fichier du profil écrit à la main : " + "; ".join(
-                f"entrée {i} : {qui} → {details.get(qui, '?')}" for i, qui in autres.items())
+                f"entrée {i} : {qui} → {details.get(qui, '?')}" for i, qui in bloquants)
                 + ". L'assistant ne peut pas l'assigner ; modifiez ce fichier.")
+        elif any(not qui.startswith("assignations_") for qui in prises.values()):
+            notes.append("Cette entrée sert déjà dans certains modes de la carte : à l'étape"
+                         " suivante, choisissez un mode où elle est libre.")
         self.avertissement.setText("\n".join(notes))
         self.supprimer_btn.setVisible(bool(self._miennes))
         self._etat_suivant()
@@ -368,6 +400,19 @@ class AssignDialog(QDialog):
             self.origines[o] = case
         filtres.addStretch()
         lay.addLayout(filtres)
+        # carte à modes (radio, pilote…) : dans quel mode la commande sert
+        self.mode_ligne = QWidget()
+        ml = QHBoxLayout(self.mode_ligne)
+        ml.setContentsMargins(0, 0, 0, 0)
+        ml.addWidget(QLabel("Dans le mode :"))
+        self.mode_box = QComboBox()
+        self.mode_box.currentIndexChanged.connect(lambda _i: self._mode_change())
+        ml.addWidget(self.mode_box)
+        self.mode_note = QLabel()
+        self.mode_note.setStyleSheet("color:#e0a030;")
+        ml.addWidget(self.mode_note, 1)
+        self.mode_ligne.hide()
+        lay.addWidget(self.mode_ligne)
         self._suivi = None            # XPlaneWeb pendant un repérage
         self._cmd_suivi = None        # XPlaneCommandes pendant l'étape 2 : commandes cliquées
         self._cmd_timer = QTimer(self, interval=200, timeout=self._cmd_poll)
@@ -419,6 +464,33 @@ class AssignDialog(QDialog):
         self.en_plus = []
         self._maj_plus()
         return w
+
+    # ------------------------------------------------------------ modes de la carte
+    def _remplir_modes(self):
+        """Carte à modes : la liste des modes, le mode en cours du boîtier choisi d'office
+        (on se met dans le mode sur le boîtier, puis on assigne)."""
+        cockpit = self.ctx.cockpit() if self.ctx else None
+        cid = self._carte()
+        modes = assign.modes_de_la_carte(cockpit, cid) if cockpit and cid else None
+        self._avec_modes = modes is not None
+        self.mode_ligne.setVisible(modes is not None)
+        if modes is None:
+            return
+        self.mode_box.blockSignals(True)
+        self.mode_box.clear()
+        for m in modes.modes:
+            self.mode_box.addItem(m, m)
+        self.mode_box.addItem("tous les modes", None)
+        self.mode_box.setCurrentIndex(max(0, self.mode_box.findData(modes.value)))
+        self.mode_box.blockSignals(False)
+        self._mode_change()
+
+    def _mode_change(self):
+        conflits = self._conflits("choisi")
+        self.mode_note.setText(("Déjà prise dans ce mode par " + ", ".join(
+            f"{qui} (entrée {i})" for i, qui in conflits) + " : choisissez un autre mode.")
+            if conflits else "")
+        self._etat_suivant()
 
     # ------------------------------------------------------------ plusieurs commandes
     def _entree_en_plus(self):
@@ -1028,7 +1100,8 @@ class AssignDialog(QDialog):
             # laissé sur OFF : la position ON est l'autre
             detection = replace(detection, active_level=1 - detection.active_level)
         try:
-            options = dict(self._lire_options(), en_plus=list(self.en_plus))
+            options = dict(self._lire_options(), en_plus=list(self.en_plus),
+                           mode=self._mode_choisi())
             nom, self.spec = assign.construire(detection, self.cible, options,
                                                self.view.detected.type.active_level)
         except assign.AssignError as e:

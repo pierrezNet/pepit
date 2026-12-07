@@ -14,6 +14,7 @@ La page Simulateur, c'est le cockpit : elle ouvre les cartes déclarées par le 
 - **En haut** :
     - le **profil** d'avion, choisi dans la liste des dossiers de `config/avions/` (avec les avions que chacun déclare), rangée en trois rubriques : **Avions (X-Plane)**, **Avions simulés (sans X-Plane)** (un profil sans section `sim`, comme le RJ85 simulé, dont la logique tourne dans Pepit seul) et **Exemples** (`exemple-…`) ;
     - **« Nouveau profil… »** (ci-dessous) ;
+    - le **clic droit** sur un instrument de la liste ouvre son fichier, ou le dossier du profil ;
     - la case **« Changer de profil avec l'avion d'X-Plane »** (ci-dessous) ;
     - le bouton **« Lancer X-Plane »** et, à côté, « … » pour choisir son exécutable ;
     - l'état de X-Plane (avec l'avion chargé) et le nombre de cartes connectées ; le détail carte par carte s'affiche au survol.

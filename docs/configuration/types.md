@@ -25,6 +25,7 @@ Chaque commande d'un instrument a un `type`, qui dit comment lire les entrées d
 | `iocp_inputs` | entrées d'une carte IOCP (encodeurs, poussoirs) → commandes du simulateur | `entrees` |
 | `lcd_text` | lignes de texte sur l'écran LCD d'un Nano Pepit, remplies avec des valeurs du simulateur | `lignes`, `valeurs`, `echelles`, `largeur` |
 | `rj_autopilot` | modes du pilote automatique de l'Avro RJ, simulés | `buttons`, `fd_left`, `fd_right`, `at_arm`, `disengage` |
+| `modes` | modes d'une carte (radio, pilote…) : un appui change de mode, les autres commandes déclarent leur `mode` | `modes`, `changer`, `leds` |
 
 Partout où un dataref ou une commande est attendu, on peut écrire un nom du [dictionnaire des fonctions](dictionnaire.md), ou `fonction:` pour tout le branchement.
 
@@ -170,6 +171,40 @@ ecran:
 ```
 
 Chaque ligne est un modèle : les noms entre accolades prennent la valeur de `valeurs` (dataref ou nom du dictionnaire), multipliée par `echelles`, avec le format de Python (`{nom:7.3f}`, `{nom:05.0f}`, `{nom}`). Tant qu'une valeur n'est pas connue (X-Plane absent), elle s'affiche en tirets. Les lignes sont coupées ou complétées à `largeur` (16 par défaut). L'écran connaît `→`, `←`, `°` et `↔` ; les autres caractères hors ASCII deviennent « ? ». Seules les lignes qui changent partent vers la carte. Voir [le Nano Pepit](../materiel/cartes-wifi.md#arduino-nano-sans-programmer-le-programme-generique-pepit).
+
+Avec des [modes](#modes-dune-carte-modes) sur la carte, les lignes peuvent dépendre du mode : l'écran montre alors ce que règlent les encodeurs.
+
+```yaml
+  lignes:
+    radio: ["COM1  Act  Stby", "{actif:7.3f}↔{attente:7.3f}"]
+    pilote: ["VIT  CAP   ALT", "{vit:3.0f}  {cap:03.0f} {alt:5.0f}"]
+```
+
+Un mode qui a moins de lignes efface les autres en y passant.
+
+## Modes d'une carte : `modes`
+
+Un même boîtier peut servir à plusieurs choses, comme une Octavi : trois encodeurs règlent les fréquences en mode radio, puis la vitesse, le cap et l'altitude du pilote automatique en mode pilote. Un appui sur un bouton change de mode ; l'écran montre ce que règlent les encodeurs ; une LED par mode le confirme.
+
+```yaml
+mode:
+  type: modes
+  modes: [radio, pilote, nav1]       # le premier : le mode au démarrage
+  changer:                           # dans chaque mode : entrée → mode où aller
+    radio: {7: pilote, 4: nav1}
+    pilote: {10: radio, 4: nav1}
+    nav1: {4: radio}
+  leds: {radio: A1, pilote: A2, nav1: A3}   # facultatif (programme générique Pepit, version 3)
+```
+
+- **Les autres commandes de la carte disent dans quel mode elles servent** : `mode: pilote`, ou une liste `mode: [pilote, nav1]`. Sans `mode`, une commande sert dans tous les modes. Une même entrée peut servir à des commandes différentes dans des modes différents (l'encodeur 2 règle les MHz en mode radio et le cap en mode pilote) ; Pepit refuse deux commandes sur la même entrée dans le même mode.
+- **Hors de son mode, une commande dort** : elle ne reçoit rien. Elle se réveille sans à-coup : un encodeur tourné dans un autre mode ne fait pas de saut au retour. L'appui qui change de mode n'agit pas, en plus, dans le nouveau mode.
+- **`changer: {4: suivant}`** (sans mode autour) : l'entrée 4 passe au mode suivant, dans tous les modes.
+- **Les LED** sont des broches de la carte au programme générique (D11, A1, GPIO12…), chacune avec sa résistance de 220 à 330 Ω vers la LED. Elles cessent d'être des entrées.
+- Le mode est un état de Pepit : rien n'est envoyé à X-Plane pour en changer. La page Simulateur montre le mode en cours, avec un bouton par mode (commandes virtuelles).
+- L'[assistant de la page Cartes](../utilisation/banc.md#assigner-une-commande-sans-yaml) demande le mode à son étape 2 : mettez le boîtier dans le mode voulu, puis assignez.
+
+Un exemple complet, radio / pilote / NAV1 sur trois encodeurs et un écran : le profil `config/avions/exemple-nano-modes`.
 
 ## Panneau d'annonces : `annunciator_panel`
 

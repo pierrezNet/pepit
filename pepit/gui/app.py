@@ -8,10 +8,9 @@ import sys
 
 from PySide6.QtCore import QSettings, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
-from PySide6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout, QLabel, QListWidget,
-                               QMessageBox,
-                               QListWidgetItem, QMainWindow, QPushButton, QSplitter,
-                               QStackedWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout, QInputDialog, QLabel,
+                               QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
+                               QPushButton, QSplitter, QStackedWidget, QVBoxLayout, QWidget)
 
 from ..hw import usb
 from ..hw.hub import DeviceHub
@@ -103,6 +102,8 @@ class MainWindow(QMainWindow):
         self.empty.setAlignment(Qt.AlignCenter)
         self.stack.addWidget(self.empty)
         self.list.currentItemChanged.connect(self._select)
+        self.list.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.list.customContextMenuRequested.connect(self._menu_carte)
         side = QWidget()
         side_lay = QVBoxLayout(side)
         side_lay.setContentsMargins(0, 0, 0, 0)
@@ -166,6 +167,7 @@ class MainWindow(QMainWindow):
                                  Qt.QueuedConnection)
             view.start()
             self._paint(view, item)
+            self._accueillir(key, view)
         rows = [self.list.item(r).data(ROLE_KEY) for r in range(self.list.count())]
         self.list.setCurrentRow(rows.index(chosen) if chosen in rows else 0)
 
@@ -225,6 +227,71 @@ class MainWindow(QMainWindow):
         dialog = AssignDialog(view, self.contexte, self)
         dialog.setAttribute(Qt.WA_DeleteOnClose)
         dialog.show()
+
+    # ------------------------------------------------------------ clic droit, accueil
+    def _menu_carte(self, pos):
+        """Clic droit sur une carte de la liste : ce qu'on peut faire avec elle."""
+        item = self.list.itemAt(pos)
+        if item is None:
+            return
+        self.list.setCurrentItem(item)
+        view = self.views.get(item.data(ROLE_KEY))
+        if not isinstance(view, CardView):
+            return
+        menu = QMenu(self)
+        a = menu.addAction("Assigner une commande…", self.assign)
+        a.setEnabled(self.contexte is not None)
+        a = menu.addAction("Voir les assignations…", self.assignations)
+        a.setEnabled(self.contexte is not None)
+        if view.detected.type.protocol == "pepit_nano":
+            menu.addAction("Programmer cette carte…", view._programmer)
+        menu.addSeparator()
+        menu.addAction("Renommer…", lambda: self._renommer(view))
+        menu.addAction("Actualiser la liste", self.rechercher)
+        menu.exec(self.list.viewport().mapToGlobal(pos))
+
+    def _renommer(self, view):
+        d = view.detected
+        key = usb.key_for(d.info.vid_pid, d.info.usb_port)
+        nom, ok = QInputDialog.getText(self, "Renommer la carte",
+                                       f"Nom de « {d.label.split(' (')[0]} » (vide : le nom"
+                                       " d'origine) :", text=self.names.get(key))
+        if ok:
+            try:
+                self.names.set(key, nom.strip())
+            except OSError as e:
+                QMessageBox.warning(self, "Renommer", f"Nom non enregistré : {e}")
+                return
+            self.refresh_names(key)
+
+    def _accueillir(self, key, view):
+        """Première fois qu'une carte apparaît : un encadré dit quoi faire ensuite."""
+        if not view.detected.known or self.contexte is None:
+            return
+        vues = self.settings.value("cartes/accueillies", []) or []
+        vues = [vues] if isinstance(vues, str) else list(vues)
+        if key in vues:
+            return
+        proto = view.detected.type.protocol
+        etapes = ["<b>Essayez-la</b> : actionnez ses boutons, interrupteurs et encodeurs, les"
+                  " cases correspondantes s'allument ici."]
+        if proto == "pepit_nano":
+            etapes.append("<b>Son écran</b>, s'il y en a un sans module I2C, se règle dans la"
+                          " section « Écran » à droite ; « Programme de la carte » dit si elle"
+                          " est à jour.")
+        if proto == "evdev" and view.axes:
+            etapes.append("<b>Ses manettes</b> (axes) se règlent dans le profil : voir la doc,"
+                          " « Manettes des gaz ».")
+        etapes += ["<b>Reliez-la à X-Plane</b> : « Assigner une commande… », actionnez une"
+                   " commande de la carte, puis cliquez le bouton voulu dans le cockpit 3D"
+                   " d'X-Plane.",
+                   "<b>Relisez</b> ce qui est assigné avec « Voir les assignations… », ou le"
+                   " clic droit sur la carte dans la liste."]
+        texte = "<ol>" + "".join(f"<li>{e}</li>" for e in etapes) + "</ol>"
+
+        def compris():
+            self.settings.setValue("cartes/accueillies", vues + [key])
+        view.montrer_accueil(texte, [("Assigner une commande…", self.assign)], compris)
 
     def assignations(self):
         """Liste des assignations de la carte affichée."""

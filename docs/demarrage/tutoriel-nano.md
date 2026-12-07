@@ -106,4 +106,6 @@ Chaque ligne est un modèle : `{actif:7.3f}` affiche la valeur `actif` sur 7 car
 - **Un encodeur tourne à l'envers** : refaites l'assignation en tournant bien dans le sens horaire, ou inversez ses fils CLK et DT.
 - **Un ancien plugin** (XPPython3…) pilote encore la même radio : retirez-le du dossier des plugins d'X-Plane pendant l'essai.
 
+**Un boîtier à plusieurs modes**, comme une Octavi : avec trois encodeurs, un appui fait passer du mode radio au mode pilote automatique (vitesse, cap, altitude), l'écran suit, et une LED par mode le confirme. Le profil `config/avions/exemple-nano-modes` le fait tout prêt ; voir [les modes](../configuration/types.md#modes-dune-carte-modes).
+
 Pour aller plus loin : [le Nano Pepit en détail](../materiel/cartes-wifi.md#arduino-nano-sans-programmer-le-programme-generique-pepit), et le [forum de Pepit](https://avrobb.org/forum/15-pepit) pour vos questions et vos montages.

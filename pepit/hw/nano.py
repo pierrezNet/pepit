@@ -10,7 +10,7 @@ Protocole, lignes de texte sur le port série (115200 bauds) :
   envoyées à chaque connexion (la carte ne peut pas les deviner) ; elle répond « ECRAN direct »,
   ou « ECRAN i2c » si elle a un module I2C, « ECRAN erreur » pour une broche impossible ;
   « S 0 4 5 » : écran graphique 12864 (ST7920) en série, broches RS, R/W, E ; réponse
-  « ECRAN st7920 ».
+  « ECRAN st7920 » ; « O 11 1 » : broche 11 en sortie, à 1 (LED d'un mode) ou 0.
 
 Détection : ouvrir un port série redémarre l'Arduino, et ce n'est peut-être pas un Nano
 Pepit (le radar, un autre montage). Le sondeur n'essaie donc que les puces USB des
@@ -34,7 +34,8 @@ ATTENTE_ACCUEIL = 3.0        # s : démarrage de l'Arduino après l'ouverture du
 DELAI_NOUVEL_ESSAI = 5.0     # s : une carte muette est sondée une seconde fois
 # puces USB des Arduino (et de leurs clones) : CH340, CH9102, FTDI, Arduino d'origine
 PUCES = {"1a86:7523", "1a86:55d4", "0403:6001", "2341:0043", "2341:0001", "2341:0010",
-         "2341:0042", "2a03:0043"}
+         "2341:0042", "2a03:0043",
+         "2341:0074"}             # Arduino Nano R4 (Renesas RA4M1, USB natif : /dev/ttyACM…)
 LIGNE_MAX = 256
 
 # caractères de l'écran (HD44780, jeu A00) : flèches et degré de la ROM ; « ↔ » : caractère

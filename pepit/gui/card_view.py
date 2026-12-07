@@ -593,6 +593,35 @@ class CardView(QWidget):
         self.status = QLabel()
         root.addWidget(self.status)
 
+    # ------------------------------------------------------------------ première fois
+    def montrer_accueil(self, texte, actions, compris):
+        """Encadré « Nouvelle carte : et maintenant ? » en haut de la vue : le texte, des
+        boutons [(libellé, action)], et « Compris » qui le ferme pour de bon (`compris`)."""
+        cadre = QGroupBox("Nouvelle carte : et maintenant ?")
+        cadre.setStyleSheet("QGroupBox { border:2px solid #3b82f6; border-radius:6px;"
+                            " margin-top:10px; padding:8px; }")
+        lay = QVBoxLayout(cadre)
+        aide = QLabel(texte)
+        aide.setWordWrap(True)
+        aide.setTextFormat(Qt.RichText)
+        lay.addWidget(aide)
+        ligne = QHBoxLayout()
+        for libelle, action in actions:
+            b = QPushButton(libelle)
+            b.clicked.connect(action)
+            ligne.addWidget(b)
+        ligne.addStretch()
+        ok = QPushButton("Compris")
+
+        def fermer():
+            cadre.hide()
+            compris()
+        ok.clicked.connect(fermer)
+        ligne.addWidget(ok)
+        lay.addLayout(ligne)
+        self.layout().insertWidget(0, cadre)
+        self.accueil = cadre
+
     # ------------------------------------------------------------------ cycle de vie
     def start(self):
         self.banner = QLabel()
@@ -844,7 +873,8 @@ class CardView(QWidget):
         from .programmer_dialog import ProgrammerDialog
         accueil = getattr(self.card, "nano", None) or {}
         dialogue = ProgrammerDialog(self.detected.info.path, self.hub, self.carte,
-                                    accueil.get("version"), self)
+                                    accueil.get("version"), self,
+                                    vid_pid=self.detected.info.vid_pid)
         dialogue.exec()
 
     # ------------------------------------------------------------------ console série

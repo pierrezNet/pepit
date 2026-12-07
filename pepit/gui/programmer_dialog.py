@@ -14,9 +14,10 @@ from ..hw import nano, programmer
 class ProgrammerDialog(QDialog):
     termine = Signal(bool)          # True : la carte a reçu le programme
 
-    def __init__(self, port, hub=None, carte=None, version_carte=None, parent=None):
+    def __init__(self, port, hub=None, carte=None, version_carte=None, parent=None,
+                 vid_pid=None):
         super().__init__(parent)
-        self.port, self.hub = port, hub
+        self.port, self.hub, self.vid_pid = port, hub, vid_pid
         self.setWindowTitle("Programmer la carte")
         self.resize(640, 460)
         self.proc = None
@@ -67,6 +68,12 @@ class ProgrammerDialog(QDialog):
     def _verifier(self):
         """État avant de commencer : outil présent, programme compilé disponible."""
         cle = self._cle()
+        autre = programmer.non_programmable(self.vid_pid)
+        if autre:
+            self.etat.setText(autre)
+            self.go.setEnabled(False)
+            self.modele.setEnabled(False)
+            return False
         manque = programmer.outil_manquant(cle)
         if manque:
             self.etat.setText(f"Impossible pour l'instant : {manque}")

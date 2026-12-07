@@ -95,6 +95,8 @@ Le programme `arduino/pepit_nano/` ne sait pas ce qui est branché sur le Nano. 
 - **Un écran LCD 16 × 2 à module I2C** (4 fils : GND, VCC, SDA sur A4, SCL sur A5) est trouvé tout seul, à l'adresse 0x20 à 0x27 ou 0x38 à 0x3F (0x27 et 0x3F, les plus courantes, d'abord). A4 et A5 ne sont alors plus des entrées.
 - D0 et D1 servent au câble USB, D13 à la LED de la carte ; A6 et A7 ne lisent que des tensions (pas utilisées).
 - **Un écran sans module I2C** (LCD 16 × 2 branché en direct, ou écran graphique 12864 à contrôleur ST7920 branché en série, PSB à la masse) se règle dans la page Cartes, section « Écran » : on choisit son type et ses broches ; Pepit les envoie à la carte à chaque connexion. Le 12864 affiche 4 lignes de 16 caractères.
+- **Des LED** (version 3 du programme) : Pepit peut allumer et éteindre des broches, par exemple une LED par [mode](../configuration/types.md#modes-dune-carte-modes) du boîtier (radio, pilote).
+- **Arduino Nano R4** (processeur Renesas) : Pepit la reconnaît, mais ne sait pas encore la programmer ; téléversez `arduino/pepit_nano/pepit_nano.ino` avec l'IDE Arduino.
 - Le même programme tourne sur une **Wemos D1 mini** (ESP8266, wifi éteint) : entrée n = GPIO n, broches D3 à D7 libres, écran I2C sur D1 (SCL) et D2 (SDA) ; D3 et D4 ne doivent pas être à la masse au démarrage.
 
 **Le mettre en service :**

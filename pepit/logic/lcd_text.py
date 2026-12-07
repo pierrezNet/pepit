@@ -14,6 +14,13 @@ modèle, rempli avec des valeurs du simulateur.
         attente: 0.001
       largeur: 16
 
+Avec des modes sur la carte (logic/modes.py), les lignes peuvent dépendre du mode : l'écran
+montre alors ce que règlent les encodeurs :
+
+      lignes:
+        radio: ["Active   Standby", "{actif:7.3f}↔ {attente:7.3f}"]
+        pilote: ["VIT  CAP   ALT", "{vit:3.0f}  {cap:03.0f} {alt:5.0f}"]
+
 Formats de Python entre accolades ({nom:7.3f}, {nom:05.0f}, {nom}). Tant qu'une valeur n'est
 pas connue (X-Plane absent), elle s'affiche en tirets, sur la largeur de son format.
 Caractères de l'écran : → ← ° et ↔ ; les autres hors ASCII deviennent « ? ».
@@ -43,22 +50,39 @@ class LcdText(Control):
 
     def __init__(self, name, lignes, valeurs=None, echelles=None, largeur=16, **kw):
         super().__init__(name, [], **kw)
-        self.lignes = [str(l) for l in (lignes or [])]
-        if not self.lignes:
+        # lignes par mode ({radio: [...], pilote: [...]}) ou les mêmes dans tous les modes
+        self.par_mode = ({str(m): [str(l) for l in (ls or [])] for m, ls in lignes.items()}
+                         if isinstance(lignes, dict) else None)
+        toutes = list(self.par_mode.values()) if self.par_mode else [[str(l) for l in (lignes or [])]]
+        if not any(toutes):
             raise ValueError(f"{name} : au moins une ligne")
-        if len(self.lignes) > 4:
+        if any(len(ls) > 4 for ls in toutes):
             raise ValueError(f"{name} : 4 lignes au plus")
+        self._fixes = None if self.par_mode else toutes[0]
+        self.n_lignes = max(len(ls) for ls in toutes)
         self.valeurs = {str(k): str(v) for k, v in dict(valeurs or {}).items()}
         self.echelles = {str(k): float(v) for k, v in dict(echelles or {}).items()}
         self.largeur = int(largeur)
-        champs = {f for l in self.lignes for _t, f, _s, _c in string.Formatter().parse(l) if f}
+        champs = {f for ls in toutes for l in ls
+                  for _t, f, _s, _c in string.Formatter().parse(l) if f}
         inconnus = champs - set(self.valeurs)
         if inconnus:
             raise ValueError(f"{name} : {', '.join(sorted(inconnus))} absent(s) de « valeurs »")
         self.connues = {}                # nom → valeur du simulateur
-        self.texte = [None] * len(self.lignes)
-        self._envoye = [None] * len(self.lignes)
+        self.texte = [None] * self.n_lignes
+        self._envoye = [None] * self.n_lignes
         self._a_envoyer = []
+
+    @property
+    def lignes(self):
+        """Les modèles de lignes affichés maintenant (ceux du mode en cours, complétés de
+        lignes vides : passer à un mode qui en a moins efface les autres)."""
+        if self.par_mode is None:
+            ls = self._fixes
+        else:
+            mode = self.mode_source.value if self.mode_source is not None else None
+            ls = self.par_mode.get(mode) or []
+        return ls + [""] * (self.n_lignes - len(ls))
 
     def sim_datarefs(self):
         return super().sim_datarefs() + sorted(set(self.valeurs.values()))
@@ -87,7 +111,7 @@ class LcdText(Control):
 
     def restart(self, cold=False):
         """La carte a (re)démarré : toutes les lignes sont à renvoyer."""
-        self._envoye = [None] * len(self.lignes)
+        self._envoye = [None] * self.n_lignes
 
     def poll(self, t):
         self.texte = self.rendre()
@@ -106,4 +130,5 @@ class LcdText(Control):
         return out
 
     def describe(self):
-        return f"écran LCD, {len(self.lignes)} ligne(s) de {self.largeur} caractères"
+        return f"écran LCD, {self.n_lignes} ligne(s) de {self.largeur} caractères" + \
+            (f", selon le mode ({', '.join(self.par_mode)})" if self.par_mode else "")

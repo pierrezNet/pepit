@@ -22,6 +22,8 @@
 //                                            la masse : ses broches RS (sélection), R/W
 //                                            (données), E (horloge) ; 4 lignes de 16
 //                                            caractères ; réponse « ECRAN st7920 »
+//                   O 11 1                   sortie : broche 11 à 1 (LED allumée) ou 0 ; la
+//                                            broche cesse d'être une entrée (LED d'un mode)
 //
 // Entrées : numéro = numéro de broche de l'Arduino (D2 = 2… D12 = 12, A0 = 14… A5 = 19).
 // D0, D1 : le port série ; D13 : la LED de la carte ; A4, A5 : l'écran I2C s'il y en a un ;
@@ -37,7 +39,7 @@
 #include <ESP8266WiFi.h>
 #endif
 
-const char VERSION[] = "2";                  // 2 : écrans en direct (« L », « S »)
+const char VERSION[] = "3";                  // 2 : écrans en direct ; 3 : sorties (« O »)
 #ifdef ESP8266
 const uint8_t BROCHES[] = {0, 2, 4, 5, 12, 13, 14};
 const uint8_t SDA_ = 4, SCL_ = 5;
@@ -210,10 +212,25 @@ void ecran_direct() {                        // « L rs e d4 d5 d6 d7 »
   etat = 0xFFFFFFFF;                         // ces broches ne sont plus des entrées
 }
 
+void sortie() {                              // « O broche 0|1 » : une LED
+  long b[1];
+  if (!lire_broches(b, 1)) return;
+  char *p = ligne + 1;                       // la valeur après le numéro de broche
+  strtol(p, &p, 10);
+  long v = strtol(p, NULL, 10);
+  if (entree[b[0]]) {
+    entree[b[0]] = false;
+    etat = 0xFFFFFFFF;                       // cette broche n'est plus une entrée
+  }
+  pinMode(b[0], OUTPUT);
+  digitalWrite(b[0], v ? HIGH : LOW);
+}
+
 void message() {                             // une ligne reçue de Pepit
   if (longueur == 1 && ligne[0] == '?') { presenter(); return; }
   if (longueur >= 2 && ligne[0] == 'L' && ligne[1] == ' ') { ecran_direct(); return; }
   if (longueur >= 2 && ligne[0] == 'S' && ligne[1] == ' ') { ecran_st7920(); return; }
+  if (longueur >= 2 && ligne[0] == 'O' && ligne[1] == ' ') { sortie(); return; }
   if (longueur >= 3 && ligne[0] == 'T' && ligne[2] == ' ') {
     ecrire_ligne(ligne[1] - '0', ligne + 3, longueur - 3);
   }

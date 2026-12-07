@@ -533,6 +533,37 @@ class SimLedsWidget(QWidget):
             self.lamps[name].setStyleSheet(POS_ON if on else POS_OFF)
 
 
+class ModesWidget(QWidget):
+    """Modes d'une carte : le mode en cours, et un bouton par mode (essai sans le boîtier)."""
+
+    def __init__(self, ctrl):
+        super().__init__()
+        self.ctrl = ctrl
+        lay = _titled(self, ctrl)
+        self.actuel = QLabel(ctrl.value)
+        self.actuel.setStyleSheet("font-size:22px; font-weight:bold; padding:4px;")
+        lay.addWidget(self.actuel)
+        ligne = QHBoxLayout()
+        self.boutons = {}
+        for m in ctrl.modes:
+            b = QPushButton(m)
+            b.setCheckable(True)
+            b.setChecked(m == ctrl.value)
+            b.clicked.connect(lambda _=False, m=m: ctrl.aller(m))
+            entrees = ", ".join(f"{i} → {c}" for i, c in ctrl.regles.get(m, {}).items())
+            b.setToolTip(f"En mode {m}, changer de mode : entrée {entrees}" if entrees
+                         else f"Mode {m}")
+            ligne.addWidget(b)
+            self.boutons[m] = b
+        virtual_section(lay).addLayout(ligne)
+        lay.addStretch()
+
+    def show_value(self, value):
+        self.actuel.setText(str(value))
+        for m, b in self.boutons.items():
+            b.setChecked(m == value)
+
+
 class CommandsWidget(QWidget):
     """Poussoirs reliés à des commandes : dernier appui et boutons virtuels."""
 
@@ -727,6 +758,8 @@ class PanelWindow(QMainWindow):
         self.pages = {}                   # instrument -> sa vue
         self.sommaire = Sommaire()
         self.sommaire.choisi.connect(self._choisir)
+        self.sommaire.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.sommaire.customContextMenuRequested.connect(self._menu_instrument)
         self.stack = QStackedWidget()
         side = QWidget()
         side_lay = QVBoxLayout(side)
@@ -928,6 +961,27 @@ class PanelWindow(QMainWindow):
         self.pages.clear()
         return current
 
+    def _menu_instrument(self, pos):
+        """Clic droit sur un instrument de la liste : son fichier, relire le profil."""
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        from PySide6.QtWidgets import QMenu
+        from .sommaire import ROLE_ID
+        item = self.sommaire.itemAt(pos)
+        iid = item.data(ROLE_ID) if item is not None else None
+        menu = QMenu(self)
+        dossier = self.path if os.path.isabs(self.path) else os.path.join(profiles.ROOT, self.path)
+        if iid:
+            fichier = profiles.fichier_instrument(dossier, iid)
+            a = menu.addAction(f"Ouvrir son fichier ({os.path.basename(fichier)})" if fichier
+                               else "Ouvrir son fichier",
+                               lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(fichier)))
+            a.setEnabled(fichier is not None)
+        menu.addAction("Ouvrir le dossier du profil",
+                       lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(dossier)))
+        menu.addAction("Relire le profil", self.load)
+        menu.exec(self.sommaire.viewport().mapToGlobal(pos))
+
     def _choisir(self, inst_id):
         page = self.pages.get(inst_id)
         if page is not None:
@@ -989,6 +1043,9 @@ class PanelWindow(QMainWindow):
                     elif isinstance(ctrl, (SimLeds, Commands)):  # sur toute la largeur
                         w = {SimLeds: SimLedsWidget, Commands: CommandsWidget}[type(ctrl)](ctrl)
                         lay.addWidget(w, 50 + k, 0, 1, 3)
+                    elif ctrl.type == "modes":               # sur toute la largeur
+                        w = ModesWidget(ctrl)
+                        lay.addWidget(w, 30, 0, 1, 3)
                     else:
                         w = (DmeWidget(ctrl) if isinstance(ctrl, DmeIndicator)
                              else GaugeWidget(ctrl) if isinstance(ctrl, Gauge) else ControlWidget(ctrl))

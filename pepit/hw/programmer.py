@@ -42,6 +42,19 @@ MODELES = {
 }
 # carte annoncée par sa présentation (« carte=d1mini ») → modèle proposé
 PAR_CARTE = {"nano": "nano", "d1mini": "d1mini"}
+# cartes que Pepit reconnaît mais ne sait pas programmer (autre processeur, autre outil) :
+# le programme générique s'y téléverse avec l'IDE Arduino
+SANS_TELEVERSEMENT = {"2341:0074": "Arduino Nano R4 (processeur Renesas RA4M1)"}
+
+
+def non_programmable(vid_pid):
+    """Texte d'explication si Pepit ne sait pas programmer cette carte, sinon None."""
+    nom = SANS_TELEVERSEMENT.get((vid_pid or "").lower())
+    if nom is None:
+        return None
+    return (f"{nom} : Pepit ne sait pas encore la programmer. Ouvrez"
+            " arduino/pepit_nano/pepit_nano.ino dans l'IDE Arduino, choisissez cette carte et"
+            " téléversez : le programme générique y fonctionne, et Pepit la reconnaît ensuite.")
 
 
 def version_fournie(source=SOURCE):

@@ -43,6 +43,10 @@ class Commands(Control):
         self._held = {}                         # entrée → début de l'appui en cours
         self._pressed = None
 
+    def resync(self, active, t):
+        self._down = {i: active[i] == self.level for i in self.commands}
+        self._held.clear()
+
     def update(self, active, t):
         down = {i: active[i] == self.level for i in self.commands}
         if self._down is not None:              # premier état : aucun appui

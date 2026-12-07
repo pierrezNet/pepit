@@ -70,6 +70,12 @@ class TestProgrammer(unittest.TestCase):
             publie.write_bytes(b"\xe9")
             self.assertEqual(programmer.fichier("d1mini", compiles, source), publie)
 
+    def test_nano_r4(self):
+        from pepit.hw import nano
+        self.assertIn("2341:0074", nano.PUCES)                 # reconnue par le sondeur
+        self.assertIn("IDE Arduino", programmer.non_programmable("2341:0074"))
+        self.assertIsNone(programmer.non_programmable("1a86:7523"))
+
     def test_commandes(self):
         c = programmer.commande("nano_ancien", "/dev/ttyUSB0", "/x/p.hex")
         self.assertEqual(c[0], "avrdude")

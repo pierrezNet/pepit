@@ -3,6 +3,29 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.3.0
+
+**Un boîtier à plusieurs modes**
+
+- Nouveau type `modes` : un même boîtier sert à plusieurs choses, comme une Octavi. Un
+  appui sur un bouton passe du mode radio au mode pilote automatique ; les encodeurs font
+  autre chose dans chaque mode (`mode: pilote`), sans saut au changement ; l'écran montre
+  ce qu'ils règlent ; une LED par mode le confirme. Profil d'exemple :
+  `exemple-nano-modes` (radio, pilote, NAV1 sur trois encodeurs).
+- L'assistant demande le mode : mettez le boîtier dans le mode voulu, puis assignez.
+- Programme générique des cartes, version 3 : des sorties pour les LED. Pepit propose la
+  mise à jour dans la page Cartes (« Programmer cette carte… »).
+
+**Plus facile à prendre en main**
+
+- Une carte vue pour la première fois s'ouvre avec « Nouvelle carte : et maintenant ? ».
+- Clic droit sur une carte (page Cartes) : assigner, voir les assignations, programmer,
+  renommer. Sur un instrument (page Simulateur) : ouvrir son fichier. Sur un périphérique :
+  autoriser l'accès.
+- Arduino Nano R4 reconnue (à programmer avec l'IDE Arduino pour l'instant).
+- Un périphérique sans numéro de série (puce CH340) porte le nom de sa prise USB : la page
+  Périphériques le dit, pour qu'une autre carte branchée sur la même prise ne surprenne pas.
+
 ## 0.2.0
 
 **Assigner sans chercher les noms**

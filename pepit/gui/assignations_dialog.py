@@ -94,7 +94,8 @@ class AssignationsDialog(QDialog):
             entrees = (", ".join(self.view.nom_entree(i) for i in l.entrees)
                        or (f"axe {l.axe}" if l.axe is not None else "(sortie)"))
             fait = l.resume.replace(", ", "\n")      # une commande par ligne
-            cellules = [entrees, SORTES.get(l.type, l.type), fait, l.nom,
+            sorte = SORTES.get(l.type, l.type) + (f"\nmode {l.mode}" if l.mode else "")
+            cellules = [entrees, sorte, fait, l.nom,
                         l.fichier + ("" if l.assistant else "\n(écrit à la main)")]
             infos = [entrees, f"type : {l.type}", l.resume, f"{l.instrument}.{l.nom}",
                      l.fichier]
