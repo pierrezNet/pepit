@@ -3,13 +3,25 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
-## Prochaine version
+## 0.3.1
 
-(À renommer « ## X.Y.Z » au moment de publier.)
+**Toutes les cartes du cockpit dans la page Cartes**
 
-- Page Cartes : les cartes reliées par le cockpit (radar en série, afficheurs IOCP en
-  wifi ou par le câble, tablette) ont leur rubrique : état, liaison, présentation,
-  trames, variables, et « Tout lui renvoyer (essai) ».
+- Les cartes que le cockpit relie lui-même ont leur rubrique, « Reliées par le cockpit » :
+  le radar en série, les afficheurs Arduino et ESP en IOCP (wifi ou câble), la tablette.
+  Pour chacune : son état, sa liaison, ce qu'elle a dit d'elle, les trames et variables
+  échangées, et « Tout lui renvoyer (essai) ».
+
+**Plus fluide**
+
+- Plus de sablier de GNOME pendant plusieurs secondes en ouvrant une page de Pepit déjà
+  lancé depuis le menu ou le dock.
+- L'image de la tablette se calcule hors du fil de l'interface : l'interface ne se fige
+  plus quand les voyants clignotent.
+- Les profils se lisent plus vite.
+- Une sentinelle note les blocages de l'interface (où, et combien de temps) dans
+  `~/.local/state/pepit/lenteurs.log`, ainsi qu'un démarrage lent étape par étape ; le
+  rapport de diagnostic reprend les derniers.
 
 ## 0.3.0
 

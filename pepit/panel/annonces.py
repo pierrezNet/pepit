@@ -7,6 +7,8 @@ fenêtre, en gardant les proportions du vrai panneau. Les voyants éteints reste
 visibles (face sombre, texte gravé), comme sur l'avion.
 """
 
+import threading
+
 from PySide6.QtCore import QBuffer, QIODevice, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QGuiApplication, QImage,
                            QLinearGradient, QPainter, QPainterPath, QPolygonF)
@@ -228,9 +230,17 @@ class AnnoncesWidget(QWidget):
         taille = page.taille or self.TAILLE_TABLETTE
         reglage = (self.rotation.currentData() or 0, tuple(s.value() for s in self.margins))
         cle = (self._version, taille, reglage)
-        if cle != self._publie:
-            page.publier(image_png(self.ctrl, taille[0], taille[1], *reglage))
-            self._publie = cle
+        if cle != self._publie and not getattr(self, "_rendu", False):
+            # 40 à 80 ms par image : dans un fil à part, l'interface ne se fige pas quand
+            # les voyants clignotent (QImage se peint hors du fil de l'interface)
+            self._publie, self._rendu = cle, True
+
+            def rendre(ctrl=self.ctrl, l=taille[0], h=taille[1], r=reglage):
+                try:
+                    page.publier(image_png(ctrl, l, h, *r))
+                finally:
+                    self._rendu = False
+            threading.Thread(target=rendre, name="image tablette", daemon=True).start()
         vus = page.clients()
         if vus:
             ip, t = vus[-1]

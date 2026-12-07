@@ -1,6 +1,9 @@
 import sys
+import time
 
-from ..devmode import run, take_flag
+DEBUT = time.monotonic()                  # pour le chronomètre du démarrage (lenteurs.py)
+
+from ..devmode import run, take_flag  # noqa: E402
 
 if take_flag(sys.argv):
     # relancé à chaque modification du code ; un YAML modifié recharge seulement le profil

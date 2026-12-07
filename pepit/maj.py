@@ -166,7 +166,10 @@ def _menu(racine, nom, titre):
             f"Name={titre}\nComment=Pepit : cockpit de simulateur sous Linux\n"
             f"Exec={Path.home() / '.local' / 'bin' / nom}\n"
             f"Icon={racine / 'courante' / 'docs' / 'assets' / 'favicon.svg'}\n"
-            "Terminal=false\nCategories=Game;Simulation;\nStartupWMClass=Pepit\n")
+            "Terminal=false\nCategories=Game;Simulation;\nStartupWMClass=Pepit\n"
+            # pas de curseur d'attente : quand Pepit tourne déjà, le lanceur lui passe la main
+            # sans ouvrir de fenêtre, et GNOME attendrait celle-ci en vain (sablier)
+            "StartupNotify=false\n")
 
 
 def finir(version_dir, racine=None, bin_dir=None, menu_dir=None, pip=True, ecrire=print):

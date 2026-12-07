@@ -57,6 +57,10 @@ class ConfigError(ValueError):
     pass
 
 
+# le chargeur en C (libyaml) quand il est là : 5 à 10 fois plus rapide sur un gros profil
+_CHARGEUR = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
 def _read(path):
     with open(path) as f:
         text = f.read()
@@ -65,7 +69,7 @@ def _read(path):
             raise ConfigError(f"{path}, ligne {n} : tabulation dans l'indentation ;"
                               " YAML n'accepte que des espaces")
     try:
-        data = yaml.safe_load(text) or {}
+        data = yaml.load(text, Loader=_CHARGEUR) or {}
     except yaml.YAMLError as e:
         mark = getattr(e, "problem_mark", None)
         where = f", ligne {mark.line + 1}" if mark else ""

@@ -35,6 +35,7 @@ class Donnees:
     detectees: list = field(default_factory=list)        # [(libellé, prise, nœud, présentation)]
     usb: list = field(default_factory=list)  # [(nom, vid:pid, prise, accès, nœuds)]
     journal: list = field(default_factory=list)          # lignes, la plus récente d'abord
+    lenteurs: list = field(default_factory=list)         # blocages de l'interface notés
 
 
 def anonyme(texte):
@@ -146,6 +147,9 @@ def rapport(d, env=None):
         out.append(f"- {nom} ({vid_pid}) [prise {prise}] accès {acces}"
                    + (f" — {noeuds}" if noeuds else ""))
 
+    if d.lenteurs:
+        out += ["", f"Lenteurs de l'interface (les {len(d.lenteurs)} dernières)", "-" * 20]
+        out += [anonyme(l) for l in d.lenteurs]
     if d.journal:
         out += ["", f"Journal (les {min(len(d.journal), LIGNES_JOURNAL)} dernières lignes)",
                 "-" * 20]

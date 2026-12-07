@@ -27,7 +27,7 @@ def contenu(programme=PROGRAMME, depot=DEPOT):
     return ("[Desktop Entry]\nType=Application\nName=Pepit\n"
             "Comment=Pepit : cockpit de simulateur sous Linux\n"
             f"Exec={lancer}\nIcon={icone}\nTerminal=false\nNoDisplay=true\n"
-            f"StartupWMClass={CLASSE}\n")
+            f"StartupWMClass={CLASSE}\nStartupNotify=false\n")
 
 
 def installer(dossier=None, programme=PROGRAMME):

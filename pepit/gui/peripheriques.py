@@ -249,7 +249,10 @@ class PeripheriquesPage(QMainWindow):
             qui = self.utilisation(path)
             if qui.startswith("carte « "):
                 return qui.split("« ", 1)[1].split(" »", 1)[0]      # « radar »
-        for _d, noeud, accueil in nano.sondeur().trouves():
+        trouves = getattr(self, "_trouves", None)
+        if trouves is None:                     # hors d'une mise à jour du tableau
+            trouves = nano.sondeur().trouves()
+        for _d, noeud, accueil in trouves:
             if noeud in noeuds:
                 return f"{nano.LIBELLES.get(accueil.get('carte'), 'Arduino Nano')} (Pepit)"
         return ""
@@ -364,6 +367,14 @@ class PeripheriquesPage(QMainWindow):
         self.renamed.emit(key)
 
     def fill(self):
+        from ..hw import nano
+        self._trouves = nano.sondeur().trouves()   # une seule fois pour tout le tableau
+        try:
+            self._remplir()
+        finally:
+            self._trouves = None
+
+    def _remplir(self):
         rows = self.rows()
         n, w = len(self.watcher.devices), len(self.watcher.net_devices)
         mode = ("surveillance en direct" if self.watcher.live

@@ -159,11 +159,13 @@ class Pepit(QObject):
         self.nano_found.connect(self._nano_found)
         self.quitting = False
         self.pages = {}
+        from .lenteurs import CHRONO
         self.hub = DeviceHub()               # chaque carte ouverte une fois, pour toutes les pages
         self.usb = UsbWatcher()              # branchements et historique, en fond
         self.usb.updated.connect(self.on_usb)
         self.usb.network_source = self._network
         self.usb.start()
+        CHRONO.etape("périphériques USB")
         self.window = PepitWindow()
         self.current = "simulateur"
         self.tray = self._make_tray()
@@ -182,7 +184,9 @@ class Pepit(QObject):
         self.profile = profile or settings().value("profil", DEFAULT_PROFILE)
         if not profile and not os.path.isdir(os.path.join(ROOT, self.profile)):
             self.profile = DEFAULT_PROFILE           # profil retenu, puis supprimé ou renommé
+        CHRONO.etape("fenêtre et icône")
         self.page("simulateur")              # le cockpit tourne dès le démarrage
+        CHRONO.etape("page Simulateur (profil, cartes, X-Plane)")
         from ..gui.maj_dialog import Verifieur
         self.maj = Verifieur(settings(), self)
         self.maj.resultat.connect(self._maj_resultat)
@@ -431,18 +435,27 @@ def main(argv=None):
     args = parse(sys.argv[1:] if argv is None else argv)
     if os.environ.get(devmode.RELANCE) and settings().value("page") in PAGES:
         args.page = settings().value("page")         # relance du mode développement
+    from .lenteurs import CHRONO
+    debut = getattr(sys.modules.get("__main__"), "DEBUT", None)   # app/__main__.py
+    if debut is not None:
+        CHRONO.debut = CHRONO._dernier = debut
+    CHRONO.etape("chargement du programme")
     prepare()
     profil_demande = Path(args.profil).resolve() if args.profil else None   # avant chdir
     preparer()                                   # installé : ~/Pepit et ses exemples
     os.chdir(REGLAGES)
     app = QApplication(sys.argv[:1])
     app.setApplicationName("Pepit")
+    CHRONO.etape("Qt")
+    from .lenteurs import Sentinelle             # sablier : noter où l'interface bloque
+    sentinelle = Sentinelle().demarrer(app)
     from . import bureau                         # l'icône du dock (pas la roue dentée)
     app.setDesktopFileName(bureau.NOM)
     bureau.installer()
     profile = (str(profil_demande.relative_to(ROOT)) if profil_demande is not None and
                profil_demande.is_relative_to(ROOT) else
                str(profil_demande) if profil_demande is not None else None)
+    CHRONO.etape("préparation")
     message = instance.encode("afficher", args.page, *([profile] if profile else []))
     if not args.fond and instance.send(message):
         print(f"Pepit est déjà ouvert : page « {PAGES[args.page]} » affichée.", flush=True)
@@ -452,10 +465,17 @@ def main(argv=None):
     channel = instance.Instance()
     if not channel.listen():
         print("Pepit : impossible d'ouvrir le canal de l'instance unique.", file=sys.stderr)
+    CHRONO.etape("instance unique")
     pepit = Pepit(app, profile)
     channel.message.connect(pepit.on_message)
     if not args.fond or pepit.tray is None:
         pepit.show(args.page)
+        CHRONO.etape(f"page {PAGES[args.page]}")
+
+    def premiere_image():
+        CHRONO.etape("premier affichage")
+        CHRONO.fin()                             # noté seulement si c'est lent
+    QTimer.singleShot(0, premiere_image)
     code = app.exec()
     channel.close()
     return code

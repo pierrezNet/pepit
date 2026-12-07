@@ -35,6 +35,8 @@ def rassembler(pepit):
         carte = pepit.hub.cards.get(det.info.path)
         d.detectees.append((det.label, det.info.usb_port, det.info.path,
                             getattr(carte, "nano", None) if carte is not None else None))
+    from ..app.lenteurs import dernieres
+    d.lenteurs = dernieres()
     for dev in pepit.usb.devices:
         noeuds = ", ".join(f"{n.name} {'ok' if n.access else 'refusé'}" for n in dev.nodes)
         d.usb.append((dev.name, dev.vid_pid, dev.port, dev.access, noeuds))
