@@ -52,6 +52,11 @@ class IocpSerie:
     def alive(self):
         return self._thread is not None and self._thread.is_alive()
 
+    def renvoyer(self):
+        """Toutes les valeurs repartent vers la carte (page Cartes, essai)."""
+        with self._lock:
+            self._sent = {}
+
     def set_values(self, values):
         with self._lock:
             self.values.update(values)

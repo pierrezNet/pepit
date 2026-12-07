@@ -4,3 +4,4 @@ config/fdbus.yaml export-ignore
 config/ecrans.yaml export-ignore
 .github export-ignore
 .gitattributes export-ignore
+config/nano.yaml export-ignore

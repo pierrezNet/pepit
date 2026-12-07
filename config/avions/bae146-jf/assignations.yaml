@@ -63,3 +63,21 @@ instruments:
         dataref_values:
           'ON': 1
           'OFF': 0
+      annuntest3:
+        type: selector
+        positions:
+          APPUYE: 4
+        default: RELACHE
+        dataref: thranda/annunciators/AnnunTest3
+        dataref_values:
+          APPUYE: 1
+          RELACHE: 0
+      landinglightleft:
+        type: selector
+        positions:
+          'ON': 6
+        default: 'OFF'
+        dataref: thranda/lights/LandingLightLeft
+        dataref_values:
+          'ON': 1
+          'OFF': 0

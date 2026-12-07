@@ -3,6 +3,14 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## Prochaine version
+
+(À renommer « ## X.Y.Z » au moment de publier.)
+
+- Page Cartes : les cartes reliées par le cockpit (radar en série, afficheurs IOCP en
+  wifi ou par le câble, tablette) ont leur rubrique : état, liaison, présentation,
+  trames, variables, et « Tout lui renvoyer (essai) ».
+
 ## 0.3.0
 
 **Un boîtier à plusieurs modes**

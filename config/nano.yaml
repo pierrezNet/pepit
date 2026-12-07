@@ -1,0 +1,6 @@
+# Écrans LCD branchés en direct (sans module I2C) sur les cartes au programme générique
+# Pepit (Nano, D1 mini), écrit par la page Cartes. Par prise USB (« port 1-14 » dans la
+# page Cartes) : les broches de l'écran (LCD 16 × 2 : RS, E, D4 à D7 ; « type: st7920 »,
+# écran 12864 en série : RS, R/W, E). Pepit les envoie à la carte à chaque connexion.
+ecrans:
+  1-14: {type: st7920, rs: D3, rw: D2, e: D1}

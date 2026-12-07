@@ -95,6 +95,15 @@ class AssignContext:
         path = self._panel().path
         return path if os.path.isabs(path) else os.path.join(ROOT, path)
 
+    def relais(self):
+        """Cartes du profil reliées par le cockpit lui-même (série, IOCP, tablette…)."""
+        e = self._engine()
+        return e.relais() if e is not None else []
+
+    def renvoyer(self, cid):
+        e = self._engine()
+        return e.renvoyer(cid) if e is not None else False
+
     def aircraft(self):
         """Code OACI de l'avion chargé dans X-Plane, « » s'il n'est pas connu."""
         e = self._engine()
@@ -247,6 +256,8 @@ class Pepit(QObject):
     def _remember_profile(self, path):
         self.profile = path
         settings().setValue("profil", path)
+        if "cartes" in self.pages:               # ses cartes reliées par le cockpit changent
+            QTimer.singleShot(300, self.pages["cartes"].rescan)
 
     def launch_xplane(self):
         self.page("simulateur").launch_xplane()

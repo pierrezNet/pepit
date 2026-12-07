@@ -337,6 +337,62 @@ class Engine:
         else:
             self.status[cid] = f"en attente de la tablette : ouvrir {page.adresse()}"
 
+    # ------------------------------------------------------------ cartes hors USB HID
+    LIAISONS = {"serie": "port série", "iocp_serie": "IOCP par le câble USB",
+                "iocp": "IOCP en wifi", "web": "tablette (réseau)", "ecran": "écran du PC"}
+
+    def relais(self):
+        """Les cartes du profil que le cockpit relie lui-même (port série, IOCP, tablette,
+        écran du PC) : la page Cartes ne peut pas les ouvrir, elle les montre ainsi.
+        [{id, produit, liaison, etat, details: [texte], instruments: [libellé],
+        renvoyable}]"""
+        out = []
+        for cid, spec in self.cockpit.cards.items():
+            proto = classify(spec.product).protocol
+            if proto not in self.LIAISONS:
+                continue
+            details = []
+            link = self.links.get(cid) or self.iocp_links.get(cid)
+            if link is not None:
+                details.append(f"port {getattr(link, 'path', '?')}")
+                if getattr(link, "banner", ""):
+                    details.append(f"présentation : {link.banner}")
+                if hasattr(link, "envoyees"):
+                    details.append(f"trames envoyées {link.envoyees}, perdues {link.perdues}")
+                if getattr(link, "wanted", None):
+                    details.append("variables : " + ", ".join(sorted(map(str, link.wanted))))
+            if cid in self._iocp_port:
+                port = self._iocp_port[cid]
+                server = self.servers.get(port)
+                details.append(f"port TCP {port}")
+                for ip, voulues in (server.client_list() if server else []):
+                    details.append(f"carte {ip}, variables : "
+                                   + (", ".join(sorted(map(str, voulues))) or "aucune"))
+            page = self.pages.get(cid)
+            if page is not None:
+                details.append(f"adresse : {page.adresse()}")
+            out.append({"id": cid, "produit": spec.product, "liaison": self.LIAISONS[proto],
+                        "etat": self.status.get(cid, ""), "details": details,
+                        "instruments": [i.label for i in self.cockpit.instruments.values()
+                                        if i.card == cid],
+                        "renvoyable": proto in ("serie", "iocp", "iocp_serie")})
+        return out
+
+    def renvoyer(self, cid):
+        """Tout renvoyer à la carte `cid` (essai depuis la page Cartes) : l'image du radar,
+        les valeurs d'un afficheur IOCP. Rend vrai si la carte est reliée."""
+        link = self.links.get(cid)
+        if link is not None and link.ready:
+            link.restarted = True               # push_serial refait tout l'affichage
+            return True
+        cible = self.iocp_links.get(cid)
+        if cible is None and cid in self._iocp_port:
+            cible = self.servers.get(self._iocp_port[cid])
+        if cible is not None:
+            cible.renvoyer()
+            return True
+        return False
+
     def web_page(self, cid):
         """Page servie à la tablette de la carte `cid` (None tant qu'elle n'est pas ouverte)."""
         return self.pages.get(cid)

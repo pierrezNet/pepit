@@ -23,6 +23,17 @@ Une carte nommée dans la [page Périphériques](peripheriques.md#nommer-un-peri
 
 Une carte branchée ou débranchée apparaît ou disparaît d'elle-même. « Actualiser » refait la recherche à la demande, et réinterroge les Arduino qui n'avaient pas répondu (une carte qui démarrait encore au branchement).
 
+## Les cartes reliées par le cockpit
+
+Sous les cartes USB, la rubrique **« Reliées par le cockpit »** montre les autres cartes du profil chargé : celles que le cockpit (page Simulateur) relie lui-même, par un port série (le radar météo), en IOCP par le wifi ou par le câble (les afficheurs Arduino et ESP), une tablette (le panneau d'annonces) ou un écran du PC. La page ne peut pas les tester entrée par entrée comme une carte USB ; sa vue montre :
+
+- son **état** (reliée, en attente, non trouvée) et la pastille correspondante ;
+- sa **liaison** et ce que le cockpit en sait : le port, la présentation de la carte (« PEPIT RADAR 1.0 »), les trames envoyées et perdues, les variables IOCP qu'elle demande, l'adresse de la tablette ;
+- les **instruments** du profil qui l'utilisent ;
+- **« Tout lui renvoyer (essai) »** : l'image du radar, les valeurs d'un afficheur, renvoyées d'un coup, pour vérifier qu'elle suit.
+
+La liste change avec le profil chargé.
+
 ## La vue d'une carte
 
 - **Les entrées** : une grille de toutes les entrées. Une case s'allume quand l'entrée s'écarte de son état de repos (mémorisé au démarrage, quelle que soit la polarité de la carte), et le numéro de la dernière entrée actionnée s'affiche en grand.

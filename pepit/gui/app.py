@@ -16,6 +16,7 @@ from ..hw import usb
 from ..hw.hub import DeviceHub
 from ..hw.names import Names
 from .card_view import CardView
+from .relais_view import RelaisView
 from .qtenv import prepare
 from .winstate import remember
 
@@ -146,11 +147,18 @@ class MainWindow(QMainWindow):
         self.list.blockSignals(False)
         self.names.load()
         cards = self.hub.refresh()
-        if not cards:
+        relais = []
+        if self.contexte is not None and hasattr(self.contexte, "relais"):
+            try:
+                relais = self.contexte.relais()
+            except Exception:                 # profil en erreur : rien à montrer
+                relais = []
+        if not cards and not relais:
             self.found.setText("Aucune carte de cockpit détectée.")
             self.stack.setCurrentWidget(self.empty)
             return
-        self.found.setText(f"{len(cards)} carte(s) détectée(s)")
+        self.found.setText(f"{len(cards)} carte(s) détectée(s)"
+                           + (f", {len(relais)} reliée(s) par le cockpit" if relais else ""))
         for d in sorted(cards, key=lambda d: (d.label, d.info.usb_port or "")):
             key = card_key(d)
             if key in self.views:                  # deux nœuds sur un même port
@@ -168,8 +176,30 @@ class MainWindow(QMainWindow):
             view.start()
             self._paint(view, item)
             self._accueillir(key, view)
-        rows = [self.list.item(r).data(ROLE_KEY) for r in range(self.list.count())]
-        self.list.setCurrentRow(rows.index(chosen) if chosen in rows else 0)
+        if relais:                                # cartes série, IOCP, tablette : à part
+            titre = QListWidgetItem("RELIÉES PAR LE COCKPIT")
+            titre.setFlags(Qt.NoItemFlags)
+            titre.setToolTip("Cartes du profil chargé que le cockpit relie lui-même (port"
+                             " série, IOCP, tablette, écran du PC)")
+            self.list.addItem(titre)
+        for c in relais:
+            key = f"relais:{c['id']}"
+            view = RelaisView(c["id"], self.contexte)
+            self.stack.addWidget(view)
+            self.views[key] = view
+            item = QListWidgetItem(f"{c['id']}\n{c['liaison']}")
+            item.setData(ROLE_KEY, key)
+            self.list.addItem(item)
+            view.health_changed.connect(lambda v=view, i=item: self._paint_relais(v, i))
+            view.start()
+            self._paint_relais(view, item)
+        rows = [self.list.item(r).data(ROLE_KEY) for r in range(self.list.count())
+                if self.list.item(r).data(ROLE_KEY) is not None]
+        if not rows:
+            return
+        voulu = chosen if chosen in rows else rows[0]
+        self.list.setCurrentRow(next(r for r in range(self.list.count())
+                                     if self.list.item(r).data(ROLE_KEY) == voulu))
 
     def current_key(self):
         item = self.list.currentItem()
@@ -186,7 +216,7 @@ class MainWindow(QMainWindow):
         for r in range(self.list.count()):
             item = self.list.item(r)
             view = self.views.get(item.data(ROLE_KEY))
-            if view is not None:
+            if isinstance(view, CardView):
                 item.setText(self._label(view.detected))
                 self._paint(view, item)
 
@@ -197,8 +227,13 @@ class MainWindow(QMainWindow):
         item.setToolTip(f"{d.label}\n{d.info.path}, port {d.info.usb_port}\n{detail}"
                         "\n(nom : clic droit dans la page Périphériques)")
 
+    def _paint_relais(self, view, item):
+        state, detail = view.health()
+        item.setIcon(self.dots[state])
+        item.setToolTip(f"Carte « {view.cid} » du profil, reliée par le cockpit\n{detail}")
+
     def _select(self, item, _previous=None):
-        if item is None:
+        if item is None or item.data(ROLE_KEY) is None:
             return
         key = item.data(ROLE_KEY)
         self.stack.setCurrentWidget(self.views[key])

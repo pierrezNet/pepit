@@ -106,6 +106,12 @@ class IocpServer:
         with self._lock:
             self.values.update(values)
 
+    def renvoyer(self):
+        """Toutes les valeurs repartent vers chaque carte connectée (page Cartes, essai)."""
+        with self._lock:
+            for c in self._clients:
+                c.sent = {}
+
     def poll_inputs(self):
         """[(variable, valeur)] reçues des cartes depuis le dernier appel, dans l'ordre."""
         with self._lock:
