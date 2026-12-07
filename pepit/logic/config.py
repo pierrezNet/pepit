@@ -174,7 +174,7 @@ def parse(data, calibrations=None):
                 + ". Le nom après « card: » doit être l'une d'elles.")
         ctrls = {}
         used = {}
-        for name, cspec in (spec.get("controls") or {}).items():
+        for name, cspec in _developper(iid, spec.get("controls") or {}).items():
             try:
                 ctrl = controls.make(name, dictionary.resolve(cspec, f"{iid}.{name}"))
             except DictionaryError as e:
@@ -247,6 +247,23 @@ def parse(data, calibrations=None):
                "web_port": int(sim.get("web_port", 8086)),     # API web (X-Plane 12.1.1+)
                "aircraft": aircraft_codes(sim.get("avion"))}   # profil choisi selon l'avion
     return Cockpit(cards, instruments, sim, dictionary)
+
+
+def _developper(iid, controls_spec):
+    """Un « type: boitier » (logic/boitier.py) devient ses commandes ordinaires (modes,
+    encodeurs, poussoirs, écran), nommées « boitier.enc2_radio »… à sa place."""
+    from .boitier import BoitierError, developper
+    out = {}
+    for name, cspec in controls_spec.items():
+        if isinstance(cspec, dict) and cspec.get("type") == "boitier":
+            try:
+                for sous, s in developper(name, cspec).items():
+                    out[f"{name}.{sous}"] = s
+            except BoitierError as e:
+                raise ConfigError(f"{iid}.{e}") from None
+        else:
+            out[name] = cspec
+    return out
 
 
 def _modes_de(ctrl, i):

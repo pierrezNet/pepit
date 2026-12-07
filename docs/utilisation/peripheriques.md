@@ -46,9 +46,11 @@ Une carte IOCP n'annonce ni nom ni numéro de série : Pepit la reconnaît à so
 
 ## Nommer un périphérique
 
-Double-clic sur le nom, ou clic droit puis « Renommer… » : le nom choisi (par exemple « Écran des vitesses (LilyGo) » à la place de « Silicon Labs CP2104 USB to UART Bridge Controller ») s'affiche en gras, ici et dans la [page Cartes](banc.md). Le nom annoncé par le périphérique reste visible au survol ; « Reprendre le nom annoncé » efface le nom choisi.
+**Sans rien faire**, une carte que Pepit reconnaît porte déjà un nom parlant plutôt que celui de sa puce USB (« USB2.0-Serial ») : la carte du profil qui l'utilise (« radar »), ou ce que la carte a dit d'elle au sondage (« Wemos D1 mini (Pepit) »). Ce nom est retrouvé à chaque fois : il suit la carte, quelle que soit sa prise.
 
-Les noms sont gardés dans `~/.config/pepit/noms.yaml`, par identité du périphérique : numéro de série, ou prise pour une carte qui n'en a pas (USB), adresse MAC (wifi). Une même carte branchée en USB et connectée en wifi (une LilyGo, par exemple) a deux identités : nommez-la dans les deux onglets.
+**Pour choisir un nom vous-même** : double-clic sur le nom, ou clic droit puis « Renommer… » : le nom choisi (par exemple « Écran des vitesses (LilyGo) » à la place de « Silicon Labs CP2104 USB to UART Bridge Controller ») s'affiche en gras, ici et dans la [page Cartes](banc.md). Le nom annoncé par le périphérique reste visible au survol ; « Reprendre le nom annoncé » efface le nom choisi.
+
+Les noms choisis sont gardés dans `~/.config/pepit/noms.yaml`, par identité du périphérique : numéro de série, ou prise pour une carte qui n'en a pas (USB), adresse MAC (wifi). Sans numéro de série (puce CH340, la plupart des clones d'Arduino), le nom est donc celui de la prise : la page l'affiche « D1 mini (nom de la prise 1-14) », et une autre carte du même modèle branchée là le portera aussi. Une même carte branchée en USB et connectée en wifi (une LilyGo, par exemple) a deux identités : nommez-la dans les deux onglets.
 
 ## En fond
 

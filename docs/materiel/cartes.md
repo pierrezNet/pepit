@@ -11,7 +11,7 @@
 | Thrustmaster TCA Q-Eng 1&2 | `TCA Q-Eng 1&2` | ✅ 2 manettes (axes) | — |
 | OpenCockpits USB Expansion + Master Card | `IOCardUSB` | ✅ 72 entrées | ⚠️ codage connu, non testé |
 | Cartes wifi écrites pour SIOC | `IOCP` | ✅ encodeurs, poussoirs | ✅ voir [Cartes Arduino et ESP](cartes-wifi.md) |
-| Arduino Nano ou Wemos D1 mini au programme générique Pepit | `PEPIT-GENERIQUE` (reconnu tout seul ; l'ancien nom `PEPIT-NANO` reste accepté) | ✅ 17 broches : interrupteurs, poussoirs, encodeurs | ✅ écran LCD 16 × 2 (I2C) ; voir [Nano Pepit](cartes-wifi.md#arduino-nano-sans-programmer-le-programme-generique-pepit) |
+| Arduino Nano ou Wemos D1 mini au programme générique Pepit | `PEPIT-GENERIQUE` (reconnu tout seul ; l'ancien nom `PEPIT-NANO` reste accepté) | ✅ 17 broches : interrupteurs, poussoirs, encodeurs | ✅ écran LCD 16 × 2 (module I2C, ou en direct), écran graphique 12864, LED (une par [mode](../configuration/types.md#modes-dune-carte-modes)) ; voir [Nano Pepit](cartes-wifi.md#arduino-nano-sans-programmer-le-programme-generique-pepit) |
 | Arduino sans wifi (Nano, Uno, Mega), IOCP par le câble USB | `IOCP-USB` | ✅ encodeurs, poussoirs | ✅ voir [Cartes Arduino et ESP](cartes-wifi.md#une-carte-iocp-par-le-cable-usb) |
 
 Une carte OpenCockpits ou EFDE dont le modèle est inconnu est quand même détectée. Elle est ouverte en **écoute seule** : rien ne lui est envoyé, et `pepit listen` montre ses trames.

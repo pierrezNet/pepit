@@ -1,0 +1,6 @@
+# Matériel de l'exemple « boîtier IFR » : un Arduino au programme générique Pepit (Nano,
+# Nano R4, D1 mini). Propre à ce dossier : il ne touche pas à config/materiel.yaml.
+
+cards:
+  ifr:
+    product: PEPIT-GENERIQUE    # reconnu tout seul quand il est branché (page Cartes)

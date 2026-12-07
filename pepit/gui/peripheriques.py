@@ -116,9 +116,10 @@ class PeripheriquesPage(QMainWindow):
     # un périphérique a été renommé (clé) : les autres pages mettent leurs noms à jour
     renamed = Signal(str)
 
-    def __init__(self, watcher, hub=None):
+    def __init__(self, watcher, hub=None, utilisation=None):
         super().__init__()
         self.watcher = watcher
+        self.utilisation = utilisation or (lambda _port: "")   # port → qui l'utilise dans Pepit
         self.hub = hub              # concentrateur : réserver le port d'une carte à programmer
         self.settings = QSettings("pepit", "app")
         self.setWindowTitle("Pepit — périphériques")
@@ -235,8 +236,32 @@ class PeripheriquesPage(QMainWindow):
             key = next((k for k, s in self.watcher.history.seen.items() if s is seen), "")
         return self.watcher.names.get(key, seen.name)
 
-    def _name_cell(self, key, seen, tip, color=None):
+    def _nom_reconnu(self, dev):
+        """Ce que Pepit sait de la carte, plus parlant que le nom de sa puce USB
+        (« USB2.0-Serial ») : la carte du profil qui l'utilise (« radar »), ou ce que la carte
+        a dit d'elle au sondage (« Wemos D1 mini (Pepit) »). Déduit à chaque fois, jamais
+        enregistré : il suit la carte, pas la prise. « » si Pepit ne sait rien."""
+        if dev is None:
+            return ""
+        from ..hw import nano
+        noeuds = [n.path for n in dev.nodes if n.kind == "serie"]
+        for path in noeuds:
+            qui = self.utilisation(path)
+            if qui.startswith("carte « "):
+                return qui.split("« ", 1)[1].split(" »", 1)[0]      # « radar »
+        for _d, noeud, accueil in nano.sondeur().trouves():
+            if noeud in noeuds:
+                return f"{nano.LIBELLES.get(accueil.get('carte'), 'Arduino Nano')} (Pepit)"
+        return ""
+
+    def _name_cell(self, key, seen, tip, color=None, dev=None):
         custom = self.watcher.names.get(key)
+        reconnu = "" if custom else self._nom_reconnu(dev)
+        if reconnu:
+            it = _item(reconnu, f"Reconnu par Pepit. Nom de la puce USB : {seen.name}\n"
+                       + tip + "\nDouble-clic ou clic droit : renommer", color)
+            it.setData(Qt.UserRole, key)
+            return it
         # sans numéro de série (CH340…), Linux ne distingue deux cartes du même modèle que
         # par leur prise : le nom choisi est celui de la prise, et une autre carte du même
         # modèle branchée là le porte aussi (le radar pris pour la D1 mini)
@@ -281,6 +306,16 @@ class PeripheriquesPage(QMainWindow):
             menu.addAction("Oublier ce périphérique", lambda: self._forget(key))
         menu.exec(table.viewport().mapToGlobal(pos))
 
+    def _pepit_cell(self, seen, dev):
+        """Colonne « Pepit » : le type reconnu ; pour un port série utilisé par le cockpit,
+        la carte du profil (« carte « radar » du profil bae146-jf (PEPIT RADAR 1.0) »)."""
+        for n in dev.nodes:
+            if n.kind == "serie":
+                qui = self.utilisation(n.path)
+                if qui:
+                    return _item(qui, f"{n.path} : ouvert par le cockpit de Pepit")
+        return _item(seen.pepit)
+
     def _port_arduino(self, key):
         """(port série /dev/ttyUSB0, VID:PID) du périphérique, si c'est une puce d'Arduino
         branchée ; sinon None."""
@@ -293,7 +328,8 @@ class PeripheriquesPage(QMainWindow):
 
     def programmer(self, port, vid_pid=None):
         from .programmer_dialog import ProgrammerDialog
-        dialogue = ProgrammerDialog(port, self.hub, parent=self, vid_pid=vid_pid)
+        dialogue = ProgrammerDialog(port, self.hub, parent=self, vid_pid=vid_pid,
+                                    utilisation=self.utilisation(port))
         dialogue.termine.connect(lambda ok, p=port: self._journal(
             f"{'programmé' if ok else 'échec de la programmation'} : {p}"))
         dialogue.exec()
@@ -349,8 +385,9 @@ class PeripheriquesPage(QMainWindow):
                 tip = "\n".join(f"{x.path} ({x.kind}) : {'accessible' if x.access else 'refusé'}"
                                 f"{'' if x in dev.useful_nodes else ' — non utilisé par Pepit'}"
                                 for x in dev.nodes)
-                cells = [dot, self._name_cell(key, seen, f"clé : {key}"), self._access_cell(dev),
-                         _item(seen.pepit), _item(seen.vid_pid), _item(dev.port),
+                cells = [dot, self._name_cell(key, seen, f"clé : {key}", dev=dev),
+                         self._access_cell(dev),
+                         self._pepit_cell(seen, dev), _item(seen.vid_pid), _item(dev.port),
                          _item(dev.speed_label), _item(f"{dev.max_power} mA"),
                          _item(f"{seen.plugs} fois"), _item(seen.first), _item("maintenant"),
                          _item(nodes, tip or None)]

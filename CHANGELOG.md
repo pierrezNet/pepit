@@ -12,6 +12,13 @@ la mise à jour (et celui de la publication sur GitHub).
   autre chose dans chaque mode (`mode: pilote`), sans saut au changement ; l'écran montre
   ce qu'ils règlent ; une LED par mode le confirme. Profil d'exemple :
   `exemple-nano-modes` (radio, pilote, NAV1 sur trois encodeurs).
+- Le boîtier se décrit mode par mode, encodeur par encodeur (`type: boitier`) :
+  `enc2: {turn: com1_mhz, push: {mode: pilote}}`, avec un vocabulaire prêt à l'emploi
+  (fréquences, pilote automatique, calage). Tutoriel : « boîtier à modes ». Deux profils
+  d'exemple : `exemple-nano-modes`, et `exemple-boitier-ifr` (COM1, COM2, ILS, pilote
+  automatique, à la manière d'une Octavi IFR-1).
+- Tourner vite accélère les encodeurs à commandes (×3, puis ×10) : cap, altitude, vitesse
+  du pilote automatique, course, calage ; pas les fréquences (`accel:` pour changer).
 - L'assistant demande le mode : mettez le boîtier dans le mode voulu, puis assignez.
 - Programme générique des cartes, version 3 : des sorties pour les LED. Pepit propose la
   mise à jour dans la page Cartes (« Programmer cette carte… »).
@@ -22,7 +29,16 @@ la mise à jour (et celui de la publication sur GitHub).
 - Clic droit sur une carte (page Cartes) : assigner, voir les assignations, programmer,
   renommer. Sur un instrument (page Simulateur) : ouvrir son fichier. Sur un périphérique :
   autoriser l'accès.
+- « Programmer la carte » dit d'abord ce que contient la carte : le programme générique
+  (et sa version), un autre programme (« PEPIT RADAR… » : il faut cocher « Je veux
+  effacer ce programme » pour continuer), rien, ou une carte utilisée par le cockpit. Le
+  modèle n'est plus choisi par défaut quand Pepit ne le connaît pas ; un Arduino Mega est
+  refusé (pas de programme générique pour lui).
+- Page Périphériques : une carte que Pepit reconnaît porte ce nom plutôt que celui de sa
+  puce USB (« USB2.0-Serial ») : la carte du profil qui l'utilise (« radar »), ou ce que la
+  carte a dit d'elle (« Wemos D1 mini (Pepit) »). La colonne « Pepit » précise le profil.
 - Arduino Nano R4 reconnue (à programmer avec l'IDE Arduino pour l'instant).
+- L'icône de Pepit dans le dock d'Ubuntu, au lieu d'une roue dentée.
 - Un périphérique sans numéro de série (puce CH340) porte le nom de sa prise USB : la page
   Périphériques le dit, pour qu'une autre carte branchée sur la même prise ne surprenne pas.
 

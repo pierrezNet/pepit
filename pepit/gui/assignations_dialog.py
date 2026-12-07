@@ -20,7 +20,8 @@ SORTES = {"commands": "poussoir", "switch": "interrupteur", "encoder": "encodeur
           "iocp_inputs": "entrées IOCP", "iocp_outputs": "sorties IOCP", "gauge": "jauge",
           "keypad": "clavier", "dme_indicator": "DME", "radio_panel": "radio",
           "annunciator_panel": "panneau d'annonces", "weather_radar": "radar météo",
-          "rj_autopilot": "pilote automatique"}
+          "rj_autopilot": "pilote automatique", "modes": "changement de mode",
+          "boitier": "boîtier à modes"}
 
 
 class AssignationsDialog(QDialog):

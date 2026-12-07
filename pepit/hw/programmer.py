@@ -44,7 +44,8 @@ MODELES = {
 PAR_CARTE = {"nano": "nano", "d1mini": "d1mini"}
 # cartes que Pepit reconnaît mais ne sait pas programmer (autre processeur, autre outil) :
 # le programme générique s'y téléverse avec l'IDE Arduino
-SANS_TELEVERSEMENT = {"2341:0074": "Arduino Nano R4 (processeur Renesas RA4M1)"}
+SANS_TELEVERSEMENT = {"2341:0074": "Arduino Nano R4 (processeur Renesas RA4M1)",
+                      "2341:0010": "Arduino Mega 2560", "2341:0042": "Arduino Mega 2560 R3"}
 
 
 def non_programmable(vid_pid):
@@ -52,9 +53,57 @@ def non_programmable(vid_pid):
     nom = SANS_TELEVERSEMENT.get((vid_pid or "").lower())
     if nom is None:
         return None
+    if "Mega" in nom:
+        return (f"{nom} : le programme générique Pepit n'existe pas pour cette carte. Elle a"
+                " sans doute son propre programme (le radar, par exemple) : rien à faire ici.")
     return (f"{nom} : Pepit ne sait pas encore la programmer. Ouvrez"
             " arduino/pepit_nano/pepit_nano.ino dans l'IDE Arduino, choisissez cette carte et"
             " téléversez : le programme générique y fonctionne, et Pepit la reconnaît ensuite.")
+
+
+# ce que contient la carte, avant de l'effacer
+GENERIQUE, AUTRE, MUET, OCCUPEE = "generique", "autre", "muet", "occupee"
+
+
+def identifier(port, attente=2.5):
+    """Ce que contient la carte de `port`, sans rien y écrire d'autre que « ? » :
+    (GENERIQUE, présentation) ; (AUTRE, premières lignes reçues) : un autre programme
+    (le radar…), qu'un téléversement effacerait ; (MUET, []) : rien n'a répondu (carte
+    neuve, ou programme silencieux) ; (OCCUPEE, texte) : port pris (le cockpit, un moniteur
+    série…). Ouvrir le port redémarre un Arduino classique : sans conséquence."""
+    import os
+    import select
+    import time
+    from . import nano
+    from .serial_link import ouvrir_port
+    if nano.port_occupe(port):
+        return OCCUPEE, "ouvert par un autre programme"
+    try:
+        fd = ouvrir_port(port, nano.VITESSE)
+    except OSError as e:
+        return OCCUPEE, str(e)
+    lignes, tampon = [], b""
+    try:
+        debut, demande = time.monotonic(), False
+        while time.monotonic() - debut < attente:
+            if not demande and time.monotonic() - debut > attente / 2:
+                demande = True
+                os.write(fd, b"?\n")
+            r, _, _ = select.select([fd], [], [], 0.1)
+            if not r:
+                continue
+            tampon += os.read(fd, 512)
+            while b"\n" in tampon:
+                brute, tampon = tampon.split(b"\n", 1)
+                texte = brute.decode("ascii", "replace").strip()
+                accueil = nano.lire_accueil(texte)
+                if accueil is not None:
+                    return GENERIQUE, accueil
+                if texte and sum(c.isprintable() for c in texte) >= len(texte) * 0.8:
+                    lignes.append(texte[:80])       # du texte lisible : un vrai programme
+    finally:
+        os.close(fd)
+    return (AUTRE, lignes[:3]) if lignes else (MUET, [])
 
 
 def version_fournie(source=SOURCE):

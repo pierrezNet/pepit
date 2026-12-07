@@ -4,7 +4,7 @@ Ce tutoriel construit une radio COM1 pour X-Plane 12 : un écran LCD qui affiche
 
 ## Ce qu'il faut
 
-- un **Arduino Nano** (un clone convient) et son câble USB ;
+- un **Arduino Nano** (un clone convient) et son câble USB. Une **Nano R4** convient aussi, mais Pepit ne sait pas encore la programmer : à l'étape 4, téléversez `arduino/pepit_nano/pepit_nano.ino` avec l'IDE Arduino ;
 - un **écran LCD 16 × 2 avec son module I2C** au dos (4 broches : GND, VCC, SDA, SCL) ;
 - deux ou trois **encodeurs rotatifs à poussoir**, de préférence en modules KY-040 (5 broches : GND, +, SW, DT, CLK) ;
 - des fils Dupont ;
@@ -46,6 +46,8 @@ pepit-peripheriques
 ```
 
 Le Nano y apparaît sous le nom de sa puce USB (souvent « USB2.0-Ser! », CH340). Si la colonne Accès dit « refusé », cliquez d'abord « Autoriser ». Puis **clic droit sur sa ligne → « Programmer en carte Pepit… »**, choisissez « Arduino Nano » et cliquez **Programmer**.
+
+La fenêtre dit d'abord ce que contient la carte. Une carte neuve ne répond rien : c'est normal. Si un **autre programme** répond (un radar, un afficheur…), c'est sans doute une autre carte que celle que vous croyez : Pepit ne l'effacera que si vous cochez « Je veux effacer ce programme ».
 
 Le téléversement prend une quinzaine de secondes. S'il échoue avec « not in sync », Pepit réessaie tout seul avec l'ancien chargeur des clones. À la fin, l'écran affiche « Pepit Nano » puis « en attente... » : le programme est en place pour de bon. Quand une nouvelle version de Pepit apportera un programme plus récent, la page Cartes le dira, avec son bouton « Programmer cette carte… ».
 
@@ -106,6 +108,6 @@ Chaque ligne est un modèle : `{actif:7.3f}` affiche la valeur `actif` sur 7 car
 - **Un encodeur tourne à l'envers** : refaites l'assignation en tournant bien dans le sens horaire, ou inversez ses fils CLK et DT.
 - **Un ancien plugin** (XPPython3…) pilote encore la même radio : retirez-le du dossier des plugins d'X-Plane pendant l'essai.
 
-**Un boîtier à plusieurs modes**, comme une Octavi : avec trois encodeurs, un appui fait passer du mode radio au mode pilote automatique (vitesse, cap, altitude), l'écran suit, et une LED par mode le confirme. Le profil `config/avions/exemple-nano-modes` le fait tout prêt ; voir [les modes](../configuration/types.md#modes-dune-carte-modes).
+**Un boîtier à plusieurs modes**, comme une Octavi : avec trois encodeurs, un appui fait passer du mode radio au mode pilote automatique (vitesse, cap, altitude), l'écran suit, et une LED par mode le confirme. Suite de ce tutoriel : [le boîtier à modes](tutoriel-boitier.md).
 
 Pour aller plus loin : [le Nano Pepit en détail](../materiel/cartes-wifi.md#arduino-nano-sans-programmer-le-programme-generique-pepit), et le [forum de Pepit](https://avrobb.org/forum/15-pepit) pour vos questions et vos montages.

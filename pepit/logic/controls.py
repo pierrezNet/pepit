@@ -284,14 +284,17 @@ class Encoder(Control):
     `transitions` : changements d'état par cran (1 sur le MCP ; 4 pour un module KY-040,
     qui fait un cycle complet par cran ; 2 pour certains encodeurs). `command_up`,
     `command_down` : au lieu d'une valeur, une commande du simulateur par cran (fréquences
-    radio : sim/radios/stby_com1_fine_up_833…) ; la valeur ne fait alors que compter.
+    radio : sim/radios/stby_com1_fine_up_833…) ; la valeur ne fait alors que compter. Avec
+    `accel`, des crans rapides envoient la commande plusieurs fois (cap, altitude) ; sans
+    `accel` (d'office pour les commandes), un cran = une commande (fréquences).
     """
+    MAX_COMMANDES = 30  # commandes envoyées au plus pour une rafale de crans
     type = "encoder"
 
     LOCAL_HOLD = 0.4    # s : après un cran, la valeur locale prime sur celle d'X-Plane
 
     def __init__(self, name, inputs, min=0, max=359, step=1, initial=None, wrap=False,
-                 invert=False, accel=True, dataref=None, transitions=1, command_up=None,
+                 invert=False, accel=None, dataref=None, transitions=1, command_up=None,
                  command_down=None, **kw):
         if len(inputs) != 2:
             raise ValueError(f"{name} : un encodeur a 2 entrées, reçu {inputs}")
@@ -303,8 +306,10 @@ class Encoder(Control):
         if bool(command_up) != bool(command_down):
             raise ValueError(f"{name} : command_up et command_down vont ensemble")
         self.commands = (command_up, command_down) if command_up else None
+        if accel is None:               # d'office : valeur accélérée, commande non (un cran,
+            accel = not self.commands   # une commande : une fréquence ne saute pas)
         if self.commands:               # la valeur compte les crans : sans bornes
-            min, max, accel, wrap = -10**9, 10**9, False, False
+            min, max, wrap = -10**9, 10**9, False
         self._quarts = 0                # changements accumulés vers le prochain cran
         self._local_until = -1e9
         self.min, self.max, self.step = min, max, step
@@ -334,10 +339,12 @@ class Encoder(Control):
 
     def turn(self, clicks, t):
         """Applique `clicks` crans (signés) à l'instant t."""
-        if self.commands:                    # une commande par cran
-            n = self.sign * clicks
+        if self.commands:                    # une commande par cran (accélérée : plusieurs)
+            mult = self._multiplier(t)
+            self._last_t = t
+            n = self.sign * clicks * mult
             if self.sim_connected:
-                for _ in range(min(abs(n), 20)):
+                for _ in range(min(abs(n), self.MAX_COMMANDES)):
                     self._sim("cmd", self.commands[0] if n > 0 else self.commands[1])
             self.value, self._changed = self.value + n, True
             return

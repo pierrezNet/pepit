@@ -121,7 +121,20 @@ pepit-simulateur config/avions/exemple-nano
 
 **Comment Pepit le reconnaît.** Il essaie chaque port série d'une puce d'Arduino (CH340, CH9102, FTDI, Arduino d'origine) une fois par branchement : il l'ouvre et attend la présentation « PEPIT NANO ». Ouvrir le port redémarre l'Arduino : un autre montage branché en USB redémarre donc une fois au lancement de Pepit, sans autre effet. Un port déjà ouvert par Pepit (le radar, une carte IOCP par USB) n'est jamais essayé.
 
-**Le protocole**, pour qui veut le reprendre sur une autre carte : lignes de texte à 115200 bauds. La carte se présente (`PEPIT NANO 1 entrees=2-12,14-19 ecran=i2c:27`), puis envoie l'état de ses entrées à chaque changement et chaque seconde (`E 0000C` : bit n = broche n à la masse). Pepit lui écrit les lignes de l'écran (`T0 texte`, `T1 texte`) et lui demande de se présenter (`?`).
+**Le protocole** (version 3), pour qui veut le reprendre sur une autre carte : lignes de texte à 115200 bauds.
+
+| Sens | Ligne | Rôle |
+|---|---|---|
+| carte → Pepit | `PEPIT NANO 3 entrees=2-12,14-19 ecran=i2c:27 [carte=d1mini]` | présentation : version, broches lues, écran trouvé (`aucun`, `i2c:27`, `direct`, `st7920`), carte (Nano par défaut) |
+| carte → Pepit | `E 0000C` | état des entrées, à chaque changement et chaque seconde : bit n = broche n à la masse |
+| carte → Pepit | `ECRAN direct` | réponse à `L` ou `S` (`i2c` : module I2C présent, ignoré ; `erreur` : broche impossible) |
+| Pepit → carte | `?` | se présenter |
+| Pepit → carte | `T0 texte` … `T3 texte` | une ligne de l'écran (16 caractères ; 4 lignes sur le 12864) |
+| Pepit → carte | `L 4 5 14 12 13 16` | écran LCD 16 × 2 branché en direct : broches RS, E, D4 à D7 |
+| Pepit → carte | `S 0 4 5` | écran 12864 (ST7920) en série : broches RS, R/W, E |
+| Pepit → carte | `O 11 1` | broche 11 en sortie, à 1 ou 0 (LED d'un mode) |
+
+Les broches de `L`, `S` et `O` cessent d'être des entrées. Le tout est décrit en tête de `arduino/pepit_nano/pepit_nano.ino`.
 
 ## Une carte IOCP par le câble USB
 

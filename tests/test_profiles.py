@@ -19,6 +19,13 @@ class TestCodes(unittest.TestCase):
             with self.assertRaises(config.ConfigError):
                 config.aircraft_codes(bad)
 
+    def test_tous_les_profils_se_chargent(self):
+        """Chaque profil du dépôt (exemples compris) se charge sans erreur : un exemple cassé
+        par une évolution de Pepit se voit ici, pas chez l'utilisateur."""
+        for p in profiles.list_profiles():
+            with self.subTest(profil=p.name):
+                config.load(os.path.join(profiles.ROOT, p.path))
+
     def test_profils_du_depot(self):
         found = {p.name: p.aircraft for p in profiles.list_profiles()}
         self.assertIn("B462", found["bae146-jf"])

@@ -1,0 +1,7 @@
+# Exemple : un boîtier IFR à la manière d'une Octavi IFR-1, sur un Arduino au programme
+# générique Pepit : COM1, COM2, ILS (NAV1) et pilote automatique, avec trois encodeurs,
+# deux boutons, un écran et une LED par mode. Pour tout avion aux radios et au pilote
+# automatique standard d'X-Plane (le Cessna 172…) : ce profil se choisit à la main.
+
+sim:
+  type: xplane

@@ -89,6 +89,50 @@ class TestProgrammer(unittest.TestCase):
         self.assertFalse(programmer.ancien_chargeur("avrdude done.  Thank you."))
 
 
+class TestIdentifier(unittest.TestCase):
+    """Avant d'effacer une carte : ce qu'elle contient (le radar pris pour la D1 mini)."""
+
+    def _avec(self, texte):
+        import threading
+        from tests.test_nano import FauxNano
+        n = FauxNano()
+        try:
+            if texte:
+                threading.Timer(0.2, n.ecrire, [texte]).start()
+            return programmer.identifier(n.chemin, attente=0.8)
+        finally:
+            n.fermer()
+
+    def test_autre_programme(self):
+        sorte, lignes = self._avec("PEPIT RADAR 1.0\r\n")
+        self.assertEqual((sorte, lignes), (programmer.AUTRE, ["PEPIT RADAR 1.0"]))
+
+    def test_programme_generique(self):
+        sorte, accueil = self._avec("PEPIT NANO 3 entrees=2-12 ecran=aucun carte=d1mini\n")
+        self.assertEqual((sorte, accueil["carte"], accueil["version"]),
+                         (programmer.GENERIQUE, "d1mini", "3"))
+
+    def test_carte_muette(self):
+        self.assertEqual(self._avec(""), (programmer.MUET, []))
+
+    def test_mega(self):
+        self.assertIn("n'existe pas", programmer.non_programmable("2341:0042"))
+
+
+class TestIconeBureau(unittest.TestCase):
+    def test_pepit_desktop(self):
+        from pepit.app import bureau
+        with tempfile.TemporaryDirectory() as d:
+            self.assertTrue(bureau.installer(d))
+            texte = Path(d, "pepit.desktop").read_text()
+            self.assertIn("StartupWMClass=Pepit", texte)
+            self.assertIn("NoDisplay=true", texte)
+            self.assertIn("favicon.svg", texte)
+            self.assertFalse(bureau.installer(d))               # déjà à jour : rien
+        installe = bureau.contenu(Path("/x/.local/share/pepit/versions/0.3.0"), False)
+        self.assertIn("/x/.local/share/pepit/courante/docs/assets/favicon.svg", installe)
+
+
 class FausseCarte:
     def __init__(self, info):
         self.info, self.alive, self.stopped = info, True, False

@@ -384,6 +384,14 @@ def _cibles(spec):
 
 def resume(spec):
     """« commands : sim/radios/com1_standy_flip » : le type et ce que la commande fait."""
+    if spec.get("type") == "modes" and isinstance(spec.get("changer"), dict):
+        parts = []                           # « en radio : 7 → pilote, 4 → nav1 »
+        for mode, table in spec["changer"].items():
+            if isinstance(table, dict):
+                parts.append(f"en {mode} : " + ", ".join(f"{i} → {c}" for i, c in table.items()))
+            else:
+                parts.append(f"{mode} → {table}")
+        return "; ".join(parts)
     cibles = _cibles(spec)
     texte = ", ".join(cibles[:3]) + (f" (+{len(cibles) - 3})" if len(cibles) > 3 else "")
     return texte or "(voir le fichier)"
@@ -410,7 +418,17 @@ def liste(dossier, cid, cockpit=None):
                           else {}).items():
             if not isinstance(inst, dict) or inst.get("card") != cid:
                 continue
+            controles = {}
             for nom, spec in (inst.get("controls") or {}).items():
+                if isinstance(spec, dict) and spec.get("type") == "boitier":
+                    from .boitier import BoitierError, developper
+                    try:                         # le boîtier : chacune de ses commandes
+                        controles.update({f"{nom}.{s}": v for s, v in developper(nom, spec).items()})
+                    except BoitierError:
+                        controles[nom] = spec
+                else:
+                    controles[nom] = spec
+            for nom, spec in controles.items():
                 if not isinstance(spec, dict):
                     continue
                 ctrl = None

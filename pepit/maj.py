@@ -166,7 +166,7 @@ def _menu(racine, nom, titre):
             f"Name={titre}\nComment=Pepit : cockpit de simulateur sous Linux\n"
             f"Exec={Path.home() / '.local' / 'bin' / nom}\n"
             f"Icon={racine / 'courante' / 'docs' / 'assets' / 'favicon.svg'}\n"
-            "Terminal=false\nCategories=Game;Simulation;\n")
+            "Terminal=false\nCategories=Game;Simulation;\nStartupWMClass=Pepit\n")
 
 
 def finir(version_dir, racine=None, bin_dir=None, menu_dir=None, pip=True, ecrire=print):

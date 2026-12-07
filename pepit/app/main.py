@@ -200,7 +200,7 @@ class Pepit(QObject):
                 from ..gui.app import MainWindow
                 window = MainWindow(self.hub, AssignContext(self))
             else:
-                window = PeripheriquesPage(self.usb, self.hub)
+                window = PeripheriquesPage(self.usb, self.hub, self.utilisation)
                 window.renamed.connect(self._renamed)
             self.window.add(window)
             self.pages[name] = window
@@ -373,6 +373,25 @@ class Pepit(QObject):
         self._maj_dialog.relancer.connect(self.relancer)
         self._maj_dialog.show()
 
+    def utilisation(self, port):
+        """Qui, dans Pepit, utilise ce port série : « carte radar du profil bae146-jf (PEPIT
+        RADAR 1.0) », ou « » si personne."""
+        panel = self.pages.get("simulateur")
+        engine = getattr(panel, "engine", None)
+        if engine is None:
+            return ""
+        profil = os.path.basename(os.path.normpath(getattr(panel, "path", "") or ""))
+        cible = os.path.realpath(port)
+        for cid, link in getattr(engine, "links", {}).items():
+            if os.path.realpath(getattr(link, "path", "") or "") == cible:
+                quoi = f" ({link.banner})" if getattr(link, "banner", "") else ""
+                return f"carte « {cid} » du profil {profil}{quoi}"
+        for cid, card in getattr(engine, "cards", {}).items():
+            info = getattr(card, "info", None)
+            if info is not None and os.path.realpath(info.path or "") == cible:
+                return f"carte « {cid} » du profil {profil}"
+        return ""
+
     def diagnostic(self):
         from .. import diagnostic
         from ..gui.diagnostic_dialog import DiagnosticDialog, rassembler
@@ -407,6 +426,9 @@ def main(argv=None):
     os.chdir(REGLAGES)
     app = QApplication(sys.argv[:1])
     app.setApplicationName("Pepit")
+    from . import bureau                         # l'icône du dock (pas la roue dentée)
+    app.setDesktopFileName(bureau.NOM)
+    bureau.installer()
     profile = (str(profil_demande.relative_to(ROOT)) if profil_demande is not None and
                profil_demande.is_relative_to(ROOT) else
                str(profil_demande) if profil_demande is not None else None)
