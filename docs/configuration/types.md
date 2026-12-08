@@ -185,7 +185,9 @@ Un mode qui a moins de lignes efface les autres en y passant.
 
 ## Boîtier à modes : `boitier`
 
-La façon la plus simple de décrire un boîtier à plusieurs modes (radio, pilote…), à la manière d'une Octavi : mode par mode, encodeur par encodeur. Pas à pas : le [tutoriel du boîtier à modes](../demarrage/tutoriel-boitier.md).
+Un **raccourci d'écriture** pour un boîtier à plusieurs modes (radio, pilote…), à la manière d'une Octavi : mode par mode, encodeur par encodeur. Pas à pas : le [tutoriel du boîtier à modes](../demarrage/tutoriel-boitier.md).
+
+À la lecture du profil, Pepit le traduit en commandes ordinaires de la forme détaillée : une commande [`modes`](#modes-dune-carte-modes), des [encodeurs](#encodeurs) et des poussoirs (`commands`) qui portent leur `mode:`, un [écran](#ecran-lcd-dun-nano-pepit-lcd_text). La forme détaillée reste la référence : tout ce que fait un boîtier s'y écrit aussi, et c'est elle qu'écrit l'assistant « Assigner une commande… ». Un test vérifie que les deux écritures donnent le même cockpit.
 
 ```yaml
 boitier:
@@ -196,71 +198,84 @@ boitier:
     enc3: [8, 9, 10]
   modes:                        # le premier : le mode au démarrage
     radio:
-      enc2: {turn: com1_mhz, push: {mode: pilote}}
-      enc3: {turn: com1_khz, push: com1_swap}
+      enc2: {turn: radio.com1.mhz, push: {mode: pilote}}
+      enc3: {turn: radio.com1.khz, push: radio.com1.echange}
     pilote:
-      enc1: {turn: ap_speed}
-      enc2: {turn: ap_heading}
-      enc3: {turn: ap_altitude, push: {mode: radio}}
+      enc1: {turn: pa.vitesse.molette}
+      enc2: {turn: pa.cap.molette}
+      enc3: {turn: pa.altitude.molette, push: {mode: radio}}
   ecran:                        # facultatif : les lignes, par mode
-    radio: ["COM1  Act  Stby", "{com1:7.3f}↔{com1_stby:7.3f}"]
-    pilote: ["VIT  CAP   ALT", "{ap_speed:3.0f}  {ap_heading:03.0f} {ap_altitude:5.0f}"]
+    radio: ["COM1  Act  Stby", "{act:7.3f}↔{stby:7.3f}"]
+    pilote: ["VIT  CAP   ALT", "{vit:3.0f}  {cap:03.0f} {alt:5.0f}"]
+  valeurs: {act: radio.com1.active, stby: radio.com1.attente,
+            vit: pa.vitesse, cap: pa.cap, alt: pa.altitude}
   leds: {radio: A1, pilote: A2} # facultatif : une LED par mode
   transitions: 4                # changements par cran (4 : module KY-040, d'office)
 ```
 
-- **`turn`** (tourner) : un nom du vocabulaire ci-dessous, ou deux commandes d'X-Plane `[sens horaire, sens inverse]`.
-- **Tourner vite accélère** (×3, puis ×10 commandes par cran) le cap, l'altitude, la vitesse, la vitesse verticale, la course et le calage ; pas les fréquences, où chaque cran doit compter. `accel: false` (ou `true`) à côté de `turn` change cela : `enc2: {turn: ap_heading, accel: false}`.
-- **`push`** (appuyer) : un nom du vocabulaire, une commande d'X-Plane, une liste de commandes envoyées dans l'ordre, **`{mode: pilote}`** pour passer à ce mode, ou **`suivant`** pour le mode suivant.
-- **`ecran`** : les lignes de chaque mode ; les noms entre accolades sont les valeurs du vocabulaire (ou `valeurs:` / `echelles:` pour d'autres datarefs, comme pour [`lcd_text`](#ecran-lcd-dun-nano-pepit-lcd_text)).
-- Pepit le traduit en [modes](#modes-dune-carte-modes), encodeurs et poussoirs ordinaires, nommés `boitier.enc2_radio`, `boitier.enc3_appui_radio`… dans la page Simulateur et dans « Voir les assignations… ».
+- **`turn`** (tourner) : une molette du [dictionnaire](dictionnaire.md) (`commande_plus` / `commande_moins`), ou deux commandes d'X-Plane `[sens horaire, sens inverse]`.
+- **`push`** (appuyer) : une commande du dictionnaire ou d'X-Plane, une liste de commandes envoyées dans l'ordre, **`{mode: pilote}`** pour passer à ce mode, ou **`suivant`** pour le mode suivant.
+- **`ecran`** et **`valeurs`** : comme pour [`lcd_text`](#ecran-lcd-dun-nano-pepit-lcd_text), avec des lignes par mode. L'échelle (kHz → MHz) vient du dictionnaire.
+- **Tourner vite accélère** les molettes que le dictionnaire marque `acceleration: true` (cap, altitude, vitesse, course, calage), pas les fréquences. `accel: false` (ou `true`) à côté de `turn` change cela pour un encodeur.
 
 Deux profils d'exemple, sous « Exemples » dans la page Simulateur : `exemple-nano-modes` (radio, pilote, NAV1) et `exemple-boitier-ifr` (COM1, COM2, ILS, pilote automatique, à la manière d'une Octavi IFR-1, avec deux boutons propres au mode pilote).
 
-Vocabulaire — tourner (`turn`) :
+Les fonctions du dictionnaire d'X-Plane prévues pour un boîtier :
 
-| Nom | Commandes (sens horaire, sens inverse) |
+| Molette (`turn`) | Commandes (sens horaire, sens inverse) |
 |---|---|
-| `com1_mhz` | `sim/radios/stby_com1_coarse_up_833`, `sim/radios/stby_com1_coarse_down_833` |
-| `com1_khz` | `sim/radios/stby_com1_fine_up_833`, `sim/radios/stby_com1_fine_down_833` |
-| `com2_mhz` | `sim/radios/stby_com2_coarse_up_833`, `sim/radios/stby_com2_coarse_down_833` |
-| `com2_khz` | `sim/radios/stby_com2_fine_up_833`, `sim/radios/stby_com2_fine_down_833` |
-| `nav1_mhz` | `sim/radios/stby_nav1_coarse_up`, `sim/radios/stby_nav1_coarse_down` |
-| `nav1_khz` | `sim/radios/stby_nav1_fine_up`, `sim/radios/stby_nav1_fine_down` |
-| `nav1_obs` | `sim/radios/obs1_up`, `sim/radios/obs1_down` |
-| `ap_speed` | `sim/autopilot/airspeed_up`, `sim/autopilot/airspeed_down` |
-| `ap_heading` | `sim/autopilot/heading_up`, `sim/autopilot/heading_down` |
-| `ap_altitude` | `sim/autopilot/altitude_up`, `sim/autopilot/altitude_down` |
-| `ap_vs` | `sim/autopilot/vertical_speed_up`, `sim/autopilot/vertical_speed_down` |
-| `baro` | `sim/instruments/barometer_up`, `sim/instruments/barometer_down` |
+| `pa.vitesse.molette` | `sim/autopilot/airspeed_up`, `sim/autopilot/airspeed_down` (accélère) |
+| `pa.cap.molette` | `sim/autopilot/heading_up`, `sim/autopilot/heading_down` (accélère) |
+| `pa.altitude.molette` | `sim/autopilot/altitude_up`, `sim/autopilot/altitude_down` (accélère) |
+| `pa.vitesse_verticale.molette` | `sim/autopilot/vertical_speed_up`, `sim/autopilot/vertical_speed_down` (accélère) |
+| `radio.com1.mhz` | `sim/radios/stby_com1_coarse_up_833`, `sim/radios/stby_com1_coarse_down_833` |
+| `radio.com1.khz` | `sim/radios/stby_com1_fine_up_833`, `sim/radios/stby_com1_fine_down_833` |
+| `radio.com2.mhz` | `sim/radios/stby_com2_coarse_up_833`, `sim/radios/stby_com2_coarse_down_833` |
+| `radio.com2.khz` | `sim/radios/stby_com2_fine_up_833`, `sim/radios/stby_com2_fine_down_833` |
+| `radio.nav1.mhz` | `sim/radios/stby_nav1_coarse_up`, `sim/radios/stby_nav1_coarse_down` |
+| `radio.nav1.khz` | `sim/radios/stby_nav1_fine_up`, `sim/radios/stby_nav1_fine_down` |
+| `nav1.course.molette` | `sim/radios/obs1_up`, `sim/radios/obs1_down` (accélère) |
+| `calage.molette` | `sim/instruments/barometer_up`, `sim/instruments/barometer_down` (accélère) |
 
-Appuyer (`push`) :
-
-| Nom | Commande |
+| Bouton (`push`) | Commande |
 |---|---|
-| `com1_swap` | `sim/radios/com1_standy_flip` |
-| `com2_swap` | `sim/radios/com2_standy_flip` |
-| `nav1_swap` | `sim/radios/nav1_standy_flip` |
-| `ap_toggle` | `sim/autopilot/servos_toggle` |
-| `ap_heading_sync` | `sim/autopilot/heading_sync` |
-| `baro_std` | `sim/instruments/barometer_2992` |
+| `pa.altitude_arm` | `sim/autopilot/altitude_arm` |
+| `pa.deconnexion` | `sim/autopilot/servos_off_any` |
+| `pa.cap.synchro` | `sim/autopilot/heading_sync` |
+| `pa.engager` | `sim/autopilot/servos_toggle` |
+| `radio.com1.echange` | `sim/radios/com1_standy_flip` |
+| `radio.com2.echange` | `sim/radios/com2_standy_flip` |
+| `radio.nav1.echange` | `sim/radios/nav1_standy_flip` |
+| `calage.standard` | `sim/instruments/barometer_2992` |
 
-Valeurs de l'écran :
-
-| Nom | Dataref (et échelle) |
+| Valeur (`valeurs`) | Dataref |
 |---|---|
-| `com1` | `sim/cockpit2/radios/actuators/com1_frequency_hz_833` × 0.001 |
-| `com1_stby` | `sim/cockpit2/radios/actuators/com1_standby_frequency_hz_833` × 0.001 |
-| `com2` | `sim/cockpit2/radios/actuators/com2_frequency_hz_833` × 0.001 |
-| `com2_stby` | `sim/cockpit2/radios/actuators/com2_standby_frequency_hz_833` × 0.001 |
-| `nav1` | `sim/cockpit2/radios/actuators/nav1_frequency_hz` × 0.01 |
-| `nav1_stby` | `sim/cockpit2/radios/actuators/nav1_standby_frequency_hz` × 0.01 |
-| `nav1_obs` | `sim/cockpit2/radios/actuators/nav1_obs_deg_mag_pilot` |
-| `ap_speed` | `sim/cockpit2/autopilot/airspeed_dial_kts_mach` |
-| `ap_heading` | `sim/cockpit2/autopilot/heading_dial_deg_mag_pilot` |
-| `ap_altitude` | `sim/cockpit2/autopilot/altitude_dial_ft` |
-| `ap_vs` | `sim/cockpit2/autopilot/vvi_dial_fpm` |
-| `baro` | `sim/cockpit2/gauges/actuators/barometer_setting_in_hg_pilot` |
+| `pa.cap` | `sim/cockpit2/autopilot/heading_dial_deg_mag_pilot` |
+| `pa.altitude` | `sim/cockpit2/autopilot/altitude_dial_ft` |
+| `pa.vitesse` | `sim/cockpit2/autopilot/airspeed_dial_kts_mach` |
+| `pa.vitesse_verticale` | `sim/cockpit2/autopilot/vvi_dial_fpm` |
+| `radio.com1.active` | `sim/cockpit2/radios/actuators/com1_frequency_hz_833` × 0.001 |
+| `radio.com1.attente` | `sim/cockpit2/radios/actuators/com1_standby_frequency_hz_833` × 0.001 |
+| `radio.com2.active` | `sim/cockpit2/radios/actuators/com2_frequency_hz_833` × 0.001 |
+| `radio.com2.attente` | `sim/cockpit2/radios/actuators/com2_standby_frequency_hz_833` × 0.001 |
+| `radio.nav1.active` | `sim/cockpit2/radios/actuators/nav1_frequency_hz` × 0.01 |
+| `radio.nav1.attente` | `sim/cockpit2/radios/actuators/nav1_standby_frequency_hz` × 0.01 |
+| `calage` | `sim/cockpit2/gauges/actuators/barometer_setting_in_hg_pilot` |
+| `nav1.course` | `sim/cockpit2/radios/actuators/nav1_obs_deg_mag_pilot` |
+
+D'autres fonctions s'ajoutent au dictionnaire, ou dans la section `fonctions:` d'un profil : un boîtier pour un avion particulier s'écrit avec les commandes de cet avion.
+
+**Un boîtier écrit pour la version 0.3** utilisait des noms courts, qui ne sont plus acceptés. Leur remplaçant :
+
+| 0.3 | Dictionnaire |
+|---|---|
+| `com1_mhz`, `com1_khz`, `com1_swap` | `radio.com1.mhz`, `radio.com1.khz`, `radio.com1.echange` |
+| `com2_mhz`, `com2_khz`, `com2_swap` | `radio.com2.mhz`, `radio.com2.khz`, `radio.com2.echange` |
+| `nav1_mhz`, `nav1_khz`, `nav1_swap`, `nav1_obs` | `radio.nav1.mhz`, `radio.nav1.khz`, `radio.nav1.echange`, `nav1.course.molette` |
+| `ap_speed`, `ap_heading`, `ap_altitude`, `ap_vs` | `pa.vitesse.molette`, `pa.cap.molette`, `pa.altitude.molette`, `pa.vitesse_verticale.molette` |
+| `ap_toggle`, `ap_heading_sync` | `pa.engager`, `pa.cap.synchro` |
+| `baro`, `baro_std` | `calage.molette`, `calage.standard` |
+| `{com1}`, `{com1_stby}`, `{ap_heading}`… dans l'écran | un nom de votre choix, relié sous `valeurs` : `act: radio.com1.active`, `cap: pa.cap`… |
 
 ## Modes d'une carte : `modes`
 

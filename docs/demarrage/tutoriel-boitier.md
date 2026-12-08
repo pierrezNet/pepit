@@ -32,17 +32,17 @@ Si votre câblage est autre, c'est le seul endroit à changer. La page Cartes mo
 ```yaml
 modes:
   radio:
-    enc2: {turn: com1_mhz, push: {mode: pilote}}
-    enc3: {turn: com1_khz, push: com1_swap}
+    enc2: {turn: radio.com1.mhz, push: {mode: pilote}}
+    enc3: {turn: radio.com1.khz, push: radio.com1.echange}
   pilote:
-    enc1: {turn: ap_speed}
-    enc2: {turn: ap_heading}
-    enc3: {turn: ap_altitude, push: {mode: radio}}
+    enc1: {turn: pa.vitesse.molette}
+    enc2: {turn: pa.cap.molette}
+    enc3: {turn: pa.altitude.molette, push: {mode: radio}}
 ```
 
 Pour chaque mode, chaque encodeur qui sert dit ce qu'il fait quand on le **tourne** (`turn`) et quand on **appuie** dessus (`push`). Un encodeur absent d'un mode ne fait rien dans ce mode (enc1 en mode radio).
 
-Les noms courts (`com1_mhz`, `ap_heading`…) sont ceux du [vocabulaire du boîtier](../configuration/types.md#boitier-a-modes-boitier) : fréquences COM1, COM2, NAV1, course NAV1, vitesse, cap, altitude et vitesse verticale du pilote automatique, calage altimétrique. Pour autre chose, écrivez les commandes d'X-Plane elles-mêmes :
+Les noms (`radio.com1.mhz`, `pa.cap.molette`…) sont ceux du [dictionnaire des fonctions](../configuration/dictionnaire.md), le même vocabulaire que partout ailleurs dans Pepit : molettes des fréquences COM1, COM2, NAV1, de la course NAV1, de la vitesse, du cap, de l'altitude et de la vitesse verticale du pilote automatique, du calage ; [la liste](../configuration/types.md#boitier-a-modes-boitier). `pepit fonctions --filtre molette` les affiche aussi. Pour autre chose, écrivez les commandes d'X-Plane elles-mêmes :
 
 ```yaml
     enc1: {turn: [sim/radios/obs2_up, sim/radios/obs2_down],
@@ -72,11 +72,17 @@ Ajouter un troisième mode, c'est ajouter un bloc sous `modes:` et un `push: {mo
 
 ```yaml
 ecran:
-  radio: ["COM1  Act  Stby", "{com1:7.3f}↔{com1_stby:7.3f}"]
-  pilote: ["VIT  CAP   ALT", "{ap_speed:3.0f}  {ap_heading:03.0f} {ap_altitude:5.0f}"]
+  radio: ["COM1  Act  Stby", "{act:7.3f}↔{stby:7.3f}"]
+  pilote: ["VIT  CAP   ALT", "{vit:3.0f}  {cap:03.0f} {alt:5.0f}"]
+valeurs:
+  act: radio.com1.active
+  stby: radio.com1.attente
+  vit: pa.vitesse
+  cap: pa.cap
+  alt: pa.altitude
 ```
 
-Pour chaque mode, les lignes à afficher. Les noms entre accolades sont les valeurs d'X-Plane du vocabulaire (`com1`, `com1_stby`, `ap_heading`…), avec leur format : `{com1:7.3f}` affiche la fréquence sur 7 caractères avec 3 décimales, `{ap_heading:03.0f}` le cap sur trois chiffres (045). Tant qu'X-Plane n'a pas répondu, des tirets s'affichent.
+Pour chaque mode, les lignes à afficher. Chaque nom entre accolades est relié, sous `valeurs`, à une valeur d'X-Plane du dictionnaire (fréquence active, cap affiché…). Son format suit : `{act:7.3f}` affiche la fréquence sur 7 caractères avec 3 décimales, `{cap:03.0f}` le cap sur trois chiffres (045). Les fréquences sont converties en MHz d'office. Tant qu'X-Plane n'a pas répondu, des tirets s'affichent.
 
 ## 6. Une LED par mode
 
@@ -93,7 +99,7 @@ L'assistant « Assigner une commande… » de la page Cartes sait aussi ajouter 
 ## Si ça ne marche pas
 
 - **« boitier.modes.radio.enc9 : encodeur inconnu »** : le nom ne correspond à aucun encodeur déclaré sous `encodeurs`.
-- **« turn : … inconnu »** : le nom n'est pas dans le vocabulaire ; écrivez les deux commandes d'X-Plane.
+- **« fonction « pa.cap.molete » absente du dictionnaire (vouliez-vous pa.cap.molette ?) »** : une faute de frappe, ou une fonction qui n'existe pas ; écrivez alors les deux commandes d'X-Plane.
 - **« entrée 7 déjà utilisée … en mode radio »** : deux rôles pour le même poussoir dans le même mode.
 - **Un encodeur compte double, ou il faut deux crans pour un pas** : `transitions: 2` (ou 1) sous le boîtier ; 4 convient aux modules KY-040.
 

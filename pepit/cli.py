@@ -169,6 +169,20 @@ def cmd_fonctions(args):
     else:
         dictionary = Dictionary()
         dictionary.extend(load_base(args.simulateur), f"dictionnaire/{args.simulateur}.yaml")
+    if args.verifier:                        # noms seulement : rien n'est lu ni écrit
+        from .sim import xplane_catalog
+        try:
+            commandes, datarefs = xplane_catalog.lister()
+        except OSError as e:
+            print(f"X-Plane ne répond pas ({e}) : lancez-le, avion chargé", file=sys.stderr)
+            return 1
+        absents = dictionary.absents({c["name"] for c in commandes},
+                                     {d["name"] for d in datarefs}, args.filtre or "")
+        for name, field, ref in absents:
+            print(f"{name:<32} {field:<14} {ref}  — absent d'X-Plane")
+        print(f"{len(absents)} nom(s) absent(s) sur {len(dictionary.functions)} fonction(s)"
+              " (celles d'un avion manquent si cet avion n'est pas chargé)")
+        return 1 if absents else 0
     lines = dictionary.describe(args.filtre or "")
     print("\n".join(lines) if lines else "aucune fonction ne correspond")
     return 0
@@ -223,6 +237,8 @@ def main(argv=None):
     s.add_argument("avion", nargs="?", help="dossier d'avion : base du simulateur + ses fonctions")
     s.add_argument("--filtre", help="seulement les fonctions dont le nom ou la description contient ce texte")
     s.add_argument("--simulateur", default="xplane", help="sans dossier d'avion (défaut xplane)")
+    s.add_argument("--verifier", action="store_true",
+                   help="comparer les commandes et datarefs à ceux d'X-Plane lancé (noms seulement)")
     s.set_defaults(func=cmd_fonctions)
 
     args = p.parse_args(argv)

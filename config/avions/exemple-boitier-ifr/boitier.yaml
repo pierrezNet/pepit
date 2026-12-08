@@ -26,25 +26,35 @@ instruments:
         modes:                          # le premier : COM1 au démarrage
           com1:
             enc1: {push: suivant}
-            enc2: {turn: com1_mhz}
-            enc3: {turn: com1_khz, push: com1_swap}
+            enc2: {turn: radio.com1.mhz}
+            enc3: {turn: radio.com1.khz, push: radio.com1.echange}
           com2:
             enc1: {push: suivant}
-            enc2: {turn: com2_mhz}
-            enc3: {turn: com2_khz, push: com2_swap}
+            enc2: {turn: radio.com2.mhz}
+            enc3: {turn: radio.com2.khz, push: radio.com2.echange}
           ils:
-            enc1: {turn: nav1_obs, push: suivant}
-            enc2: {turn: nav1_mhz}
-            enc3: {turn: nav1_khz, push: nav1_swap}
+            enc1: {turn: nav1.course.molette, push: suivant}
+            enc2: {turn: radio.nav1.mhz}
+            enc3: {turn: radio.nav1.khz, push: radio.nav1.echange}
           pa:
-            enc1: {turn: ap_speed, push: suivant}
-            enc2: {turn: ap_heading, push: ap_heading_sync}
-            enc3: {turn: ap_altitude, push: ap_toggle}
-        ecran:
+            enc1: {turn: pa.vitesse.molette, push: suivant}
+            enc2: {turn: pa.cap.molette, push: pa.cap.synchro}
+            enc3: {turn: pa.altitude.molette, push: pa.engager}
+        ecran:                        # les lignes de chaque mode
           com1: ["COM1  Act  Stby", "{com1:7.3f}↔{com1_stby:7.3f}"]
           com2: ["COM2  Act  Stby", "{com2:7.3f}↔{com2_stby:7.3f}"]
-          ils: ["ILS   Stby  CRS", "{nav1_stby:6.2f}   {nav1_obs:03.0f}°"]
-          pa: ["PA VIT CAP  ALT", "{ap_speed:3.0f} {ap_heading:03.0f} {ap_altitude:5.0f}"]
+          ils: ["ILS   Stby  CRS", "{nav1_stby:6.2f}   {obs:03.0f}°"]
+          pa: ["PA VIT CAP  ALT", "{vit:3.0f} {cap:03.0f} {alt:5.0f}"]
+        valeurs:                      # chaque nom entre accolades : une fonction du dictionnaire
+          com1: radio.com1.active
+          com1_stby: radio.com1.attente
+          com2: radio.com2.active
+          com2_stby: radio.com2.attente
+          nav1_stby: radio.nav1.attente
+          obs: nav1.course
+          vit: pa.vitesse
+          cap: pa.cap
+          alt: pa.altitude
         leds: {com1: A0, com2: A1, ils: A2, pa: A3}
 
       # deux boutons qui ne servent qu'en mode PA (la forme détaillée, à côté du boîtier)

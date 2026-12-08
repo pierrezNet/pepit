@@ -71,6 +71,40 @@ class TestResolution(unittest.TestCase):
         self.assertEqual(d.origin["fd.gauche"], "avion")
 
 
+class TestMolettes(unittest.TestCase):
+    def test_molette_et_valeur_distinctes(self):
+        """pa.cap.molette : une commande par cran, accélérée ; pa.cap (MCP du 146) reste un
+        encodeur qui écrit la valeur : ajouter les molettes n'a rien changé pour lui."""
+        base = Dictionary(load_base("xplane"))
+        m = base.resolve({"type": "encoder", "inputs": [5, 6], "fonction": "pa.cap.molette"}, "x")
+        self.assertEqual((m["command_up"], m["command_down"], m["accel"]),
+                         ("sim/autopilot/heading_up", "sim/autopilot/heading_down", True))
+        v = base.resolve({"type": "encoder", "inputs": [5, 6], "fonction": "pa.cap"}, "x")
+        self.assertNotIn("command_up", v)
+        self.assertEqual(v["dataref"], "sim/cockpit2/autopilot/heading_dial_deg_mag_pilot")
+        c = config.load("config/avions/bae146-jf")
+        mcp = c.instruments["mcp"].controls
+        cap = next(x for x in mcp.values() if getattr(x, "dataref", None)
+                   == "sim/cockpit2/autopilot/heading_dial_deg_mag_pilot")
+        self.assertIsNone(cap.commands)
+
+    def test_verifier_contre_le_simulateur(self):
+        d = Dictionary({"pa.cap.molette": {"commande_plus": "sim/autopilot/heading_up",
+                                           "commande_moins": "sim/autopilot/heading_dn"},
+                        "pa.cap": {"dataref": "sim/x/heading[0]"}})
+        self.assertEqual(d.absents({"sim/autopilot/heading_up"}, {"sim/x/heading"}),
+                         [("pa.cap.molette", "commande_moins", "sim/autopilot/heading_dn")])
+
+    def test_echelle_pour_l_ecran(self):
+        base = Dictionary(load_base("xplane"))
+        e = base.resolve({"type": "lcd_text", "lignes": ["{f:7.3f}"],
+                          "valeurs": {"f": "radio.com1.active"}}, "x")
+        self.assertEqual(e["echelles"], {"f": 0.001})
+        e = base.resolve({"type": "lcd_text", "lignes": ["{f:7.3f}"],
+                          "valeurs": {"f": "radio.com1.active"}, "echelles": {"f": 1}}, "x")
+        self.assertEqual(e["echelles"], {"f": 1})                   # donnée par le profil
+
+
 class TestProfils(unittest.TestCase):
     def test_base_xplane_valide(self):
         base = load_base("xplane")

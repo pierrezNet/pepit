@@ -20,18 +20,26 @@ instruments:
         modes:                        # le premier : le mode au démarrage
           radio:
             enc1: {push: {mode: nav1}}
-            enc2: {turn: com1_mhz, push: {mode: pilote}}
-            enc3: {turn: com1_khz, push: com1_swap}
+            enc2: {turn: radio.com1.mhz, push: {mode: pilote}}
+            enc3: {turn: radio.com1.khz, push: radio.com1.echange}
           pilote:
-            enc1: {turn: ap_speed, push: {mode: nav1}}
-            enc2: {turn: ap_heading}
-            enc3: {turn: ap_altitude, push: {mode: radio}}
+            enc1: {turn: pa.vitesse.molette, push: {mode: nav1}}
+            enc2: {turn: pa.cap.molette}
+            enc3: {turn: pa.altitude.molette, push: {mode: radio}}
           nav1:
             enc1: {push: {mode: radio}}
-            enc2: {turn: nav1_obs}
-            enc3: {turn: nav1_khz, push: nav1_swap}
-        ecran:
-          radio: ["COM1  Act  Stby", "{com1:7.3f}↔{com1_stby:7.3f}"]
-          pilote: ["VIT  CAP   ALT", "{ap_speed:3.0f}  {ap_heading:03.0f} {ap_altitude:5.0f}"]
-          nav1: ["NAV1  OBS  Stby", "{nav1_obs:03.0f}° {nav1_stby:7.2f}"]
+            enc2: {turn: nav1.course.molette}
+            enc3: {turn: radio.nav1.khz, push: radio.nav1.echange}
+        ecran:                        # les lignes de chaque mode
+          radio: ["COM1  Act  Stby", "{act:7.3f}↔{stby:7.3f}"]
+          pilote: ["VIT  CAP   ALT", "{vit:3.0f}  {cap:03.0f} {alt:5.0f}"]
+          nav1: ["NAV1  OBS  Stby", "{obs:03.0f}° {nav:7.2f}"]
+        valeurs:                      # chaque nom entre accolades : une fonction du dictionnaire
+          act: radio.com1.active
+          stby: radio.com1.attente
+          vit: pa.vitesse
+          cap: pa.cap
+          alt: pa.altitude
+          obs: nav1.course
+          nav: radio.nav1.attente
         leds: {radio: A1, pilote: A2, nav1: A3}

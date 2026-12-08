@@ -3,6 +3,24 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.4.0
+
+**Un seul vocabulaire : le dictionnaire des fonctions**
+
+- Les molettes, radios et boutons du boîtier sont dans le dictionnaire d'X-Plane :
+  `radio.com1.mhz`, `radio.com1.echange`, `pa.cap.molette`, `calage.molette`… Utilisables
+  partout : dans un boîtier, et dans la forme détaillée (`fonction: pa.cap.molette` sur un
+  encodeur). Nouveaux champs du dictionnaire : `commande_plus` / `commande_moins` (une
+  molette), `acceleration`, et `echelle` appliquée d'office par un écran (kHz → MHz).
+- Le boîtier n'est plus qu'un raccourci : il prend les noms du dictionnaire, et son écran
+  ses `valeurs`. **Les noms courts de la 0.3 (`com1_mhz`, `ap_heading`…) ne sont plus
+  acceptés** : `radio.com1.mhz`, `pa.cap.molette`… à la place (tableau de correspondance
+  dans la page « Types de commandes »). Un test vérifie que le boîtier donne exactement
+  le cockpit écrit en forme détaillée.
+- Un boîtier à un seul mode prend les lignes d'écran de ce mode.
+- `pepit fonctions --verifier` : les noms du dictionnaire (et d'un profil) comparés à
+  ceux d'X-Plane lancé.
+
 ## 0.3.1
 
 **Toutes les cartes du cockpit dans la page Cartes**

@@ -92,6 +92,36 @@ fonctions:
     commande: sim/autopilot/servos_off_any
     verifie: 2026-11-17, BAe 146 Just Flight (relevé dans le cockpit 3D)
 
+  # --- Molettes du pilote automatique : une commande par cran (boîtier à encodeurs,
+  #     comme une Octavi) ; pa.cap, pa.altitude… ci-dessus donnent la valeur affichée.
+  pa.vitesse.molette:
+    description: molette de la consigne de vitesse
+    commande_plus: sim/autopilot/airspeed_up
+    commande_moins: sim/autopilot/airspeed_down
+    acceleration: true
+  pa.cap.molette:
+    description: molette de la consigne de cap
+    commande_plus: sim/autopilot/heading_up
+    commande_moins: sim/autopilot/heading_down
+    acceleration: true
+    verifie: 2026-12-05, Cessna 172 (clic dans le cockpit 3D)
+  pa.altitude.molette:
+    description: molette de l'altitude affichée
+    commande_plus: sim/autopilot/altitude_up
+    commande_moins: sim/autopilot/altitude_down
+    acceleration: true
+  pa.vitesse_verticale.molette:
+    description: molette de la vitesse verticale
+    commande_plus: sim/autopilot/vertical_speed_up
+    commande_moins: sim/autopilot/vertical_speed_down
+    acceleration: true
+  pa.cap.synchro:
+    description: cap affiché ramené au cap de l'avion
+    commande: sim/autopilot/heading_sync
+  pa.engager:
+    description: engager ou désengager le pilote automatique
+    commande: sim/autopilot/servos_toggle
+
   # --- Directeurs de vol, automanette
   fd.gauche:
     description: directeur de vol du commandant (interrupteur)
@@ -168,6 +198,94 @@ fonctions:
     dataref: sim/flightmodel/weight/m_fuel_total
 
   # --- Radionavigation
+  #     Radios : fréquence active et d'attente (affichage : échelle vers les MHz), les deux
+  #     molettes de la fréquence d'attente, l'échange.
+  radio.com1.active:
+    description: fréquence active de COM1
+    unite: MHz
+    dataref: sim/cockpit2/radios/actuators/com1_frequency_hz_833
+    echelle: 0.001
+  radio.com1.attente:
+    description: fréquence d'attente de COM1
+    unite: MHz
+    dataref: sim/cockpit2/radios/actuators/com1_standby_frequency_hz_833
+    echelle: 0.001
+  radio.com1.mhz:
+    description: molette des MHz de COM1 (fréquence d'attente)
+    commande_plus: sim/radios/stby_com1_coarse_up_833
+    commande_moins: sim/radios/stby_com1_coarse_down_833
+    verifie: 2026-12-03, Cessna 172
+  radio.com1.khz:
+    description: molette des kHz de COM1 (fréquence d'attente, pas de 8,33 kHz)
+    commande_plus: sim/radios/stby_com1_fine_up_833
+    commande_moins: sim/radios/stby_com1_fine_down_833
+    verifie: 2026-12-03, Cessna 172
+  radio.com1.echange:
+    description: échange des fréquences active et d'attente de COM1
+    commande: sim/radios/com1_standy_flip
+    verifie: 2026-12-03, Cessna 172
+  radio.com2.active:
+    description: fréquence active de COM2
+    unite: MHz
+    dataref: sim/cockpit2/radios/actuators/com2_frequency_hz_833
+    echelle: 0.001
+  radio.com2.attente:
+    description: fréquence d'attente de COM2
+    unite: MHz
+    dataref: sim/cockpit2/radios/actuators/com2_standby_frequency_hz_833
+    echelle: 0.001
+  radio.com2.mhz:
+    description: molette des MHz de COM2 (fréquence d'attente)
+    commande_plus: sim/radios/stby_com2_coarse_up_833
+    commande_moins: sim/radios/stby_com2_coarse_down_833
+  radio.com2.khz:
+    description: molette des kHz de COM2 (fréquence d'attente, pas de 8,33 kHz)
+    commande_plus: sim/radios/stby_com2_fine_up_833
+    commande_moins: sim/radios/stby_com2_fine_down_833
+  radio.com2.echange:
+    description: échange des fréquences active et d'attente de COM2
+    commande: sim/radios/com2_standy_flip
+  radio.nav1.active:
+    description: fréquence active de NAV1
+    unite: MHz
+    dataref: sim/cockpit2/radios/actuators/nav1_frequency_hz
+    echelle: 0.01
+  radio.nav1.attente:
+    description: fréquence d'attente de NAV1
+    unite: MHz
+    dataref: sim/cockpit2/radios/actuators/nav1_standby_frequency_hz
+    echelle: 0.01
+  radio.nav1.mhz:
+    description: molette des MHz de NAV1 (fréquence d'attente)
+    commande_plus: sim/radios/stby_nav1_coarse_up
+    commande_moins: sim/radios/stby_nav1_coarse_down
+  radio.nav1.khz:
+    description: molette des kHz de NAV1 (fréquence d'attente)
+    commande_plus: sim/radios/stby_nav1_fine_up
+    commande_moins: sim/radios/stby_nav1_fine_down
+  radio.nav1.echange:
+    description: échange des fréquences active et d'attente de NAV1
+    commande: sim/radios/nav1_standy_flip
+  nav1.course.molette:
+    description: molette de la course NAV1 (OBS)
+    commande_plus: sim/radios/obs1_up
+    commande_moins: sim/radios/obs1_down
+    acceleration: true
+  calage:
+    description: calage altimétrique (commandant)
+    unite: inHg
+    dataref: sim/cockpit2/gauges/actuators/barometer_setting_in_hg_pilot
+  calage.molette:
+    description: molette du calage altimétrique
+    commande_plus: sim/instruments/barometer_up
+    commande_moins: sim/instruments/barometer_down
+    acceleration: true
+    verifie: 2026-12-05, Cessna 172 (clic dans le cockpit 3D)
+  calage.standard:
+    description: calage standard (29,92 inHg / 1013 hPa)
+    commande: sim/instruments/barometer_2992
+    verifie: 2026-12-05, Cessna 172 (clic dans le cockpit 3D)
+
   nav1.course:
     description: course sélectionnée sur NAV1 (OBS)
     unite: °

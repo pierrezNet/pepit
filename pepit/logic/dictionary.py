@@ -18,8 +18,9 @@ Une entrée :
       verifie: 2026-11-14, Boeing 737-800 Laminar
 
 Champs de branchement : dataref, valeurs, commande, commande_on, commande_off, bascule,
-etat, etat_on, echelle. Champs de documentation (ignorés par le moteur) : description,
-unite, verifie.
+etat, etat_on, echelle, commande_plus, commande_moins (une molette : sens horaire, sens
+inverse), acceleration (une molette qui accélère quand on tourne vite). Champs de
+documentation (ignorés par le moteur) : description, unite, verifie.
 
 Deux usages dans un profil :
 - « fonction: transpondeur.mode » sur une commande : les champs de branchement de l'entrée
@@ -46,6 +47,7 @@ FIELD_TO_PARAM = {
     "dataref": "dataref", "valeurs": "dataref_values", "commande_on": "command_on",
     "commande_off": "command_off", "bascule": "toggle_command", "etat": "state_dataref",
     "etat_on": "state_on", "echelle": "scale",
+    "commande_plus": "command_up", "commande_moins": "command_down", "acceleration": "accel",
 }
 BINDING_FIELDS = set(FIELD_TO_PARAM) | {"commande"}
 DOC_FIELDS = {"description", "unite", "verifie"}
@@ -153,10 +155,38 @@ class Dictionary:
             key, field = table
             def un(v, ou):
                 return self.field(v, field, ou) if is_logical(v) else v
+            if spec.get("type") == "lcd_text":     # l'échelle de la fonction, si la commande
+                echelles = dict(spec.get("echelles") or {})   # n'en donne pas (kHz → MHz)
+                for k, v in spec[key].items():
+                    if is_logical(v) and k not in echelles and "echelle" in self.functions.get(v, {}):
+                        echelles[k] = self.functions[v]["echelle"]
+                if echelles:
+                    spec["echelles"] = echelles
             spec[key] = {k: ([un(x, f"{where}.{key}.{k}") for x in v] if isinstance(v, list)
                              else un(v, f"{where}.{key}.{k}"))       # encodeur : deux commandes
                          for k, v in spec[key].items()}
         return spec
+
+    # ------------------------------------------------------------ vérification
+    def absents(self, commandes, datarefs, filter_text=""):
+        """Les commandes et datarefs des fonctions qui n'existent pas dans le simulateur
+        (`commandes`, `datarefs` : ensembles de noms qu'il connaît) : [(fonction, champ,
+        nom)]. Les fonctions d'un avion manquent quand cet avion n'est pas chargé."""
+        wanted = filter_text.casefold()
+        out = []
+        for name in sorted(self.functions):
+            if wanted and wanted not in name.casefold():
+                continue
+            entry = self.functions[name]
+            for field in ("commande", "commande_on", "commande_off", "bascule",
+                          "commande_plus", "commande_moins"):
+                if isinstance(entry.get(field), str) and entry[field] not in commandes:
+                    out.append((name, field, entry[field]))
+            for field in ("dataref", "etat"):
+                ref = entry.get(field)
+                if isinstance(ref, str) and ref.split("[", 1)[0] not in datarefs:
+                    out.append((name, field, ref))
+        return out
 
     # ------------------------------------------------------------ consultation
     def describe(self, filter_text=""):
@@ -174,10 +204,11 @@ class Dictionary:
             if entry.get("description"):
                 lines.append(f"    {entry['description']}")
             for field in ("dataref", "valeurs", "commande", "commande_on", "commande_off",
-                          "bascule", "etat", "etat_on", "echelle"):
+                          "bascule", "etat", "etat_on", "echelle", "commande_plus",
+                          "commande_moins", "acceleration"):
                 if field in entry:
-                    lines.append(f"    {field:<12} {entry[field]}")
+                    lines.append(f"    {field:<14} {entry[field]}")
             origin = self.origin.get(name, "")
-            lines.append(f"    source       {origin}"
+            lines.append(f"    source         {origin}"
                          + (f" ; vérifié {entry['verifie']}" if entry.get("verifie") else ""))
         return lines

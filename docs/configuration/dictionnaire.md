@@ -37,7 +37,9 @@ fonctions:
 | `commande_on`, `commande_off` | commandes d'un interrupteur, dans chaque sens |
 | `bascule` | commande unique qui inverse un état |
 | `etat`, `etat_on` | dataref de l'état et sa valeur « ON », pour corriger un interrupteur à commandes haut / bas |
-| `echelle` | facteur appliqué à la valeur |
+| `echelle` | facteur appliqué à la valeur ; un écran (`lcd_text`) l'applique d'office (kHz → MHz) |
+| `commande_plus`, `commande_moins` | les deux commandes d'une molette : sens horaire, sens inverse (`fonction:` sur un encodeur : une commande par cran) |
+| `acceleration` | `true` : la molette accélère quand on tourne vite (cap, altitude) ; absent : un cran, une commande (fréquences) |
 | `description`, `unite`, `verifie` | documentation, ignorée par le moteur |
 
 ## Citer une fonction dans un profil
@@ -81,9 +83,11 @@ pepit fonctions config/avions/bae146-jf --filtre pa.mode
 ```
 pa.mode.hdg
     mode HDG (cap affiché)
-    commande     thranda/buttons/Button15
-    source       bae146-jf/fonctions.yaml
+    commande       thranda/buttons/Button15
+    source         bae146-jf/fonctions.yaml
 ```
+
+**Vérifier les noms** : X-Plane lancé, `pepit fonctions --verifier` (ou `pepit fonctions config/avions/c172 --verifier` pour un profil) compare chaque commande et chaque dataref du dictionnaire à ceux qu'X-Plane connaît. Seuls les noms sont lus : rien n'est déclenché ni écrit. Les fonctions propres à un avion ne sont trouvées que si cet avion est chargé.
 
 ## Trouver les noms dans X-Plane
 

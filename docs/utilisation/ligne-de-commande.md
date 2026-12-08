@@ -9,6 +9,7 @@ pepit outputs                    # assistant : tester les sorties une par une
 pepit listen --port 1-14         # trames brutes, sans rien envoyer
 pepit send --port 1-14 "…"       # envoyer une trame brute (essais)
 pepit fonctions [dossier d'avion] [--filtre hdg]   # dictionnaire des fonctions
+pepit fonctions --verifier           # ses noms comparés à ceux d'X-Plane lancé
 ```
 
 | Commande | Usage |
