@@ -75,8 +75,9 @@ class TestValeurs(unittest.TestCase):
         self.assertEqual(p430.duree(7.1), "07:06")             # minutes:secondes
         self.assertEqual(p430.duree(75), "01:15")              # heures:minutes
         self.assertEqual(p430.duree(None), "--:--")
-        self.assertEqual(p430.pleine_echelle(0.4), "2.0")
-        self.assertEqual(p430.pleine_echelle(0.06), "0.3")
+        self.assertEqual(p430.pleine_echelle(0.8), "2.0")      # ENR (lu dans X-Plane)
+        self.assertEqual(p430.pleine_echelle(0.4), "1.0")      # TERM
+        self.assertEqual(p430.pleine_echelle(0.12), "0.3")     # APR
         self.assertEqual(p430.transpondeur(1200), "1200")
         self.assertEqual(p430.transpondeur(7), "0007")
 
@@ -133,6 +134,14 @@ class TestEnvois(unittest.TestCase):
         pg.poll(1.4)
         self.assertEqual(textes(pg.take_serial()), ["107"])
 
+    def test_aiguille_en_butee(self):
+        pg = page({**VOL, G2 + "hdef_dot": 9.0})               # au-delà du bord : en butée
+        pg.poll(1.0)
+        e = Ecran()
+        e.recevoir(b"".join(pg.take_serial()))
+        bord = p430.CENTRE_CDI + p430.POINTS_CDI * p430.PAS_CDI
+        self.assertEqual(e.pixels[30][bord], p430.VERT)
+
     def test_surbrillance_suit_le_bouton(self):
         pg = page()
         pg.poll(1.0)
@@ -174,7 +183,7 @@ class TestAiguille(unittest.TestCase):
         e = Ecran()
         e.recevoir(b"".join(pg.take_serial()))
         self.assertEqual(e.pixels[20][p430.CENTRE_CDI], p430.VERT)
-        pg.on_sim(G2 + "hdef_dot", 2.0, 1.0)
+        pg.on_sim(G2 + "hdef_dot", 1.0, 1.0)                   # 1 sur 2,5 : 2 points sur 5
         pg.poll(1.2)
         trames = pg.take_serial()
         self.assertEqual(len(trames), 3)                       # effacer, repère, aiguille

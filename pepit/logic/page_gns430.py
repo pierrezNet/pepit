@@ -15,7 +15,8 @@ Ce qui ne l'est pas : la carte, le plan de vol, le nom du point (X-Plane ne les 
 en valeurs).
 
 Datarefs relevés dans la liste officielle d'X-Plane 12 (Resources/plugins/DataRefs.txt),
-le 2026-12-09 ; leurs valeurs restent à comparer avec le 430 d'X-Plane en vol.
+le 2026-12-09. Vérifiés avec le C172 au sol : fréquences, mode du CDI, pleine échelle
+(BORD_CDI). Restent à comparer en vol, un point actif : DTK, BRG, ETE et l'aiguille.
 """
 
 from ..hw import radar_card as ecran
@@ -33,7 +34,10 @@ GRIS = rgb(140, 140, 160)
 
 PERIODE = 0.1                   # s : au plus 10 mises à jour de la page par seconde
 KT_PAR_MS = 1.943844
-POINTS_CDI = 5                  # points de part et d'autre du centre de la barre
+POINTS_CDI = 5                  # points dessinés de part et d'autre du centre de la barre
+BORD_CDI = 2.5                  # écart X-Plane (« dots », échelle de ses HSI) au bord de la
+                                # barre : 0,8 NM par point en ENR ↔ « 2.0 » sur le 430
+                                # d'X-Plane (vérifié le 2026-12-09, C172, X-Plane 12.4.4)
 PAS_CDI = 26                    # pixels entre deux points
 CENTRE_CDI = 332
 SENSIBILITES = ("OCN", "ENR", "TERM", "DPRT", "MAPR", "APR", "RNPAR", "LNAV", "LNAV+V",
@@ -82,7 +86,7 @@ def pleine_echelle(nm_par_point):
     """Distance au bord de la barre du CDI (« 2.0 »)."""
     if not nm_par_point or nm_par_point <= 0:
         return ""
-    x = nm_par_point * POINTS_CDI
+    x = nm_par_point * BORD_CDI
     return f"{x:.1f}" if x >= 0.95 else f"{x:.2f}".rstrip("0")
 
 
@@ -237,7 +241,7 @@ class Gns430Page(Control):
         # aiguille du CDI (poll() efface l'ancienne) ; aucune sans point actif
         z["cdi"] = []
         if valide and "cdi" in v:
-            d = max(-POINTS_CDI, min(POINTS_CDI, v["cdi"]))
+            d = max(-BORD_CDI, min(BORD_CDI, v["cdi"])) / BORD_CDI * POINTS_CDI
             x = 2 * round((CENTRE_CDI + d * PAS_CDI) / 2)    # au pixel pair : moins d'envois
             z["cdi"] = [ecran.rectangle(x - 3, 8, 6, 30, VERT)]
         echelle = pleine_echelle(v.get("echelle")).ljust(4)
