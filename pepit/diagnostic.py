@@ -36,6 +36,7 @@ class Donnees:
     usb: list = field(default_factory=list)  # [(nom, vid:pid, prise, accès, nœuds)]
     journal: list = field(default_factory=list)          # lignes, la plus récente d'abord
     lenteurs: list = field(default_factory=list)         # blocages de l'interface notés
+    pepit_log: str = ""                    # fin du journal de Pepit (pepit.log)
 
 
 def anonyme(texte):
@@ -154,6 +155,10 @@ def rapport(d, env=None):
         out += ["", f"Journal (les {min(len(d.journal), LIGNES_JOURNAL)} dernières lignes)",
                 "-" * 20]
         out += [anonyme(l) for l in reversed(d.journal[:LIGNES_JOURNAL])]
+    if d.pepit_log:
+        lignes = d.pepit_log.splitlines()
+        out += ["", f"Journal de Pepit, pepit.log (les {len(lignes)} dernières lignes)", "-" * 20]
+        out += [anonyme(l) for l in lignes]
     return "\n".join(out) + "\n"
 
 

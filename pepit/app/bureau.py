@@ -7,10 +7,12 @@ donc ce fichier lui-même, caché du menu (NoDisplay) : il ne sert qu'à l'icôn
 du menu (« Pepit — Cartes »…) sont celles de l'installation (pepit.maj).
 """
 
-import sys
+import logging
 from pathlib import Path
 
 from ..chemins import DEPOT, PROGRAMME
+
+log = logging.getLogger(__name__)
 
 CLASSE = "Pepit"            # WM_CLASS de la fenêtre (QApplication.applicationName)
 NOM = "pepit"               # setDesktopFileName : identifiant de l'application
@@ -43,5 +45,5 @@ def installer(dossier=None, programme=PROGRAMME):
         fichier.write_text(texte, encoding="utf-8")
         return True
     except OSError as e:
-        print(f"Pepit : icône du bureau non installée ({e})", file=sys.stderr)
+        log.warning("icône du bureau non installée (%s)", e)
         return False

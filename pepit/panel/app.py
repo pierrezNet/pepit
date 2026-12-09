@@ -4,6 +4,7 @@ Lancement : .venv/bin/python -m pepit.panel [config/avions/rj85-simule | dossier
 """
 
 import html
+import logging
 import os
 import sys
 import time
@@ -12,10 +13,11 @@ from PySide6.QtCore import QRectF, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog,
                                QGridLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
-                               QMainWindow, QMessageBox,
+                               QMainWindow,
                                QPushButton, QScrollArea, QSpinBox, QSplitter, QStackedWidget,
                                QToolButton, QVBoxLayout, QWidget)
 
+from ..gui import erreurs
 from ..logic import config
 from ..hw import dme as dme_hw
 from ..logic.controls import Encoder, OctalDigits, Selector, SpeedEncoder, Switch
@@ -47,6 +49,9 @@ LCD = ("background:#111; color:#ffb000; font-family:monospace; font-size:56px;"
        " font-weight:bold; padding:6px 18px; border:2px solid #444; border-radius:6px;")
 POS_ON = "background:#2e9e44; color:white; font-weight:bold; padding:6px 14px; border-radius:4px;"
 POS_OFF = "background:#3a3f47; color:#9aa; padding:6px 14px; border-radius:4px;"
+
+log = logging.getLogger(__name__)
+PROFIL_INVALIDE = "Profil invalide"
 
 
 class DmeScreen(QWidget):
@@ -898,7 +903,7 @@ class PanelWindow(QMainWindow):
         try:
             path = profiles.creer(plane, nom)
         except (ValueError, OSError) as e:
-            QMessageBox.warning(self, "Nouveau profil", str(e))
+            erreurs.signaler(str(e), titre="Nouveau profil")
             return
         self._log(f"profil créé : {path} (avion {plane.upper()})")
         self._fill_profiles()
@@ -1000,11 +1005,20 @@ class PanelWindow(QMainWindow):
         self.erreur = None               # dernière erreur de chargement (rapport de diagnostic)
         try:
             cockpit = config.load(self.path)
-        except (OSError, config.ConfigError, Exception) as e:  # YAML invalide inclus
-            self.cards_label.setText(f"<span style='color:#e55'>Configuration invalide : {e}</span>")
+        except Exception as e:                    # YAML invalide inclus
+            # l'erreur elle-même est dans le bandeau rouge (une seule façon de la montrer)
+            self.cards_label.setText("Profil non chargé : corrigez l'erreur signalée en haut de"
+                                     " la fenêtre, il sera relu tout seul.")
             self.erreur = str(e)
+            fichier, ligne = getattr(e, "fichier", None), getattr(e, "ligne", None)
+            ou = os.path.basename(str(self.path))
+            if fichier and os.path.basename(fichier) not in str(e):    # pas déjà dans le message
+                ou += f"/{os.path.basename(fichier)}" + (f", ligne {ligne}" if ligne else "")
+            erreurs.signaler(f"{ou} : {e}", titre=PROFIL_INVALIDE, fichier=fichier,
+                             journal=not isinstance(e, (OSError, config.ConfigError)))
             self.engine = None
             return
+        erreurs.effacer(PROFIL_INVALIDE)           # corrigé : le bandeau l'oublie
         self.engine = Engine(cockpit, self.hub)
         for inst in cockpit.instruments.values():
             page = QWidget()
@@ -1058,6 +1072,7 @@ class PanelWindow(QMainWindow):
                     erreur.setWordWrap(True)
                     lay.addWidget(erreur, 90 + k, 0, 1, 3)
                     self._log(f"⚠ {inst.id}.{name} : affichage impossible ({e})")
+                    log.exception("%s.%s : affichage impossible", inst.id, name)
                 if w is None:
                     continue
                 self.widgets[(inst.id, name)] = w

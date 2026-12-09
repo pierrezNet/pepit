@@ -1,6 +1,7 @@
 """Fenêtre « Rapport de diagnostic » : le texte de pepit/diagnostic.py, à relire (et
 modifier) avant de le copier ou de l'enregistrer pour le forum."""
 
+import logging
 from pathlib import Path
 
 from PySide6.QtGui import QFont, QGuiApplication
@@ -10,6 +11,8 @@ from PySide6.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QLabel, QPlain
 from .. import diagnostic
 
 FORUM = "https://avrobb.org/forum/15-pepit"
+
+log = logging.getLogger(__name__)
 
 
 def rassembler(pepit):
@@ -26,6 +29,7 @@ def rassembler(pepit):
             try:
                 d.avion = engine.aircraft or ""
             except Exception:
+                log.warning("avion chargé illisible pour le rapport", exc_info=True)
                 d.avion = ""
         log = getattr(panel, "log", None)
         if log is not None:
@@ -37,6 +41,8 @@ def rassembler(pepit):
                             getattr(carte, "nano", None) if carte is not None else None))
     from ..app.lenteurs import dernieres
     d.lenteurs = dernieres()
+    from .. import journal
+    d.pepit_log = journal.fin(60)
     for dev in pepit.usb.devices:
         noeuds = ", ".join(f"{n.name} {'ok' if n.access else 'refusé'}" for n in dev.nodes)
         d.usb.append((dev.name, dev.vid_pid, dev.port, dev.access, noeuds))

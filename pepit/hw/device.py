@@ -1,5 +1,6 @@
 """Carte ouverte : fil de lecture, décodage, anti-rebond, file d'événements."""
 
+import logging
 import queue
 import threading
 import time
@@ -9,6 +10,8 @@ from . import bitmap, dme, evdev, fdbus, mastercard, usbfmc
 from .cards import CardType
 from .debounce import Debouncer
 from .hidraw import HidDevice, HidInfo
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -71,7 +74,8 @@ class Card:
         if self.type.protocol == "pepit_nano":   # Arduino Nano Pepit : port série, texte
             from .nano import NanoPort
             self.dev = NanoPort(self.info.path)
-            self._thread = threading.Thread(target=self._run_nano, name=self.name, daemon=True)
+            self._thread = threading.Thread(target=self._garde(self._run_nano), name=self.name,
+                                            daemon=True)
             self._thread.start()
             return self
         if self.type.protocol == "evdev":       # joystick : lu par evdev, jamais écrit
@@ -79,7 +83,8 @@ class Card:
             if node is None:
                 raise OSError(f"pas de nœud evdev pour {self.info.path}")
             self.dev = evdev.EvdevDevice(node)
-            self._thread = threading.Thread(target=self._run_evdev, name=self.name, daemon=True)
+            self._thread = threading.Thread(target=self._garde(self._run_evdev), name=self.name,
+                                            daemon=True)
             self._thread.start()
             return self
         passive = not self.type.send_init
@@ -92,9 +97,22 @@ class Card:
         if self.type.protocol == "fdbus":
             run = self._run_fdbus
             self._init_request.set()
-        self._thread = threading.Thread(target=run, name=self.name, daemon=True)
+        self._thread = threading.Thread(target=self._garde(run), name=self.name, daemon=True)
         self._thread.start()
         return self
+
+    def _garde(self, run):
+        """Le fil de lecture : une erreur USB (OSError) est déjà rendue par « error » ; une
+        erreur imprévue (décodage…) aussi, au lieu d'arrêter le fil en silence : la carte
+        passe pour perdue, et la pile va au journal."""
+        def fil():
+            try:
+                run()
+            except Exception as e:
+                log.exception("%s : lecture arrêtée par une erreur imprévue", self.name)
+                self._emit("error", value=f"erreur imprévue ({type(e).__name__} : {e}),"
+                                          " voir le journal")
+        return fil
 
     def write(self, report: bytes):
         if not self.type.send_init:

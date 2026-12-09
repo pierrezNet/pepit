@@ -8,6 +8,7 @@ L'historique (`History`) retient chaque périphérique déjà vu : première et 
 fois, ports successifs, nombre de branchements, état d'accès.
 """
 
+import logging
 import os
 import re
 import time
@@ -16,6 +17,8 @@ from dataclasses import dataclass, field
 import yaml
 
 from .cards import UNKNOWN, classify, maker
+
+log = logging.getLogger(__name__)
 
 SYSFS = "/sys/bus/usb/devices"
 DEV = "/dev"
@@ -270,8 +273,8 @@ class History:
         del self.seen[key]
         try:
             self.save()
-        except OSError:
-            pass
+        except OSError as e:
+            log.warning("historique des périphériques non enregistré : %s", e)
         return True
 
     def update(self, devices, kind="usb"):
@@ -312,6 +315,6 @@ class History:
         if changes or first_pass:
             try:
                 self.save()
-            except OSError:
-                pass                         # l'historique ne doit jamais bloquer la page
+            except OSError as e:             # l'historique ne doit jamais bloquer la page
+                log.warning("historique des périphériques non enregistré : %s", e)
         return changes

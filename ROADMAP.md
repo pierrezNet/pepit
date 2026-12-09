@@ -5,9 +5,9 @@ pas des promesses : l'ordre peut changer selon vos retours sur le
 [forum](https://avrobb.org/forum/15-pepit). Ce qui est déjà publié est dans
 [CHANGELOG.md](CHANGELOG.md).
 
-Version actuelle : **0.4.1**.
+Version actuelle : **0.5.0**.
 
-## 0.5 : la fiabilité
+## 0.5 : la fiabilité (faite, 0.5.0)
 
 Les fondations, pour que plus rien ne se perde quand quelque chose se passe mal.
 

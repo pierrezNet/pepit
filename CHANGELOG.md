@@ -3,6 +3,30 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.5.0
+
+**La fiabilité : plus rien ne se perd**
+
+- **Un bandeau rouge pour toutes les erreurs**, en haut de la fenêtre, quelle que soit la
+  page : carte qui ne répond plus, écriture impossible, profil invalide, erreur imprévue.
+  « Détails… » les montre toutes ; une erreur de profil s'efface une fois le profil corrigé.
+- **Une erreur de profil dit dans quel fichier, à quelle ligne**, et le bandeau propose de
+  l'ouvrir (« Ouvrir manettes.yaml ») : la commande en cause, une erreur YAML, une carte.
+- **Le journal de Pepit** : `~/.local/state/pepit/pepit.log`, avec la pile de chaque erreur
+  imprévue ; le rapport de diagnostic en joint la fin.
+- **Plus d'erreurs silencieuses** : une erreur imprévue dans une fenêtre ou dans un fil de
+  fond (lecture d'une carte, liste d'X-Plane de l'assistant) s'affiche au lieu de laisser
+  une carte muette ou un « chargement… » sans fin.
+- **La page Cartes montre le profil chargé**, celui où l'assistant écrit les assignations
+  (« Profil : c172 (C172) — changer »), et s'il est invalide.
+- **Assistant d'assignation : les valeurs qui bougent sont écoutées toutes seules.** Plus de
+  bouton « Repérer les valeurs » : on tape un ou deux mots du bouton (« fuel pump ») et on
+  l'actionne dans le cockpit 3D ; ce qui bouge s'affiche en tête.
+- **Assistant : X-Plane absent à l'ouverture** (avion en chargement), il le dit clairement et
+  réessaie toutes les 5 s, au lieu de ne proposer que les fonctions de Pepit jusqu'à la
+  fermeture de la fenêtre.
+- **Les boutons de Qt en français** : « Oui », « Non », « Annuler ».
+
 ## 0.4.1
 
 **La version à l'écran, les mises à jour visibles**

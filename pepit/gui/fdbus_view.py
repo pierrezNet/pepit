@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QGridLayout, QGroupBox, QHBoxL
                                QTableWidgetItem, QToolButton, QVBoxLayout, QWidget)
 
 from ..hw import fdbus
+from . import erreurs
 
 GREY = "color:#999;"
 WARN = "#e05050"
@@ -406,7 +407,7 @@ class FdbusView(QWidget):
         try:
             fdbus.save_calibrations(self.cals)
         except OSError as e:
-            self.log_line(f"ERREUR enregistrement : {e}")
+            self._erreur(f"enregistrement impossible : {e}")
             return
         self.log_line(f"{what} (config/fdbus.yaml)")
 
@@ -418,6 +419,12 @@ class FdbusView(QWidget):
         self.log.insertItem(0, text)
         if self.log.count() > 300:
             self.log.takeItem(300)
+
+    def _erreur(self, texte):
+        """Une erreur de la carte : au journal de la page, et dans le bandeau de Pepit."""
+        nom = getattr(self.card, "name", None) or "carte"
+        self.log_line(f"ERREUR {texte}")
+        erreurs.signaler(texte, titre=nom)
 
     def handle(self, ev):
         if ev.kind == "log":
@@ -435,7 +442,7 @@ class FdbusView(QWidget):
         elif ev.kind == "error":
             self.timer.stop()
             self.status.setText(f"Carte perdue ({ev.value}). Rebranchez puis « Rechercher ».")
-            self.log_line(f"ERREUR : {ev.value}")
+            self._erreur(f"carte perdue : {ev.value}")
 
     def _clear(self):
         clear_layout(self.grid)
@@ -487,7 +494,7 @@ class FdbusView(QWidget):
                         time.sleep(0.03)
                     self.card.write(f)
             except OSError as e:
-                self.log_line(f"ERREUR écriture : {e}")
+                self._erreur(f"écriture impossible : {e}")
                 return
             if frames:
                 sent = self.out.sent[(adr, 1)]
@@ -500,7 +507,7 @@ class FdbusView(QWidget):
             for f in self.out.reset(m):
                 self.card.write(f)
         except OSError as e:
-            self.log_line(f"ERREUR écriture : {e}")
+            self._erreur(f"écriture impossible : {e}")
             return
         self.panels[m.address].raw.setText("remis à zéro (butée)")
         self.log_line(f"module {m.address} : remise à zéro (→ 07 {m.address:02x} 00)")
@@ -529,7 +536,7 @@ class FdbusView(QWidget):
         try:
             self.card.write(frame)
         except OSError as e:
-            self.log_line(f"ERREUR écriture : {e}")
+            self._erreur(f"écriture impossible : {e}")
             return
         time.sleep(0.1)   # le driver d'EFDE attend 100 ms après cette trame
         self.log_line(f"module {m.address} : nouvelle adresse {new} écrite"
@@ -547,7 +554,7 @@ class FdbusView(QWidget):
             for f in self.out.backlight(level):
                 self.card.write(f)
         except OSError as e:
-            self.log_line(f"ERREUR écriture : {e}")
+            self._erreur(f"écriture impossible : {e}")
             return
         self.log_line(f"rétroéclairage {level}/15 (→ 06 32 {level * 17:02x})")
 

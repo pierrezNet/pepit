@@ -6,12 +6,13 @@ import unittest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QCoreApplication  # noqa: E402
+from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from pepit.app import instance  # noqa: E402
 from pepit.app.main import parse  # noqa: E402
 
-APP = QCoreApplication.instance() or QCoreApplication([])
+# une QApplication (pas une QCoreApplication) : les tests de fenêtres qui suivent la partagent
+APP = QApplication.instance() or QApplication([])
 
 
 class TestInstance(unittest.TestCase):

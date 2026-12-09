@@ -22,5 +22,48 @@ class TestCarteNonDeclaree(unittest.TestCase):
         self.assertIn("materiel.yaml", texte)
 
 
+class TestFichierEnCause(unittest.TestCase):
+    """L'erreur porte le fichier en cause et sa ligne : la fenêtre propose de l'ouvrir."""
+
+    def charger(self, fichiers):
+        with tempfile.TemporaryDirectory() as d:
+            for nom, texte in fichiers.items():
+                with open(os.path.join(d, nom), "w") as f:
+                    f.write(texte)
+            with self.assertRaises(config.ConfigError) as e:
+                config.load(d)
+            err = e.exception
+            return (os.path.relpath(err.fichier, d) if err.fichier else None), err.ligne
+
+    MATERIEL = "cards:\n  nano: {product: PEPIT-GENERIQUE}\n"
+
+    def test_commande_mal_ecrite(self):
+        manettes = ("instruments:\n"
+                    "  manettes:\n"
+                    "    card: nano\n"
+                    "    controls:\n"
+                    "      gaz: {type: switch, input: 2, command_on: a/b}\n"
+                    "      melange:\n"
+                    "        type: throttle_axis2\n")
+        self.assertEqual(self.charger({"materiel.yaml": self.MATERIEL, "manettes.yaml": manettes,
+                                       "radio.yaml": "instruments: {}\n"}),
+                         ("manettes.yaml", 6))
+
+    def test_yaml_invalide(self):
+        self.assertEqual(self.charger({"materiel.yaml": self.MATERIEL,
+                                       "radio.yaml": "instruments:\n  radio: [\n"}),
+                         ("radio.yaml", 3))
+
+    def test_carte_inconnue(self):
+        self.assertEqual(self.charger({"materiel.yaml": "cards:\n  x: {product: ZZZ}\n",
+                                       "radio.yaml": "instruments:\n  r: {card: x}\n"}),
+                         ("materiel.yaml", 2))
+
+    def test_section_inconnue(self):
+        self.assertEqual(self.charger({"materiel.yaml": self.MATERIEL,
+                                       "radio.yaml": "instrument: {}\n"}),
+                         ("radio.yaml", None))
+
+
 if __name__ == "__main__":
     unittest.main()

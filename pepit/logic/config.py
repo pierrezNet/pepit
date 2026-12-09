@@ -54,7 +54,41 @@ class Cockpit:
 
 
 class ConfigError(ValueError):
-    pass
+    """Erreur d'un profil. `fichier` : le fichier en cause quand on le sait (chemin
+    absolu), `ligne` : sa ligne (1 = la première) ; la fenêtre propose de l'ouvrir."""
+
+    def __init__(self, message, fichier=None, ligne=None):
+        super().__init__(message)
+        self.fichier, self.ligne = fichier, ligne
+
+
+def _situer(e, fichier, *noms):
+    """Donne à l'erreur `e` son fichier (s'il lui manque) et, si on la trouve, la ligne où
+    commence le dernier des `noms` emboîtés (instrument, puis commande)."""
+    if e.fichier is None and fichier:
+        e.fichier = os.path.abspath(fichier)
+        if e.ligne is None and noms:
+            e.ligne = _ligne_de(e.fichier, noms)
+    return e
+
+
+def _ligne_de(fichier, noms):
+    """Ligne (1 = la première) de la clé `noms[-1]`, cherchée après celles de `noms[:-1]`."""
+    try:
+        with open(fichier, encoding="utf-8") as f:
+            lignes = f.read().splitlines()
+    except OSError:
+        return None
+    n, trouvee = 0, None
+    for nom in noms:
+        motif = re.compile(rf"^\s*{re.escape(str(nom))}\s*:")
+        for k in range(n, len(lignes)):
+            if motif.match(lignes[k]):
+                n, trouvee = k + 1, k + 1
+                break
+        else:
+            return trouvee
+    return trouvee
 
 
 # le chargeur en C (libyaml) quand il est là : 5 à 10 fois plus rapide sur un gros profil
@@ -67,15 +101,17 @@ def _read(path):
     for n, line in enumerate(text.splitlines(), 1):
         if line[:len(line) - len(line.lstrip())].count("\t"):
             raise ConfigError(f"{path}, ligne {n} : tabulation dans l'indentation ;"
-                              " YAML n'accepte que des espaces")
+                              " YAML n'accepte que des espaces", os.path.abspath(path), n)
     try:
         data = yaml.load(text, Loader=_CHARGEUR) or {}
     except yaml.YAMLError as e:
         mark = getattr(e, "problem_mark", None)
         where = f", ligne {mark.line + 1}" if mark else ""
-        raise ConfigError(f"{path}{where} : YAML invalide ({getattr(e, 'problem', e)})") from None
+        raise ConfigError(f"{path}{where} : YAML invalide ({getattr(e, 'problem', e)})",
+                          os.path.abspath(path), mark.line + 1 if mark else None) from None
     if not isinstance(data, dict):
-        raise ConfigError(f"{path} : le fichier doit contenir des sections (cards, instruments…)")
+        raise ConfigError(f"{path} : le fichier doit contenir des sections (cards, instruments…)",
+                          os.path.abspath(path))
     return data
 
 
@@ -108,35 +144,46 @@ def load(path):
     if materiel is None:
         raise ConfigError(f"{path} : aucun {MATERIEL} dans ce dossier ni au-dessus")
     data = {"cards": dict(_read(materiel).get("cards") or {}), "instruments": {}, "fonctions": {},
-            "_materiel": materiel, "_instruments_origine": {}}
+            "_materiel": materiel, "_instruments_origine": {}, "_dossier": path}
     files = sorted(f for f in os.listdir(path) if f.endswith((".yaml", ".yml")) and f != MATERIEL)
     if not files:
         raise ConfigError(f"{path} : aucun fichier .yaml d'instruments")
     for name in files:
-        part = _read(os.path.join(path, name))
-        for key in part:
-            if key not in ("cards", "instruments", "sim", "fonctions"):
-                raise ConfigError(f"{name} : section inconnue « {key} »")
-        for iid, spec in (part.get("instruments") or {}).items():
-            if iid in data["instruments"]:
-                raise ConfigError(f"{name} : instrument « {iid} » déjà défini dans un autre fichier")
-            data["instruments"][iid] = spec
-            data["_instruments_origine"][iid] = name
-        data["cards"].update(part.get("cards") or {})      # carte propre à cet avion
-        for fname, entry in (part.get("fonctions") or {}).items():
-            if fname in data["fonctions"]:
-                raise ConfigError(f"{name} : fonction « {fname} » déjà définie dans un autre fichier")
-            data["fonctions"][fname] = entry
-            data.setdefault("_fonctions_origine", {})[fname] = \
-                f"{os.path.basename(os.path.abspath(path))}/{name}"
-        if "sim" in part:
-            if "sim" in data:
-                raise ConfigError(f"{name} : section sim déjà définie dans un autre fichier")
-            data["sim"] = part["sim"]
+        try:
+            _lire_partie(data, path, name)
+        except ConfigError as e:
+            raise _situer(e, os.path.join(path, name))
     used = {spec.get("card") for spec in data["instruments"].values()}
     data["_cartes_declarees"] = sorted(data["cards"])      # pour le message d'erreur
     data["cards"] = {cid: c for cid, c in data["cards"].items() if cid in used}
     return parse(data)
+
+
+def _lire_partie(data, path, name):
+    """Un fichier d'instruments du dossier d'un profil, ajouté à `data`."""
+    part = _read(os.path.join(path, name))
+    for key in part:
+        if key not in ("cards", "instruments", "sim", "fonctions"):
+            raise ConfigError(f"{name} : section inconnue « {key} »")
+    for iid, spec in (part.get("instruments") or {}).items():
+        if iid in data["instruments"]:
+            raise ConfigError(f"{name} : instrument « {iid} » déjà défini dans un autre fichier")
+        data["instruments"][iid] = spec
+        data["_instruments_origine"][iid] = name
+    data["cards"].update(part.get("cards") or {})      # carte propre à cet avion
+    for fname, entry in (part.get("fonctions") or {}).items():
+        if fname in data["fonctions"]:
+            raise ConfigError(f"{name} : fonction « {fname} » déjà définie dans un autre fichier")
+        data["fonctions"][fname] = entry
+        data.setdefault("_fonctions_origine", {})[fname] = \
+            f"{os.path.basename(os.path.abspath(path))}/{name}"
+    if "sim" in part:
+        if "sim" in data:
+            raise ConfigError(f"{name} : section sim déjà définie dans un autre fichier")
+        data["sim"] = part["sim"]
+        data["_sim_origine"] = name
+    for cid in part.get("cards") or {}:
+        data.setdefault("_cartes_origine", {})[cid] = name
 
 
 def parse(data, calibrations=None):
@@ -145,107 +192,125 @@ def parse(data, calibrations=None):
     products = {p for c in KNOWN for p in c.products}
     cards = {}
     for cid, spec in (data.get("cards") or {}).items():
-        if spec.get("product") not in products:
-            raise ConfigError(f"carte {cid} : produit {spec.get('product')!r} inconnu"
-                              f" (connus : {sorted(products)})")
-        spec = dict(spec, product=canonique(spec["product"]))      # PEPIT-NANO : ancien nom
-        if spec["product"] in ("SERIE", "IOCP-USB") and not spec.get("usb"):
-            raise ConfigError(f"carte {cid} : une carte série demande « usb: VID:PID » (puce USB)")
-        ecran = spec.get("ecran")
-        if ecran is not None:
-            if spec["product"] != "PEPIT-GENERIQUE":
-                raise ConfigError(f"carte {cid} : « ecran » est pour une carte PEPIT-GENERIQUE"
-                                  " (programme générique Pepit)")
-            erreur = nano.verifier_ecran(ecran)
-            if erreur:
-                raise ConfigError(f"carte {cid} : {erreur}")
-        cards[cid] = CardSpec(cid, spec["product"], spec.get("usb_port"),
-                              int(spec["port"]) if spec.get("port") is not None else None,
-                              str(spec["usb"]).lower() if spec.get("usb") else None,
-                              int(spec.get("vitesse", 115200)), ecran)
+        try:
+            if spec.get("product") not in products:
+                raise ConfigError(f"carte {cid} : produit {spec.get('product')!r} inconnu"
+                                  f" (connus : {sorted(products)})")
+            spec = dict(spec, product=canonique(spec["product"]))      # PEPIT-NANO : ancien nom
+            if spec["product"] in ("SERIE", "IOCP-USB") and not spec.get("usb"):
+                raise ConfigError(f"carte {cid} : une carte série demande « usb: VID:PID » (puce USB)")
+            ecran = spec.get("ecran")
+            if ecran is not None:
+                if spec["product"] != "PEPIT-GENERIQUE":
+                    raise ConfigError(f"carte {cid} : « ecran » est pour une carte PEPIT-GENERIQUE"
+                                      " (programme générique Pepit)")
+                erreur = nano.verifier_ecran(ecran)
+                if erreur:
+                    raise ConfigError(f"carte {cid} : {erreur}")
+            cards[cid] = CardSpec(cid, spec["product"], spec.get("usb_port"),
+                                  int(spec["port"]) if spec.get("port") is not None else None,
+                                  str(spec["usb"]).lower() if spec.get("usb") else None,
+                                  int(spec.get("vitesse", 115200)), ecran)
+        except ConfigError as e:
+            origine = (data.get("_cartes_origine") or {}).get(cid)
+            raise _situer(e, os.path.join(data["_dossier"], origine) if origine and
+                          data.get("_dossier") else data.get("_materiel"), "cards", cid)
     dictionary = _dictionary(data)
     instruments = {}
     for iid, spec in (data.get("instruments") or {}).items():
-        card = spec.get("card")
-        if card not in cards:
-            fichier = (data.get("_instruments_origine") or {}).get(iid)
-            materiel = data.get("_materiel")
-            declarees = ", ".join(data.get("_cartes_declarees") or sorted(cards)) or "aucune"
-            raise ConfigError(
-                (f"{fichier}, " if fichier else "") + f"instrument {iid} : carte {card!r} non"
-                f" déclarée. Cartes déclarées : {declarees}"
-                + (f" (section « cards » de {_court(materiel)})" if materiel else "")
-                + ". Le nom après « card: » doit être l'une d'elles.")
-        ctrls = {}
-        used = {}
-        for name, cspec in _developper(iid, spec.get("controls") or {}).items():
-            try:
-                ctrl = controls.make(name, dictionary.resolve(cspec, f"{iid}.{name}"))
-            except DictionaryError as e:
-                raise ConfigError(str(e)) from None
-            except (TypeError, ValueError) as e:
-                raise ConfigError(f"{iid}.{name} : {e}") from None
-            out = classify(cards[card].product).out_protocol
-            if ctrl.display is not None and (out != "mcp" or ctrl.display not in mcp.DISPLAYS):
-                raise ConfigError(f"{iid}.{name} : afficheur {ctrl.display!r} inconnu sur cette carte"
-                                  + (f" (connus : {', '.join(mcp.DISPLAYS)})" if out == "mcp" else ""))
-            if hasattr(ctrl, "radio_display") and out != "radio_airbus":
-                raise ConfigError(f"{iid}.{name} : {ctrl.type} demande une radio OpenCockpits Airbus")
-            if hasattr(ctrl, "led_states"):
-                names = {"mcp": mcp.LEDS, "usbfmc": usbfmc.LEDS}.get(out)
-                if names is None:
-                    raise ConfigError(f"{iid}.{name} : {ctrl.type} demande une carte à voyants (MCP, CDU)")
-                bad = sorted(set(ctrl.led_states()) - set(names))
-                if bad:
-                    raise ConfigError(f"{iid}.{name} : voyants inconnus {bad} (connus : {', '.join(names)})")
-            if hasattr(ctrl, "resolve"):
-                if out != "fdbus":
-                    raise ConfigError(f"{iid}.{name} : une jauge demande la carte EFDE FDBUS")
-                if calibrations is None:
-                    calibrations = fdbus.load_calibrations()
+        commande = None                     # celle en cours : sa ligne dans le fichier
+        try:
+            card = spec.get("card")
+            if card not in cards:
+                fichier = (data.get("_instruments_origine") or {}).get(iid)
+                materiel = data.get("_materiel")
+                declarees = ", ".join(data.get("_cartes_declarees") or sorted(cards)) or "aucune"
+                raise ConfigError(
+                    (f"{fichier}, " if fichier else "") + f"instrument {iid} : carte {card!r} non"
+                    f" déclarée. Cartes déclarées : {declarees}"
+                    + (f" (section « cards » de {_court(materiel)})" if materiel else "")
+                    + ". Le nom après « card: » doit être l'une d'elles.")
+            ctrls = {}
+            used = {}
+            for name, cspec in _developper(iid, spec.get("controls") or {}).items():
+                commande = name.split(".")[0]      # « boitier.enc2_radio » : le boîtier
                 try:
-                    ctrl.resolve(calibrations)
-                except ValueError as e:
+                    ctrl = controls.make(name, dictionary.resolve(cspec, f"{iid}.{name}"))
+                except DictionaryError as e:
+                    raise ConfigError(str(e)) from None
+                except (TypeError, ValueError) as e:
                     raise ConfigError(f"{iid}.{name} : {e}") from None
-            if getattr(ctrl, "ecran", False) and classify(cards[card].product).protocol not in ("ecran", "web"):
-                raise ConfigError(f"{iid}.{name} : {ctrl.type} se dessine sur un écran du PC"
-                                  " (carte « product: ECRAN ») ou une tablette (« product: WEB »)")
-            if ctrl.type.startswith("iocp_") and \
-                    classify(cards[card].product).protocol not in ("iocp", "iocp_serie"):
-                raise ConfigError(f"{iid}.{name} : {ctrl.type} demande une carte IOCP"
-                                  " (« product: IOCP » en wifi, « product: IOCP-USB » par le câble)")
-            if ctrl.type == "lcd_text" and out != "nano_lcd":
-                raise ConfigError(f"{iid}.{name} : lcd_text demande l'écran d'une carte au programme générique Pepit"
-                                  " (« product: PEPIT-GENERIQUE »)")
-            if hasattr(ctrl, "on_key") and out != "usbfmc":
-                raise ConfigError(f"{iid}.{name} : {ctrl.type} demande un clavier (CDU)")
-            if ctrl.led is not None and (out != "mcp" or ctrl.led not in mcp.LEDS):
-                raise ConfigError(f"{iid}.{name} : voyant {ctrl.led!r} inconnu sur cette carte"
-                                  + (f" (connus : {', '.join(mcp.LEDS)})" if out == "mcp" else ""))
-            for i in ctrl.indexes:
-                quand = _modes_de(ctrl, i)              # None : dans tous les modes
-                for autre, quand_autre in used.get(i, ()):
-                    if quand is None or quand_autre is None or quand & quand_autre:
-                        commun = "" if quand is None or quand_autre is None else \
-                            f" (en mode {', '.join(sorted(quand & quand_autre))})"
-                        raise ConfigError(f"{iid}.{name} : entrée {i} déjà utilisée par"
-                                          f" {autre}{commun}")
-                used.setdefault(i, []).append((name, quand))
-            ctrls[name] = ctrl
-        for name, ctrl in ctrls.items():
-            src = getattr(ctrl, "altitude_from", None)
-            if src is not None:
-                if src not in ctrls or not isinstance(ctrls[src], controls.Encoder):
-                    raise ConfigError(f"{iid}.{name} : altitude_from {src!r} n'est pas un encodeur"
-                                      " de cet instrument")
-                ctrl.altitude_control = ctrls[src]
-        instruments[iid] = Instrument(iid, spec.get("label", iid), card, ctrls)
+                out = classify(cards[card].product).out_protocol
+                if ctrl.display is not None and (out != "mcp" or ctrl.display not in mcp.DISPLAYS):
+                    raise ConfigError(f"{iid}.{name} : afficheur {ctrl.display!r} inconnu sur cette carte"
+                                      + (f" (connus : {', '.join(mcp.DISPLAYS)})" if out == "mcp" else ""))
+                if hasattr(ctrl, "radio_display") and out != "radio_airbus":
+                    raise ConfigError(f"{iid}.{name} : {ctrl.type} demande une radio OpenCockpits Airbus")
+                if hasattr(ctrl, "led_states"):
+                    names = {"mcp": mcp.LEDS, "usbfmc": usbfmc.LEDS}.get(out)
+                    if names is None:
+                        raise ConfigError(f"{iid}.{name} : {ctrl.type} demande une carte à voyants (MCP, CDU)")
+                    bad = sorted(set(ctrl.led_states()) - set(names))
+                    if bad:
+                        raise ConfigError(f"{iid}.{name} : voyants inconnus {bad} (connus : {', '.join(names)})")
+                if hasattr(ctrl, "resolve"):
+                    if out != "fdbus":
+                        raise ConfigError(f"{iid}.{name} : une jauge demande la carte EFDE FDBUS")
+                    if calibrations is None:
+                        calibrations = fdbus.load_calibrations()
+                    try:
+                        ctrl.resolve(calibrations)
+                    except ValueError as e:
+                        raise ConfigError(f"{iid}.{name} : {e}") from None
+                if getattr(ctrl, "ecran", False) and classify(cards[card].product).protocol not in ("ecran", "web"):
+                    raise ConfigError(f"{iid}.{name} : {ctrl.type} se dessine sur un écran du PC"
+                                      " (carte « product: ECRAN ») ou une tablette (« product: WEB »)")
+                if ctrl.type.startswith("iocp_") and \
+                        classify(cards[card].product).protocol not in ("iocp", "iocp_serie"):
+                    raise ConfigError(f"{iid}.{name} : {ctrl.type} demande une carte IOCP"
+                                      " (« product: IOCP » en wifi, « product: IOCP-USB » par le câble)")
+                if ctrl.type == "lcd_text" and out != "nano_lcd":
+                    raise ConfigError(f"{iid}.{name} : lcd_text demande l'écran d'une carte au programme générique Pepit"
+                                      " (« product: PEPIT-GENERIQUE »)")
+                if hasattr(ctrl, "on_key") and out != "usbfmc":
+                    raise ConfigError(f"{iid}.{name} : {ctrl.type} demande un clavier (CDU)")
+                if ctrl.led is not None and (out != "mcp" or ctrl.led not in mcp.LEDS):
+                    raise ConfigError(f"{iid}.{name} : voyant {ctrl.led!r} inconnu sur cette carte"
+                                      + (f" (connus : {', '.join(mcp.LEDS)})" if out == "mcp" else ""))
+                for i in ctrl.indexes:
+                    quand = _modes_de(ctrl, i)              # None : dans tous les modes
+                    for autre, quand_autre in used.get(i, ()):
+                        if quand is None or quand_autre is None or quand & quand_autre:
+                            commun = "" if quand is None or quand_autre is None else \
+                                f" (en mode {', '.join(sorted(quand & quand_autre))})"
+                            raise ConfigError(f"{iid}.{name} : entrée {i} déjà utilisée par"
+                                              f" {autre}{commun}")
+                    used.setdefault(i, []).append((name, quand))
+                ctrls[name] = ctrl
+            for name, ctrl in ctrls.items():
+                commande = name
+                src = getattr(ctrl, "altitude_from", None)
+                if src is not None:
+                    if src not in ctrls or not isinstance(ctrls[src], controls.Encoder):
+                        raise ConfigError(f"{iid}.{name} : altitude_from {src!r} n'est pas un encodeur"
+                                          " de cet instrument")
+                    ctrl.altitude_control = ctrls[src]
+            instruments[iid] = Instrument(iid, spec.get("label", iid), card, ctrls)
+        except ConfigError as e:
+            origine = (data.get("_instruments_origine") or {}).get(iid)
+            if origine and data.get("_dossier"):
+                noms = ("instruments", iid) + (("controls", commande) if commande else ())
+                raise _situer(e, os.path.join(data["_dossier"], origine), *noms)
+            raise
     _relier_modes(instruments)
     sim = data.get("sim")
     if sim is not None:
         sim = dict(sim)
         if not isinstance(sim, dict) or sim.get("type", "xplane") != "xplane":
-            raise ConfigError("sim : seul « type: xplane » est pris en charge")
+            origine = data.get("_sim_origine")
+            raise _situer(ConfigError("sim : seul « type: xplane » est pris en charge"),
+                          os.path.join(data["_dossier"], origine)
+                          if origine and data.get("_dossier") else None, "sim")
         sim = {"type": "xplane", "host": sim.get("host", "127.0.0.1"),
                "port": int(sim.get("port", 49000)),
                "web_port": int(sim.get("web_port", 8086)),     # API web (X-Plane 12.1.1+)

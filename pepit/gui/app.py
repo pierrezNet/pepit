@@ -4,6 +4,8 @@ Une liste plutôt que des onglets : elle défile quel que soit le nombre de cart
 ligne porte une pastille d'état (connectée, pilotée par le cockpit, en erreur).
 """
 
+import html
+import logging
 import sys
 
 from PySide6.QtCore import QSettings, QSize, Qt, QTimer
@@ -13,6 +15,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout, QInputDialo
                                QPushButton, QSplitter, QStackedWidget, QVBoxLayout, QWidget)
 
 from ..hw import usb
+from . import erreurs
 from ..hw.hub import DeviceHub
 from ..hw.names import Names
 from .card_view import CardView
@@ -25,6 +28,8 @@ DOTS = {"connectée": "#2e9e44", "pilotée": "#3d8bfd", "lue": "#7fd0e6", "erreu
 LEGEND = {"connectée": "connectée", "pilotée": "pilotée par le cockpit",
           "lue": "lue par le cockpit", "erreur": "erreur"}
 ROLE_KEY = Qt.UserRole      # clé de la carte portée par la ligne
+
+log = logging.getLogger(__name__)
 
 
 def dot(color, size=12):
@@ -59,6 +64,13 @@ class MainWindow(QMainWindow):
         central = QWidget()
         lay = QVBoxLayout(central)
         bar = QHBoxLayout()
+        # le profil où « Assigner » écrit : choisi dans la page Simulateur
+        self.profil = QLabel()
+        self.profil.setTextFormat(Qt.RichText)
+        self.profil.setToolTip("Les assignations s'écrivent dans ce profil. Il se choisit dans"
+                               " la page Simulateur (ou tout seul, selon l'avion d'X-Plane).")
+        self.profil.linkActivated.connect(lambda _l: self.contexte and self.contexte.changer_profil())
+        bar.addWidget(self.profil)
         self.found = QLabel()
         refresh = QPushButton("Actualiser")
         refresh.setToolTip("Les cartes branchées apparaissent toutes seules. Ce bouton refait la"
@@ -135,7 +147,27 @@ class MainWindow(QMainWindow):
         self.rescan()
         QTimer.singleShot(4000, self.rescan)     # le sondage prend quelques secondes
 
+    def maj_profil(self):
+        """« Profil : c172 (C172) — changer » en tête de la page."""
+        if self.contexte is None or not hasattr(self.contexte, "profil"):
+            self.profil.hide()
+            return
+        try:
+            nom, avions, erreur = self.contexte.profil()
+        except Exception:
+            log.warning("profil chargé illisible", exc_info=True)
+            self.profil.hide()
+            return
+        texte = f"Profil : <b>{html.escape(nom)}</b>"
+        if avions:
+            texte += f" ({html.escape(', '.join(avions))})"
+        if erreur:
+            texte += " <span style='color:#e55'>invalide</span>"
+        self.profil.setText(texte + " — <a href='changer'>changer</a>")
+        self.profil.show()
+
     def rescan(self):
+        self.maj_profil()
         chosen = self.current_key() or self.settings.value("cartes/choisie")
         for view in self.views.values():          # chacun se désabonne ; les cartes restent
             view.stop()                            # ouvertes par le concentrateur
@@ -152,6 +184,7 @@ class MainWindow(QMainWindow):
             try:
                 relais = self.contexte.relais()
             except Exception:                 # profil en erreur : rien à montrer
+                log.warning("cartes reliées par le cockpit illisibles", exc_info=True)
                 relais = []
         if not cards and not relais:
             self.found.setText("Aucune carte de cockpit détectée.")
@@ -295,7 +328,7 @@ class MainWindow(QMainWindow):
             try:
                 self.names.set(key, nom.strip())
             except OSError as e:
-                QMessageBox.warning(self, "Renommer", f"Nom non enregistré : {e}")
+                erreurs.signaler(f"nom non enregistré : {e}", titre="Renommer la carte")
                 return
             self.refresh_names(key)
 

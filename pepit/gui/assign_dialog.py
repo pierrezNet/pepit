@@ -5,6 +5,7 @@ L'affichage seulement : la reconnaissance (logic/learn.py), la recherche
 (logic/catalogue.py) et l'écriture (logic/assign.py) sont ailleurs.
 """
 
+import logging
 import os
 import threading
 import time
@@ -25,6 +26,8 @@ from ..logic.learn import Learner
 from ..logic.sim_controls import cadence
 from ..sim import xplane_catalog
 from ..sim.xplane_web import XPlaneCommandes, XPlaneWeb
+
+log = logging.getLogger(__name__)
 
 REPERAGE_MAX = 60        # datarefs suivis au plus pendant un repérage (jamais tout l'avion)
 CALAGE = 1.5             # s : au début du repérage, ce qui bouge tout seul (mesures) est écarté
@@ -111,13 +114,13 @@ class AssignDialog(QDialog):
             return
         if n == 0:
             self._recommencer()                      # une nouvelle commande à reconnaître
-        if n != 1 and hasattr(self, "reperer_btn"):
-            self.reperer_btn.setChecked(False)       # le repérage ne survit pas à l'étape 2
         if n == 1:
             self._suivre_commandes()
             self._remplir_modes()
+            self._ecoute_timer.start()               # les valeurs de la recherche
         else:
             self._arreter_commandes()
+            self._arreter_suivi()                    # l'écoute ne survit pas à l'étape 2
         self.pages.setCurrentIndex(n)
         self.titre.setText(["1. Actionnez la commande", "2. Que doit-elle faire dans X-Plane ?",
                             "3. Vérifier et enregistrer"][n])
@@ -165,6 +168,8 @@ class AssignDialog(QDialog):
 
     def closeEvent(self, event):
         self._valeur_timer.stop()
+        self._catalogue_timer.stop()
+        self._ecoute_timer.stop()
         self._arreter_suivi()
         self._arreter_commandes()
         try:
@@ -185,6 +190,7 @@ class AssignDialog(QDialog):
         self.consigne.setWordWrap(True)
         lay.addWidget(self.consigne)
         self.reconnu = QLabel("En attente…")
+        self.reconnu.setWordWrap(True)
         f = self.reconnu.font()
         f.setPointSize(f.pointSize() + 6)
         f.setBold(True)
@@ -280,6 +286,9 @@ class AssignDialog(QDialog):
         self.supprimer_btn.hide()
         self.position.hide()
         self.pos_on.setChecked(True)
+        # une nouvelle commande : ce qui avait bougé pour la précédente est oublié
+        self._bouges, self._vus, self._depart = {}, {}, {}
+        self._recents = []
         self._etat_suivant()
 
     def _entree(self, index, value, t):
@@ -376,17 +385,22 @@ class AssignDialog(QDialog):
         self.recherche.setPlaceholderText("Mots-clés : « landing light », « transpondeur », « beacon »…")
         self._recherche_timer = QTimer(self, singleShot=True, interval=250, timeout=self._chercher)
         self.recherche.textChanged.connect(lambda _t: self._recherche_timer.start())
-        ligne = QHBoxLayout()
-        ligne.addWidget(self.recherche, 1)
-        self.reperer_btn = QPushButton("Repérer les valeurs")
-        self.reperer_btn.setCheckable(True)
-        self.reperer_btn.setToolTip("Les commandes cliquées dans le cockpit d'X-Plane apparaissent"
-                                    " toutes seules. Ce bouton suit en plus les datarefs de la"
-                                    " recherche (au plus 60) : ceux qui bougent quand on actionne"
-                                    " la commande à la souris passent en tête")
-        self.reperer_btn.toggled.connect(self._reperer)
-        ligne.addWidget(self.reperer_btn)
-        lay.addLayout(ligne)
+        self.recherche.setToolTip("Les commandes cliquées dans le cockpit d'X-Plane apparaissent"
+                                  " toutes seules. Les valeurs (datarefs) de la recherche sont"
+                                  " écoutées, 60 au plus : celles qui bougent quand on actionne"
+                                  " la commande à la souris passent en tête.")
+        # écoute des valeurs : relancée quand la recherche change (quand on s'arrête de taper)
+        self._ecoute_timer = QTimer(self, singleShot=True, interval=800, timeout=self._ecouter)
+        self.recherche.textChanged.connect(lambda _t: self._ecoute_timer.start())
+        lay.addWidget(self.recherche)
+        # X-Plane absent à l'ouverture : dit clairement, et nouvel essai toutes les 5 s
+        self.xplane_absent = QLabel()
+        self.xplane_absent.setWordWrap(True)
+        self.xplane_absent.setStyleSheet("color:#e0a030; font-weight:bold;")
+        self.xplane_absent.hide()
+        lay.addWidget(self.xplane_absent)
+        self._catalogue_timer = QTimer(self, singleShot=True, interval=5000,
+                                       timeout=self._charger_catalogue)
         filtres = QHBoxLayout()
         filtres.addWidget(QLabel("Montrer :"))
         gardees = self.settings.value("assistant/origines", list(ORIGINES))
@@ -420,6 +434,7 @@ class AssignDialog(QDialog):
         self._suivi_timer = QTimer(self, interval=200, timeout=self._suivi_poll)
         self.source = QLabel("Lecture de la liste d'X-Plane…")
         self.source.setStyleSheet("color:#999;")
+        self.source.setWordWrap(True)            # une longue explication ne doit pas élargir la fenêtre
         lay.addWidget(self.source)
         # repérage : ce qui a bougé, épinglé au-dessus des résultats (le plus récent en haut)
         self.bouge_titre = QLabel("<b>Ce qui a bougé dans le cockpit 3D</b> (le plus récent en haut) :")
@@ -438,6 +453,7 @@ class AssignDialog(QDialog):
         lay.addWidget(self.resultats, 1)
         self.compte = QLabel()
         self.compte.setStyleSheet("color:#999;")
+        self.compte.setWordWrap(True)
         lay.addWidget(self.compte)
         self.detail = QLabel()
         self.detail.setWordWrap(True)
@@ -567,20 +583,42 @@ class AssignDialog(QDialog):
             except OSError as e:
                 commandes, datarefs = [], []
                 msg = f"X-Plane ne répond pas ({e}) : seules les fonctions du dictionnaire sont proposées."
-            cat = Catalogue.construire(cockpit.dictionary if cockpit else None, commandes, datarefs)
+            except Exception as e:                # réponse inattendue : pas de « chargement… » sans fin
+                log.exception("liste d'X-Plane illisible")
+                commandes, datarefs = [], []
+                msg = (f"Liste d'X-Plane illisible ({e}) : seules les fonctions du dictionnaire"
+                       " sont proposées.")
+            try:
+                cat = Catalogue.construire(cockpit.dictionary if cockpit else None, commandes,
+                                           datarefs)
+            except Exception as e:
+                log.exception("catalogue impossible à construire")
+                cat = Catalogue.construire(None, [], [])
+                msg = f"Catalogue incomplet ({e}), voir le journal."
             self._arrivee.catalogue.emit(cat, msg)
 
         threading.Thread(target=lire, daemon=True).start()
 
     def _catalogue_pret(self, cat, msg):
+        if msg and getattr(self, "_xplane_ok", False):
+            return                       # X-Plane déjà lu : un échec plus tard n'y change rien
         self.catalogue = cat
         self._xplane_ok = not msg
+        if msg:                          # X-Plane absent (ou l'avion en chargement) : réessayer
+            self.xplane_absent.setText(f"{msg} Nouvel essai toutes les 5 secondes…")
+            self.xplane_absent.show()
+            if self.isVisible():
+                self._catalogue_timer.start()
+        else:
+            self.xplane_absent.hide()
         if self.pages.currentIndex() == 1:
             self._suivre_commandes()
+            self._ecoute_timer.start()
         n = {k: sum(1 for e in cat.elements if e.kind == k) for k in (FONCTION, COMMANDE, DATAREF)}
-        self.source.setText(msg or f"{n[FONCTION]} fonctions du dictionnaire, {n[COMMANDE]} commandes"
-                            f" et {n[DATAREF]} datarefs de l'avion chargé. Cliquez la commande dans"
-                            " le cockpit d'X-Plane : elle apparaît en tête.")
+        if not msg:
+            self.source.setText(f"{n[FONCTION]} fonctions du dictionnaire, {n[COMMANDE]} commandes"
+                                f" et {n[DATAREF]} datarefs de l'avion chargé. Cliquez la commande"
+                                " dans le cockpit d'X-Plane : elle apparaît en tête.")
         self._chercher()
 
     def _origines(self):
@@ -707,11 +745,13 @@ class AssignDialog(QDialog):
         if not found and self.recherche.text().strip():
             self.resultats.addItem("Rien trouvé : essayez d'autres mots (en anglais pour X-Plane).")
 
-    # ------------------------------------------------------------ repérage à la souris
-    def _reperer(self, actif):
-        self._arreter_suivi()
-        if not actif:
-            self.source.setText("Repérage arrêté.")
+    # ------------------------------------------------------------ écoute des valeurs
+    def _ecouter(self):
+        """Étape 2 : écoute les datarefs de la recherche (60 au plus, jamais tout l'avion) ;
+        ceux qui bougent quand on actionne la commande dans le cockpit 3D passent en tête.
+        Relancée quand la recherche change ; ce qui a déjà bougé reste affiché."""
+        if self.pages.currentIndex() != 1 or not getattr(self, "_xplane_ok", False):
+            self._arreter_suivi()
             return
         refs = []                     # tous les datarefs de la recherche, quel que soit le type
         tous = self.catalogue.rechercher(self.recherche.text(), None, limite=1000,
@@ -723,26 +763,32 @@ class AssignDialog(QDialog):
         # ceux de l'avion d'abord (on clique presque toujours une commande de l'avion), puis
         # ceux d'X-Plane (sim/…), nombreux et aux noms courts, qui passaient devant
         refs.sort(key=lambda r: r.startswith("sim/"))
+        self._nb_refs = len(refs)
         if not refs:
-            self.source.setText("Aucune valeur à suivre : tapez d'abord des mots-clés qui trouvent"
-                                " des datarefs (« start », « brake »…). Les commandes cliquées,"
-                                " elles, apparaissent toutes seules.")
-            self.reperer_btn.setChecked(False)
+            self._arreter_suivi()
+            self.source.setText("Cliquez la commande dans le cockpit d'X-Plane : elle apparaît en"
+                                " tête. Sans commande (un interrupteur qui ne fait que changer une"
+                                " valeur), tapez un ou deux mots du bouton en anglais (« fuel"
+                                " pump », « beacon ») : Pepit écoute ces valeurs, et celle qui"
+                                " bouge s'affiche en tête.")
             return
+        refs = refs[:REPERAGE_MAX]
+        if self._suivi is not None and self._suivi.names == refs:
+            return                                   # mêmes valeurs : l'écoute continue
+        self._arreter_suivi()
         host, port = self.ctx.web_address() if self.ctx else ("127.0.0.1", 8086)
         self._suivi = XPlaneWeb(host, port)
-        for ref in refs[:REPERAGE_MAX]:
+        for ref in refs:
             self._suivi.subscribe(ref)
         self._suivi.start()
-        self._depart, self._bouges, self._bruit, self._vus = {}, {}, set(), {}
-        self._recents = [r for r in self._recents if isinstance(r, tuple)]   # commandes gardées
-        self._remplir_bouges()
-        self._calage, self._calage_annonce = None, False                      # fin du calage, dès les premières valeurs
+        # nouvelle référence de départ ; ce qui a déjà bougé reste affiché (_bouges, _recents)
+        self._depart, self._bruit = {}, set()
+        self._vus = getattr(self, "_vus", {})
+        self._calage, self._calage_annonce = None, False      # fin du calage, dès les premières valeurs
         self._suivi_timer.start()
-        trop = f" (les {REPERAGE_MAX} premiers sur {len(refs)} : précisez la recherche)" \
-            if len(refs) > REPERAGE_MAX else ""
-        self.source.setText(f"Repérage : {min(len(refs), REPERAGE_MAX)} datarefs suivis{trop}."
-                            " Actionnez la commande à la souris dans le cockpit d'X-Plane.")
+        trop = f" (les {REPERAGE_MAX} premiers sur {self._nb_refs} : précisez la recherche)" \
+            if self._nb_refs > REPERAGE_MAX else ""
+        self.source.setText(f"Écoute de {len(refs)} valeurs de la recherche{trop}…")
 
     def _suivi_poll(self):
         if self._suivi is None:
@@ -771,10 +817,13 @@ class AssignDialog(QDialog):
         if self._calage is not None and not calage and not getattr(self, "_calage_annonce", False):
             self._calage_annonce = True
             ecartes = f" ({len(self._bruit)} écartés : ils bougent tout seuls)" if self._bruit else ""
-            self.source.setText(f"Repérage prêt{ecartes}. Actionnez maintenant la commande à la"
-                                " souris dans le cockpit d'X-Plane.")
+            trop = f" (les {REPERAGE_MAX} premières sur {self._nb_refs} : précisez la" \
+                " recherche)" if self._nb_refs > REPERAGE_MAX else ""
+            self.source.setText(f"À l'écoute de {len(self._suivi.names)} valeurs{trop}{ecartes}."
+                                " Actionnez la commande à la souris dans le cockpit d'X-Plane :"
+                                " ce qui bouge s'affiche en tête.")
         if self._suivi.error and not self._suivi.connected:
-            self.source.setText(f"Repérage : X-Plane ne répond pas ({self._suivi.error}).")
+            self.source.setText(f"Écoute des valeurs : X-Plane ne répond pas ({self._suivi.error}).")
         if bouge:
             self._chercher()
 
@@ -858,7 +907,9 @@ class AssignDialog(QDialog):
         def lire():
             try:
                 v = xplane_catalog.valeur(nom, host, port)
-            except OSError as err:
+            except Exception as err:
+                if not isinstance(err, OSError):
+                    log.exception("valeur de %s illisible", nom)
                 v = f"illisible ({err})"
             self._arrivee.valeur.emit(nom, v)
 
@@ -879,7 +930,7 @@ class AssignDialog(QDialog):
         ref = self._dataref_de(e)
         seq = self._reperees(ref)
         if seq and (d.kind == "selecteur" or e.is_writable_value):
-            note = QLabel("Valeurs reprises du repérage dans le cockpit 3D. Pour vérifier une"
+            note = QLabel("Valeurs vues dans le cockpit 3D pendant l'écoute. Pour vérifier une"
                           " position : mettez la commande du cockpit 3D dans cette position,"
                           " puis « Relever ».")
             note.setWordWrap(True)
@@ -1011,7 +1062,9 @@ class AssignDialog(QDialog):
         def lire():
             try:
                 v = xplane_catalog.valeur(ref, host, port)
-            except OSError as err:
+            except Exception as err:
+                if not isinstance(err, OSError):
+                    log.exception("valeur de %s illisible", ref)
                 v = f"illisible ({err})"
             self._arrivee.releve.emit(champ, v)
 

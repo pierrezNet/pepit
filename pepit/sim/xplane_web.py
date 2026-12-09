@@ -128,6 +128,9 @@ class WebSocket:
         self.sock.close()
 
 
+_IDS = {}       # (hôte, port, nom du dataref) → identifiant de l'API web
+
+
 class XPlaneWeb:
     """Abonnement en lecture à des datarefs par l'API web ; même usage que sim.xplane.XPlane
     pour la lecture (`subscribe`, `poll`, `values`, `connected`)."""
@@ -172,10 +175,14 @@ class XPlaneWeb:
     def _lookup(self):
         ids = {}
         for name in self.names:
-            q = urllib.parse.urlencode({"filter[name]": name})
-            found = self._get(f"/api/v2/datarefs?{q}").get("data") or []
-            if found:
-                ids[int(found[0]["id"])] = name
+            cle = (self.host, self.port, name)
+            if cle not in _IDS:            # une demande par nom, une seule fois par session
+                q = urllib.parse.urlencode({"filter[name]": name})
+                found = self._get(f"/api/v2/datarefs?{q}").get("data") or []
+                if found:                  # inconnu (avion pas encore chargé) : redemandé
+                    _IDS[cle] = int(found[0]["id"])
+            if cle in _IDS:
+                ids[_IDS[cle]] = name
         return ids
 
     def _run(self):
@@ -202,6 +209,7 @@ class XPlaneWeb:
                                 self._changed[name] = value
             except (OSError, ValueError, KeyError) as e:
                 self.error = str(e)
+                _IDS.clear()               # X-Plane relancé : ses identifiants ont changé
             self.connected = False
             if self._ws is not None:
                 self._ws.close()

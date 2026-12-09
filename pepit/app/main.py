@@ -15,20 +15,23 @@ Lancement : python -m pepit.app --page cartes|simulateur|peripheriques [--fond] 
 """
 
 import argparse
+import logging
 import os
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, QProcess, QSettings, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence, QShortcut
+from PySide6.QtCore import (QEvent, QLibraryInfo, QLocale, QObject, QProcess, QSettings, Qt,
+                            QTimer, QTranslator, QUrl, Signal)
+from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMainWindow, QMenu,
                                QMessageBox, QPushButton, QStackedWidget, QSystemTrayIcon,
                                QVBoxLayout, QWidget)
 
+from ..gui import erreurs
 from ..gui.peripheriques import PeripheriquesPage, UsbWatcher
 from ..gui.qtenv import prepare
 from ..gui.winstate import forget, remember
-from .. import devmode
+from .. import devmode, journal
 from ..chemins import PROGRAMME, REGLAGES, preparer
 from ..hw.hub import DeviceHub
 from ..logic.profiles import same as same_profile
@@ -40,6 +43,7 @@ REGLAGES_PROPRES = ("config/ecrans.yaml", "config/fdbus.yaml", "config/nano.yaml
 ICON = PROGRAMME / "docs" / "assets" / "favicon.svg"
 PAGES = {"simulateur": "Simulateur", "cartes": "Cartes", "peripheriques": "Périphériques"}
 DEFAULT_PROFILE = "config/avions/rj85-simule"
+log = logging.getLogger(__name__)
 
 
 def parse(argv):
@@ -54,6 +58,18 @@ def parse(argv):
 
 def settings():
     return QSettings("pepit", "app")
+
+
+def traduire_qt(app, langue="fr"):
+    """Les textes propres à Qt en français : Oui / Non / Annuler, menus contextuels des
+    champs. L'interface de Pepit est en français ; la langue suivra le système en 0.8.
+    Rend le traducteur (None si les traductions de Qt sont absentes)."""
+    t = QTranslator(app)
+    if not t.load(QLocale(langue), "qtbase", "_", QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
+        log.info("traductions de Qt introuvables : boutons standard en anglais")
+        return None
+    app.installTranslator(t)
+    return t
 
 
 class _HideOnClose(QObject):
@@ -96,6 +112,19 @@ class AssignContext:
         path = self._panel().path
         return path if os.path.isabs(path) else os.path.join(ROOT, path)
 
+    def profil(self):
+        """Le profil où l'assistant écrit : (nom du dossier, codes OACI de son avion,
+        erreur de chargement ou « »)."""
+        panel = self._panel()
+        c = self.cockpit()
+        avions = tuple((c.sim or {}).get("aircraft") or ()) if c is not None else ()
+        return (os.path.basename(os.path.normpath(str(panel.path))), avions,
+                getattr(panel, "erreur", None) or "")
+
+    def changer_profil(self):
+        """Le profil se choisit dans la page Simulateur : on y va."""
+        self.pepit.show("simulateur")
+
     def relais(self):
         """Cartes du profil reliées par le cockpit lui-même (série, IOCP, tablette…)."""
         e = self._engine()
@@ -111,6 +140,7 @@ class AssignContext:
         try:
             return (e.aircraft or "") if e is not None else ""
         except Exception:
+            log.debug("avion chargé illisible", exc_info=True)
             return ""
 
     def materiel_path(self):
@@ -154,6 +184,28 @@ class PepitWindow(QMainWindow):
         bl.addWidget(plus_tard)
         self.bandeau.hide()
         lay.addWidget(self.bandeau)
+        # bandeau rouge des erreurs (gui/erreurs.signaler) : la seule façon d'en montrer une
+        self.erreur = QWidget()
+        self.erreur.setStyleSheet("background:#c62828; color:white;")
+        el = QHBoxLayout(self.erreur)
+        el.setContentsMargins(10, 4, 10, 4)
+        self.erreur_texte = QLabel()
+        self.erreur_texte.setStyleSheet("font-weight:bold;")
+        self.erreur_texte.setWordWrap(True)
+        self.erreur_texte.setTextFormat(Qt.PlainText)
+        el.addWidget(self.erreur_texte, 1)
+        self.erreur_fichier = QPushButton("Ouvrir le fichier")
+        self.erreur_fichier.clicked.connect(self.ouvrir_fichier_erreur)
+        el.addWidget(self.erreur_fichier)
+        details = QPushButton("Détails…")
+        details.clicked.connect(self.details_erreurs)
+        el.addWidget(details)
+        fermer = QPushButton("Fermer")
+        fermer.clicked.connect(self.fermer_erreurs)
+        el.addWidget(fermer)
+        self.erreur.hide()
+        self.erreurs = []           # [titre, texte, détails, fois, fichier], la dernière à la fin
+        lay.addWidget(self.erreur)
         lay.addWidget(self.stack, 1)
         self.setCentralWidget(centre)
         remember(self, "pepit", (1250, 760))          # position et taille mémorisées
@@ -164,6 +216,65 @@ class PepitWindow(QMainWindow):
         self.bandeau_texte.setText(f"Pepit {version} est disponible.")
         self._maj_ouvrir = ouvrir
         self.bandeau.show()
+
+    MAX_ERREURS = 50                                  # gardées pour « Détails… »
+
+    def montrer_erreur(self, titre, texte, details="", fichier=""):
+        """Une erreur dans le bandeau rouge, quelle que soit la page affichée. Les suivantes
+        s'ajoutent (« et 2 autres ») ; une erreur identique à la précédente n'est que comptée."""
+        if self.erreurs and self.erreurs[-1][:2] == [titre, texte]:
+            self.erreurs[-1][3] += 1
+        else:
+            self.erreurs.append([titre, texte, details, 1, fichier])
+            del self.erreurs[:-self.MAX_ERREURS]
+        self._afficher_erreurs()
+
+    def oublier_erreurs(self, titre):
+        """Les erreurs de ce titre sont réglées (un profil corrigé) : retirées du bandeau."""
+        self.erreurs = [e for e in self.erreurs if e[0] != titre]
+        self._afficher_erreurs()
+
+    def _afficher_erreurs(self):
+        if not self.erreurs:
+            self.erreur.hide()
+            return
+        titre, texte, _d, fois, fichier = self.erreurs[-1]
+        ligne = f"{titre} : {texte}" if titre != "Erreur" else texte
+        self.erreur_fichier.setVisible(bool(fichier))
+        if fichier:
+            self.erreur_fichier.setText(f"Ouvrir {os.path.basename(fichier)}")
+            self.erreur_fichier.setToolTip(fichier)
+        if fois > 1:
+            ligne += f" (×{fois})"
+        if len(self.erreurs) > 1:
+            autres = len(self.erreurs) - 1
+            ligne += f" — et {autres} autre{'s' if autres > 1 else ''}"
+        self.erreur_texte.setText(ligne)
+        self.erreur.show()
+
+    def ouvrir_fichier_erreur(self):
+        """Le fichier de la dernière erreur, dans l'éditeur de texte du bureau."""
+        if self.erreurs and self.erreurs[-1][4]:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(self.erreurs[-1][4]))
+
+    def fermer_erreurs(self):
+        self.erreurs.clear()
+        self.erreur.hide()
+
+    def details_erreurs(self):
+        """Toutes les erreurs du bandeau, la plus récente d'abord, et le journal."""
+        texte = "\n\n".join(
+            f"{titre} : {texte}" + (f" (×{fois})" if fois > 1 else "") + (f"\n{d}" if d else "")
+            for titre, texte, d, fois, _f in reversed(self.erreurs))
+        boite = QMessageBox(QMessageBox.Warning, "Erreurs de Pepit",
+                            f"{len(self.erreurs)} erreur(s) depuis la dernière fermeture du"
+                            f" bandeau. Tout est aussi dans le journal :\n{journal.chemin()}",
+                            QMessageBox.Close, self)
+        boite.setDetailedText(texte)
+        ouvrir = boite.addButton("Ouvrir le journal", QMessageBox.ActionRole)
+        boite.exec()
+        if boite.clickedButton() is ouvrir:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(journal.chemin())))
 
     def add(self, page):
         forget(page)                                  # la fenêtre commune retient sa géométrie
@@ -196,6 +307,10 @@ class Pepit(QObject):
         self.usb.start()
         CHRONO.etape("périphériques USB")
         self.window = PepitWindow()
+        erreurs.hub().signalee.connect(self.window.montrer_erreur)
+        erreurs.hub().effacee.connect(self.window.oublier_erreurs)
+        journal.avertir(lambda titre, texte, details:
+                        erreurs.signaler(texte, details, titre, journal=False))
         self.current = "simulateur"
         self.tray = self._make_tray()
         app.setQuitOnLastWindowClosed(self.tray is None)
@@ -284,6 +399,8 @@ class Pepit(QObject):
                         if utiles(f) and (mtime is None or mtime / 1e9 > loaded)})
         if names:
             panel.load()
+            if "cartes" in self.pages:           # profil devenu valide (ou invalide)
+                self.pages["cartes"].maj_profil()
             panel._log(f"fichier modifié : {', '.join(names[:3])}{' …' if len(names) > 3 else ''}"
                        " — profil relu")
 
@@ -504,6 +621,7 @@ def main(argv=None):
     os.chdir(REGLAGES)
     app = QApplication(sys.argv[:1])
     app.setApplicationName("Pepit")
+    traduire_qt(app)
     CHRONO.etape("Qt")
     from .lenteurs import Sentinelle             # sablier : noter où l'interface bloque
     sentinelle = Sentinelle().demarrer(app)
@@ -520,9 +638,12 @@ def main(argv=None):
         return 0
     if args.fond and instance.send(instance.encode("rien")):
         return 0                             # déjà en fond : rien à faire
+    journal.installer()                          # l'instance qui reste écrit le journal
+    from .. import __version__
+    log.info("Pepit %s démarré (réglages : %s)", __version__, REGLAGES)
     channel = instance.Instance()
     if not channel.listen():
-        print("Pepit : impossible d'ouvrir le canal de l'instance unique.", file=sys.stderr)
+        log.error("impossible d'ouvrir le canal de l'instance unique")
     CHRONO.etape("instance unique")
     pepit = Pepit(app, profile)
     channel.message.connect(pepit.on_message)

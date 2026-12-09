@@ -11,9 +11,15 @@ Menu de l'icône Pepit (barre du haut) → **« Rapport de diagnostic (pour le f
 - le profil chargé et son erreur éventuelle, la liaison avec X-Plane et l'avion chargé, l'état de chaque carte du profil ;
 - les cartes détectées et, pour un Arduino au programme générique, sa présentation (version du programme, écran, entrées) ;
 - les périphériques USB branchés et leur accès ;
-- la fin du journal de la page Simulateur.
+- la fin du journal de la page Simulateur, et celle du journal de Pepit (ci-dessous).
 
 Le texte s'affiche avant d'être copié : relisez-le, retirez-en ce que vous voulez, puis **Copier** et collez-le dans votre message. Rien de personnel n'y figure : votre dossier personnel est remplacé par `~`, et ni le numéro de série des périphériques ni votre nom d'utilisateur n'y apparaissent.
+
+## Quand une erreur s'affiche
+
+Une erreur s'affiche toujours au même endroit : un **bandeau rouge en haut de la fenêtre**, quelle que soit la page (une carte qui ne répond plus, un profil invalide, une erreur imprévue de Pepit). Les erreurs suivantes s'y ajoutent (« et 2 autres ») ; **Détails…** les montre toutes, avec de quoi comprendre une erreur imprévue, et **Fermer** les efface. Une erreur de profil dit dans quel fichier et à quelle ligne elle se trouve, avec un bouton pour ouvrir ce fichier ; elle disparaît d'elle-même une fois le profil corrigé et enregistré.
+
+Tout est aussi écrit dans le **journal de Pepit**, `~/.local/state/pepit/pepit.log` (bouton « Ouvrir le journal » dans les détails), que le rapport de diagnostic reprend : on peut ainsi comprendre un problème après coup, même fenêtre fermée.
 
 ## La console série d'un Arduino
 
@@ -22,7 +28,7 @@ Pour une carte au programme générique Pepit (Nano, D1 mini), la page Cartes mo
 On peut aussi lui écrire une ligne : `?` lui demande de se présenter. Sa réponse, par exemple
 
 ```
-PEPIT NANO 2 entrees=0,2,4-5,12-14 ecran=aucun carte=d1mini
+PEPIT NANO 4 entrees=0,2,4-5,12-14 ecran=aucun carte=d1mini
 ```
 
 dit la version de son programme, les broches qu'elle lit et l'écran qu'elle a trouvé (`aucun` : pas de module I2C ; `i2c:27` : module à l'adresse 0x27 ; `direct` ou `st7920` : écran branché en direct, réglé dans la section « Écran »). Le protocole complet est décrit en tête de `arduino/pepit_nano/pepit_nano.ino`.

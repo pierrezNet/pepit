@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QGridLayout, 
 
 from ..hw import dme, mastercard, mcp, nano, radio_airbus, usbfmc
 from ..hw.device import Card
+from . import erreurs
 from .fdbus_view import FdbusView
 
 ACTIVE = "#2e9e44"       # vert : entrée actionnée
@@ -420,7 +421,7 @@ class CardView(QWidget):
         try:
             self._write(self.radio_out.led_frame())
         except OSError as e:
-            self._log(f"ERREUR écriture : {e}")
+            self._erreur(f"écriture impossible : {e}")
             return
         lit = [n for n, b in self.radio_leds.items() if b.isChecked()]
         self._log(f"radio voyants : {', '.join(lit) or 'aucun'}")
@@ -446,7 +447,7 @@ class CardView(QWidget):
         try:
             self._write(usbfmc.led_frame(lit))
         except OSError as e:
-            self._log(f"ERREUR écriture : {e}")
+            self._erreur(f"écriture impossible : {e}")
             return
         self._log(f"CDU voyants : {', '.join(lit) or 'aucun'}")
 
@@ -796,7 +797,7 @@ class CardView(QWidget):
         elif ev.kind == "error":
             self.timer.stop()
             self.status.setText(f"Carte perdue ({ev.value}). Rebranchez puis « Rechercher ».")
-            self._log(f"ERREUR : {ev.value}")
+            self._erreur(f"carte perdue : {ev.value}")
 
     def _memorize_rest(self):
         """L'état actuel devient l'état de repos (au démarrage, puis à la demande)."""
@@ -841,6 +842,12 @@ class CardView(QWidget):
         self.log.insertItem(0, text)
         if self.log.count() > 300:
             self.log.takeItem(300)
+
+    def _erreur(self, texte):
+        """Une erreur de la carte : au journal de la page, et dans le bandeau de Pepit."""
+        nom = getattr(self.card, "name", None) or "carte"
+        self._log(f"ERREUR {texte}")
+        erreurs.signaler(texte, titre=nom)
 
     # ------------------------------------------------------------------ programme du Nano
     def _build_programme(self):
@@ -1076,7 +1083,7 @@ class CardView(QWidget):
             for f in self.mcp_out.display_frames():
                 self._write(f)
         except OSError as e:
-            self._log(f"ERREUR écriture : {e}")
+            self._erreur(f"écriture impossible : {e}")
             return
         self._log("MCP afficheurs : " + "  ".join(
             f"{n}={f.text() or '-'}" for n, f in self.mcp_fields.items()))
@@ -1086,7 +1093,7 @@ class CardView(QWidget):
         try:
             self._write(self.mcp_out.led_frame())
         except OSError as e:
-            self._log(f"ERREUR écriture : {e}")
+            self._erreur(f"écriture impossible : {e}")
             return
         self._log(f"MCP voyant {name} -> {'allumé' if on else 'éteint'}")
 
@@ -1099,7 +1106,7 @@ class CardView(QWidget):
         try:
             self._write(self.mcp_out.led_frame())
         except OSError as e:
-            self._log(f"ERREUR écriture : {e}")
+            self._erreur(f"écriture impossible : {e}")
         self._log(f"MCP : toutes les LED {'allumées' if on else 'éteintes'}")
 
     def _send_digits(self, digits, what):
@@ -1107,7 +1114,7 @@ class CardView(QWidget):
             for rep in mastercard.display_reports(digits, ndisplays=self.detected.type.displays):
                 self._write(rep)
         except OSError as e:
-            self._log(f"ERREUR écriture : {e}")
+            self._erreur(f"écriture impossible : {e}")
             return
         self._log(f"afficheurs : {what}")
 
@@ -1124,7 +1131,7 @@ class CardView(QWidget):
             try:
                 self._write(mastercard.output_report(seg, bits))
             except OSError as e:
-                self._log(f"ERREUR écriture : {e}")
+                self._erreur(f"écriture impossible : {e}")
                 return
         if not quiet:
             self._log(f"toutes les sorties -> {int(on)}  (segments {sorted(segments)})")
@@ -1141,6 +1148,6 @@ class CardView(QWidget):
         try:
             self._write(mastercard.output_report(seg, bits))
         except OSError as e:
-            self._log(f"ERREUR écriture : {e}")
+            self._erreur(f"écriture impossible : {e}")
         cell.refresh()
         self._log(f"sortie {cell.number} -> {int(cell.on)}  (segment {seg} = {bits:08b})")

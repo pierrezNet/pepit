@@ -8,6 +8,9 @@ reports/
 webcam.jpg
 *.jpg
 *.png
+# … sauf les images retenues pour la documentation
+!docs/assets/images/*.png
+!docs/assets/images/*.jpg
 
 # Anciens scripts et logiciels propriétaires (FDbus, pilotes EFDE) : jamais publiés
 archives/
@@ -24,3 +27,6 @@ arduino/**/.pio/
 
 # Site de documentation construit localement (mkdocs build)
 site/
+
+# captures et photos brutes, avant tri (seules les images retenues sont publiées)
+docs/assets/images/a-trier/
