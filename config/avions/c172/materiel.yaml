@@ -10,3 +10,8 @@ cards:
   compas:
     product: IOCP             # compas magnétique : ESP32 + écran rond DFRobot 2,2" en wifi
     port: 8092                # (arduino/compas_bae146), le même que dans le BAe 146
+  radar:
+    product: SERIE            # écran du radar (Arduino Mega + écran 480 x 320, par le câble
+    usb: 1a86:7523            # USB) : ici, la page NAV du GNS 430 (arduino/radar_bae146)
+    usb_port: "1-14"
+    vitesse: 115200

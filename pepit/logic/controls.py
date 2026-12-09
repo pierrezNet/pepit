@@ -530,9 +530,10 @@ def make(name, spec):
     from .weather_radar import WeatherRadar
     from .annunciator_panel import AnnunciatorPanel
     from .modes import Modes
+    from .page_gns430 import Gns430Page
     for cls in (DmeIndicator, RjAutopilot, Commands, Keypad, SimLeds, RadioPanel, CduScreen, Gauge,
                 UfmcScreen, ThrottleAxis, IocpOutputs, IocpLookup, IocpInputs, WeatherRadar,
-                AnnunciatorPanel, LcdText, Modes):
+                AnnunciatorPanel, LcdText, Modes, Gns430Page):
         TYPES.setdefault(cls.type, cls)
     spec = dict(spec)
     kind = spec.pop("type", None)

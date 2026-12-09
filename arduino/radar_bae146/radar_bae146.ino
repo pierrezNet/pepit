@@ -6,6 +6,10 @@
 // l'image à partir de la météo d'X-Plane (pepit/logic/weather_radar.py) et n'envoie que
 // les lignes de cellules (4 x 4 pixels) qui ont changé ; la carte ne fait que dessiner.
 // Format des trames : pepit/hw/radar_card.py. Chaque trame reçue est acquittée (ACK).
+//
+// Le même écran sert aussi de page (le GNS 430 du C172, pepit/logic/page_gns430.py) :
+// Pepit y place textes et rectangles (trames K, R, T) ; une trame du radar (P, L, E)
+// ramène l'écran au radar.
 #include "ecran.h"
 #include "police.h"
 
@@ -91,15 +95,26 @@ void dessinerCellule(int row, int col, uint8_t n) {
 }
 
 // ---------------------------------------------------------------- texte
+// Caractère inconnu : « ? » (sa place dans CARACTERES)
+const uint8_t INCONNU = 39;
+
+// Chaque caractère d'un seul bloc (6 x 7 points, agrandis `taille` fois), ses pixels
+// envoyés à la suite : bien plus rapide qu'un rectangle par point
 void texte(const char* s, int x, int y, uint8_t taille, uint16_t c, uint16_t fond = NOIR) {
+  Couleur kc, kf;
+  preparer(c, kc);
+  preparer(fond, kf);
   for (; *s; s++, x += 6 * taille) {
     const char* p = strchr(CARACTERES, *s);
-    uint8_t idx = p ? p - CARACTERES : sizeof(CARACTERES) - 2;
+    uint8_t idx = p ? p - CARACTERES : INCONNU;
+    fenetre(x, y, x + 6 * taille - 1, y + 7 * taille - 1);
     for (uint8_t row = 0; row < 7; row++) {
       uint8_t bits = pgm_read_byte(&POLICE[idx][row]);
-      for (uint8_t col = 0; col < 6; col++)
-        remplir(x + col * taille, y + row * taille, taille, taille,
-                (col < 5 && ((bits >> (4 - col)) & 1)) ? c : fond);
+      for (uint8_t r = 0; r < taille; r++)
+        for (uint8_t col = 0; col < 6; col++) {
+          const Couleur& k = (col < 5 && ((bits >> (4 - col)) & 1)) ? kc : kf;
+          for (uint8_t t = 0; t < taille; t++) pixel(k);
+        }
     }
   }
 }
@@ -181,8 +196,36 @@ void ligne(const uint8_t* d) {
 
 uint8_t etat = 0, type = 0, longueur = 0, recus = 0, somme = 0;
 uint8_t donnees[64];
+bool page = false;                                 // l'écran montre une page, pas le radar
+
+static inline uint16_t mot(const uint8_t* d) { return ((uint16_t)d[0] << 8) | d[1]; }
+
+void traiterPage() {
+  if (type == 'K' && longueur == 2) {
+    page = true;
+    remplir(0, 0, LARGEUR, HAUTEUR, mot(donnees));
+  } else if (!page) {
+    return;                                        // dessin de page sans « K » : ignoré
+  } else if (type == 'R' && longueur == 10) {
+    remplir(mot(donnees), mot(donnees + 2), mot(donnees + 4), mot(donnees + 6), mot(donnees + 8));
+  } else if (type == 'T' && longueur > 9) {
+    char t[56];
+    uint8_t n = min((int)longueur - 9, (int)sizeof(t) - 1);
+    memcpy(t, donnees + 9, n);
+    t[n] = 0;
+    texte(t, mot(donnees), mot(donnees + 2), donnees[4], mot(donnees + 5), mot(donnees + 7));
+  }
+}
 
 void traiter() {
+  if (type == 'K' || type == 'R' || type == 'T') {
+    traiterPage();
+    return;
+  }
+  if (page) {                                      // retour au radar : écran refait
+    page = false;
+    toutRedessiner();
+  }
   if (type == 'L' && longueur == 61) {
     if (mode != 0) ligne(donnees);
   } else if (type == 'P' && longueur == 5) {

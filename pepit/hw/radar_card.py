@@ -1,5 +1,6 @@
 """Écran du radar météo (Arduino Mega + écran 480 x 320, arduino/radar_bae146) : géométrie
-et trames envoyées par le port série.
+et trames envoyées par le port série. Le même écran sait aussi dessiner une page (le GNS 430
+du C172, logic/page_gns430.py) : textes et rectangles placés par Pepit.
 
 L'image est découpée en cellules de 4 x 4 pixels : 120 colonnes, 80 lignes. Chaque cellule
 porte un niveau d'écho de 0 à 15 (0 rien, 1 vert, 2 jaune, 3 rouge, 4 magenta). Pepit
@@ -13,6 +14,13 @@ Trame : 0xA5 0x5A, type, longueur, données, somme (ou exclusif des données).
   mode (0 OFF, 1 STBY,
   2 WX, 3 CYC, 4 MAP), tilt en dixièmes de degré (2 octets signés ; 0x7FFF : inconnu) ;
 - « E » : effacer tous les échos.
+
+Mode page (la carte y passe à la première trame « K », et revient au radar à la première
+trame « P », « L » ou « E ») ; couleurs en RGB565, 2 octets, poids fort d'abord :
+- « K » : effacer toute la page : couleur ;
+- « R » : rectangle plein : x, y, largeur, hauteur (2 octets chacun), couleur ;
+- « T » : texte : x, y (2 octets chacun), taille (1 : 6 x 8 pixels par caractère), couleur,
+  fond, puis les caractères (police 5 x 7 de la carte : CARACTERES ; « ^ » donne « ° »).
 """
 
 import math
@@ -30,6 +38,20 @@ ENTETE = b"\xa5\x5a"
 MODES = {"arret": 0, "veille": 1, "wx": 2, "cyc": 3, "carte": 4}
 TILT_INCONNU = 0x7FFF
 PORTEE_TEST = 0xFFFF
+
+
+TEXTE_MAX = 48                  # caractères par trame « T » (tampon de 64 octets de la carte)
+CARACTERES = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-.:?+^ /"     # comme police.h
+
+
+def rgb(r, g, b):
+    """Couleur RGB565, comme rgb() d'ecran.h."""
+    return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
+
+
+def _mot(v):
+    v = int(v) & 0xFFFF
+    return bytes([v >> 8, v & 0xFF])
 
 
 def trame(kind, payload=b""):
@@ -79,3 +101,21 @@ def cellules_du_secteur(secteur=SECTEUR, marge_bas=0):
             if abs(angle) <= secteur:
                 out[(row, col)] = (r / RAYON, angle)
     return out
+
+
+# ---------------------------------------------------------------- mode page
+def effacer_page(couleur=0):
+    return trame("K", _mot(couleur))
+
+
+def rectangle(x, y, largeur, hauteur, couleur):
+    return trame("R", _mot(x) + _mot(y) + _mot(largeur) + _mot(hauteur) + _mot(couleur))
+
+
+def texte(x, y, chaine, taille=2, couleur=0xFFFF, fond=0):
+    """Texte à la police de la carte : minuscules mises en majuscules, caractère inconnu → « ? »."""
+    chaine = "".join(c if c in CARACTERES else "?" for c in str(chaine).upper())
+    if len(chaine) > TEXTE_MAX:
+        raise ValueError(f"texte trop long pour une trame ({len(chaine)} > {TEXTE_MAX})")
+    return trame("T", _mot(x) + _mot(y) + bytes([int(taille)]) + _mot(couleur) + _mot(fond)
+                 + chaine.encode("ascii"))

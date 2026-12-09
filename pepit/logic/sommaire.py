@@ -16,7 +16,8 @@ COMMANDES = "Commandes"
 AFFICHEURS = "Jauges et afficheurs"
 GROUPES = (ECRANS, COMMANDES, AFFICHEURS)
 TYPES = {
-    ECRANS: {"annunciator_panel", "weather_radar", "cdu_screen", "ufmc_screen"},
+    ECRANS: {"annunciator_panel", "weather_radar", "cdu_screen", "ufmc_screen",
+             "gns430"},
     AFFICHEURS: {"gauge", "iocp_outputs", "iocp_lookup", "dme_indicator"},
 }
 

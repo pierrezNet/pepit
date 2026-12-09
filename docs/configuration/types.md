@@ -340,6 +340,21 @@ image:
 
 Le tilt (inclinaison de l'antenne) est simulé : une pluie n'est vue que si le faisceau traverse sa colonne, du sol au sommet des nuages, et le sol renvoie un écho quand l'axe du faisceau le touche.
 
+## Page du GNS 430 : `gns430`
+
+Le même écran 480 × 320 que le radar (carte `SERIE`, programme `arduino/radar_bae146`) peut afficher la page NAV du GNS 430 d'X-Plane, redessinée par Pepit : COM et VLOC (active et attente, l'attente en surbrillance quand le bouton du 430 la règle), le mode du CDI (ENR, TERM, APR…), la barre du CDI et TO/FROM, DIS, DTK, BRG, GS, TRK, ETE, et la source du CDI (GPS ou VLOC). Avionique coupée, l'écran est noir.
+
+```yaml
+page:
+  type: gns430
+  gps: 2              # le second 430 (COM 2, VLOC 2, GPS 2) ; 1 pour le premier
+  bandeau: true       # sous la page : COM et NAV de l'autre radio, transpondeur
+```
+
+Ce n'est pas une copie de l'image : par le câble USB, une image complète demanderait près de 30 secondes. Pepit envoie des textes et des rectangles, et seulement ceux qui changent (environ 1 Ko pour la page entière, 200 octets pour une mise à jour en vol). La carte mobile, le plan de vol et le nom du point ne sont pas montrés : X-Plane ne les donne pas en valeurs.
+
+La carte passe d'elle-même du radar à la page selon ce que Pepit lui envoie : un seul écran sert au radar du BAe 146 et au 430 du C172, suivant le profil chargé.
+
 ## DME : `dme_indicator`
 
 À la mise sous tension, test des segments puis distance (NM) et identifiant de la station. SEL fait défiler ID → KT (vitesse sol) → MIN (temps jusqu'à la station) ; PWR allume et éteint ; sans signal, des tirets. Le canal (voyant 1, 2 ou 3) est fixe, comme sur l'IND-42C. Le HLD (appui long sur SEL) n'est pas repris : le bouton du DME EFDE ne transmet pas la durée d'appui.

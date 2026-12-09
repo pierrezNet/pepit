@@ -53,11 +53,49 @@ void fenetre(int x0, int y0, int x1, int y1) {
   commande(0x2C);
 }
 
+// Une couleur prête à écrire : la valeur des trois ports pour chacun de ses deux octets,
+// calculée une fois (répartir les bits à chaque pixel coûtait 12 µs par pixel, mesuré le
+// 2026-12-09 : 1,9 s pour effacer l'écran).
+struct Couleur {
+  uint8_t h1, e1, g1, h2, e2, g2;
+  bool uni;                                            // deux octets égaux (noir, blanc…)
+};
+
+static inline void bus(uint8_t& h, uint8_t& e, uint8_t& g, uint8_t v) {
+  h = (PORTH & ~0x78) | ((v & 0x03) << 5) | ((v & 0xC0) >> 3);
+  e = (PORTE & ~0x38) | ((v & 0x0C) << 2) | ((v & 0x20) >> 2);
+  g = (PORTG & ~0x20) | ((v & 0x10) << 1);
+}
+
+static inline void preparer(uint16_t c, Couleur& k) {
+  bus(k.h1, k.e1, k.g1, c >> 8);
+  bus(k.h2, k.e2, k.g2, c & 0xFF);
+  k.uni = (c >> 8) == (c & 0xFF);
+}
+
+#define IMPULSION() do { PORTF &= ~0x02; PORTF |= 0x02; } while (0)
+
+static inline void pixel(const Couleur& k) {
+  PORTH = k.h1; PORTE = k.e1; PORTG = k.g1; IMPULSION();
+  PORTH = k.h2; PORTE = k.e2; PORTG = k.g2; IMPULSION();
+}
+
 void remplir(int x, int y, int w, int h, uint16_t c) {
   if (w <= 0 || h <= 0) return;
   fenetre(x, y, x + w - 1, y + h - 1);
-  uint8_t hi = c >> 8, lo = c;
-  for (uint32_t n = (uint32_t)w * h; n; n--) { octet(hi); octet(lo); }
+  Couleur k;
+  preparer(c, k);
+  uint32_t n = (uint32_t)w * h;
+  if (k.uni) {                                         // le bus ne change pas : seules les
+    PORTH = k.h1; PORTE = k.e1; PORTG = k.g1;          // impulsions d'écriture
+    for (; n; n--) { IMPULSION(); IMPULSION(); }
+  } else {                                             // valeurs gardées en registres
+    const uint8_t h1 = k.h1, e1 = k.e1, g1 = k.g1, h2 = k.h2, e2 = k.e2, g2 = k.g2;
+    for (; n; n--) {
+      PORTH = h1; PORTE = e1; PORTG = g1; IMPULSION();
+      PORTH = h2; PORTE = e2; PORTG = g2; IMPULSION();
+    }
+  }
 }
 
 void point(int x, int y, uint16_t c) {
