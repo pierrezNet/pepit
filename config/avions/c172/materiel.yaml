@@ -7,3 +7,6 @@ cards:
     # usb_port: "1-3"         # sa prise : seulement s'il y a plusieurs Nano
   tca_q_eng_1_2:
     product: TCA Q-Eng 1&2          # ajoutée par l'assistant de la page Cartes
+  compas:
+    product: IOCP             # compas magnétique : ESP32 + écran rond DFRobot 2,2" en wifi
+    port: 8092                # (arduino/compas_bae146), le même que dans le BAe 146

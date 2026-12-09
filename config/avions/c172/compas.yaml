@@ -1,0 +1,28 @@
+# Compas magnétique de secours : la même carte que dans le BAe 146 (ESP32 et écran rond
+# DFRobot 2,2" en wifi, protocole IOCP, programme arduino/compas_bae146/).
+# La carte se connecte au PC (port 8092) et demande les variables 230 à 234 : le cap lu au
+# compas, l'inclinaison et l'assiette (en dixièmes de degré), l'éclairage et la lumière du
+# jour (en %). Toutes ces fonctions sont celles du dictionnaire commun.
+
+instruments:
+  compas:
+    label: Compas magnétique (écran rond wifi)
+    card: compas
+    controls:
+      cap:
+        type: iocp_outputs
+        variables:
+          230: compas.cap
+          231: avion.inclinaison        # positive aile droite basse
+          232: avion.assiette           # positive nez haut
+        echelle: 10                   # degrés → dixièmes de degré
+      lampe:
+        type: iocp_outputs
+        variables:
+          233: eclairage.instruments    # éclairage des instruments (rhéostat et alimentation)
+        echelle: 100                  # 0 à 1 → 0 à 100 %
+      jour:
+        type: iocp_outputs
+        variables:
+          234: exterieur.lumiere        # lumière du jour
+        echelle: 100
