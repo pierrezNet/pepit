@@ -113,4 +113,4 @@ flowchart LR
 **Une méthode pour votre cockpit.** Votre matériel ou votre avion sont différents : les [premiers pas](demarrage/premiers-pas.md) montrent le chemin d'une pièce, du banc de test jusqu'à X-Plane, et chaque profil existant sert de modèle.
 
 !!! note "État du projet"
-    Pepit tourne sur un cockpit réel, mais reste un projet personnel. Les protocoles ont été retrouvés sur du matériel réel ou communiqués par les fabricants. Pepit n'est affilié ni à OpenCockpits, ni à EFDE, ni à Laminar Research.
+    Pepit tourne sur un cockpit réel, mais reste un projet personnel. Ce qui viendra ensuite (Pepit sur Raspberry Pi avec X-Plane sur un autre PC, l'interface en anglais, la 1.0) : la [feuille de route](https://github.com/pierrezNet/pepit/blob/main/ROADMAP.md). Les protocoles ont été retrouvés sur du matériel réel ou communiqués par les fabricants. Pepit n'est affilié ni à OpenCockpits, ni à EFDE, ni à Laminar Research.
