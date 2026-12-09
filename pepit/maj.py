@@ -81,6 +81,28 @@ def installation(programme=PROGRAMME):
     return None
 
 
+# ---------------------------------------------------------------- nouveautés
+def nouveautes(depuis, jusqu_a=__version__, journal=None):
+    """Les sections de CHANGELOG.md des versions publiées après `depuis`, jusqu'à
+    `jusqu_a` comprise (texte Markdown, la plus récente d'abord) ; « » s'il n'y en a pas."""
+    chemin = Path(journal) if journal else PROGRAMME / "CHANGELOG.md"
+    try:
+        texte = chemin.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    sections, courante = [], None
+    for ligne in texte.splitlines():
+        if ligne.startswith("## "):
+            version = ligne[3:].strip()
+            courante = [ligne] if re.fullmatch(r"\d+\.\d+\.\d+", version) and \
+                cle(depuis) < cle(version) <= cle(jusqu_a) else None
+            if courante is not None:
+                sections.append(courante)
+        elif courante is not None:
+            courante.append(ligne)
+    return "\n".join("\n".join(s).rstrip() + "\n" for s in sections)
+
+
 # ---------------------------------------------------------------- vérifier
 def lire_publication(donnees):
     """Réponse de l'API de GitHub (dernière publication) → Publication, ou None s'il lui

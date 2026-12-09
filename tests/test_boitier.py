@@ -136,6 +136,31 @@ class TestMoteur(unittest.TestCase):
         self.assertEqual(c["boitier.mode"].value, "pilote")
         self.assertEqual([l.strip() for l in c["boitier.ecran"].rendre()], ["---"])
 
+    def test_acceleration_de_bout_en_bout(self):
+        """Un KY-040 (4 changements par cran) tourné vite, passé par le moteur : le cap
+        accélère (×3, puis ×10)."""
+        moteur = Engine(cockpit({"boitier": BOITIER}), Concentrateur())
+        c = moteur.cockpit.instruments["b"].controls
+        etat, t = [0] * 72, 0.0
+        moteur.feed("nano", etat, t, 1)
+        for v in (1, 0):                                         # mode pilote
+            etat[7], t = v, t + 0.4
+            moteur.feed("nano", etat, t, 1)
+        cap = c["boitier.enc2_pilote"]
+        cap.sim_connected = True
+
+        def crans(n, ecart):
+            nonlocal t
+            t += 2
+            for _ in range(n):
+                for a, b in ((1, 0), (1, 1), (0, 1), (0, 0)):
+                    etat[5], etat[6], t = a, b, t + ecart / 4
+                    moteur.feed("nano", etat, t, 1)
+            return [a for a in cap.take_sim_actions() if a == ("cmd", "sim/autopilot/heading_up")]
+        self.assertEqual(len(crans(4, 0.5)), 4)                  # lent : un cran, une commande
+        self.assertEqual(len(crans(4, 0.1)), 1 + 3 * 3)
+        self.assertEqual(len(crans(4, 0.04)), 1 + 3 * 10)
+
     def test_crans_rapides(self):
         from pepit.logic.controls import Encoder
         e = Encoder("cap", [5, 6], command_up="h/up", command_down="h/dn", accel=True)

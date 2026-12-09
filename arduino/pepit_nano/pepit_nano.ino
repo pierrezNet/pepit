@@ -39,7 +39,7 @@
 #include <ESP8266WiFi.h>
 #endif
 
-const char VERSION[] = "3";                  // 2 : écrans en direct ; 3 : sorties (« O »)
+const char VERSION[] = "4";   // 2 : écrans en direct ; 3 : sorties (« O ») ; 4 : version à l'écran
 #ifdef ESP8266
 const uint8_t BROCHES[] = {0, 2, 4, 5, 12, 13, 14};
 const uint8_t SDA_ = 4, SCL_ = 5;
@@ -254,7 +254,13 @@ void setup() {
   if (ecran) {
     lcd.beginI2C(ecran);
     lcd.createChar(0, FLECHE);
-    ecrire_ligne(0, "Pepit Nano", 10);
+    char titre[17];                          // « Pepit Nano v4 » : on voit d'un coup d'œil
+#ifdef ESP8266                               // s'il faut mettre la carte à jour
+    snprintf(titre, sizeof(titre), "Pepit D1 mini v%s", VERSION);
+#else
+    snprintf(titre, sizeof(titre), "Pepit Nano v%s", VERSION);
+#endif
+    ecrire_ligne(0, titre, strlen(titre));
     ecrire_ligne(1, "en attente...", 13);
   }
   presenter();

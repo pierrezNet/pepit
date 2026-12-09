@@ -90,7 +90,7 @@ Pour chaque mode, les lignes à afficher. Chaque nom entre accolades est relié,
 leds: {radio: A1, pilote: A2}
 ```
 
-La LED du mode en cours s'allume, les autres s'éteignent. Il faut la version 3 du programme générique : la page Cartes propose la mise à jour (« Programmer cette carte… »).
+La LED du mode en cours s'allume, les autres s'éteignent. Il faut la version 3 (ou plus récente) du programme générique : la page Cartes propose la mise à jour (« Programmer cette carte… »).
 
 ## 7. Assigner autre chose avec l'assistant
 

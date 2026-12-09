@@ -21,8 +21,9 @@ from pathlib import Path
 
 from PySide6.QtCore import QEvent, QObject, QProcess, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence, QShortcut
-from PySide6.QtWidgets import (QApplication, QMainWindow, QMenu, QMessageBox,
-                               QStackedWidget, QSystemTrayIcon)
+from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMainWindow, QMenu,
+                               QMessageBox, QPushButton, QStackedWidget, QSystemTrayIcon,
+                               QVBoxLayout, QWidget)
 
 from ..gui.peripheriques import PeripheriquesPage, UsbWatcher
 from ..gui.qtenv import prepare
@@ -132,9 +133,37 @@ class PepitWindow(QMainWindow):
         super().__init__()
         self.setWindowIcon(QIcon(str(ICON)))
         self.stack = QStackedWidget()
-        self.setCentralWidget(self.stack)
+        centre = QWidget()
+        lay = QVBoxLayout(centre)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        # bandeau « Pepit 0.4.0 est disponible » : visible sur toutes les pages
+        self.bandeau = QWidget()
+        self.bandeau.setStyleSheet("background:#3d8bfd; color:white;")
+        bl = QHBoxLayout(self.bandeau)
+        bl.setContentsMargins(10, 4, 10, 4)
+        self.bandeau_texte = QLabel()
+        self.bandeau_texte.setStyleSheet("font-weight:bold;")
+        bl.addWidget(self.bandeau_texte, 1)
+        self.bandeau_voir = QPushButton("Voir les nouveautés et mettre à jour")
+        self._maj_ouvrir = None
+        self.bandeau_voir.clicked.connect(lambda: self._maj_ouvrir and self._maj_ouvrir())
+        bl.addWidget(self.bandeau_voir)
+        plus_tard = QPushButton("Plus tard")
+        plus_tard.clicked.connect(self.bandeau.hide)
+        bl.addWidget(plus_tard)
+        self.bandeau.hide()
+        lay.addWidget(self.bandeau)
+        lay.addWidget(self.stack, 1)
+        self.setCentralWidget(centre)
         remember(self, "pepit", (1250, 760))          # position et taille mémorisées
         self.stack.currentChanged.connect(lambda _i: self._title())
+
+    def montrer_maj(self, version, ouvrir):
+        """Le bandeau de la nouvelle version ; `ouvrir` : la fenêtre de mise à jour."""
+        self.bandeau_texte.setText(f"Pepit {version} est disponible.")
+        self._maj_ouvrir = ouvrir
+        self.bandeau.show()
 
     def add(self, page):
         forget(page)                                  # la fenêtre commune retient sa géométrie
@@ -192,6 +221,7 @@ class Pepit(QObject):
         self.maj.resultat.connect(self._maj_resultat)
         self._maj_manuelle = False
         QTimer.singleShot(4000, self._maj_au_lancement)
+        QTimer.singleShot(1500, self._quoi_de_neuf)
         # un fichier du profil modifié (à la main, dans un éditeur) : le profil est relu tout
         # seul, sans relancer Pepit. Les réglages que Pepit écrit lui-même sont écartés.
         self._yaml = devmode.YamlWatch(("config/**/*.yaml",), REGLAGES_PROPRES, REGLAGES)
@@ -356,6 +386,33 @@ class Pepit(QObject):
         if self.maj.peut_verifier():
             self.maj.verifier()
 
+    def _quoi_de_neuf(self):
+        """Premier lancement après une mise à jour : ce qui a changé depuis la version
+        d'avant (CHANGELOG.md), une seule fois."""
+        from .. import __version__, maj
+        vue = settings().value("maj/version_vue")
+        settings().setValue("maj/version_vue", __version__)
+        if not vue or vue == __version__ or not maj.plus_recente(__version__, vue):
+            return                               # première installation, ou rien de neuf
+        texte = maj.nouveautes(vue, __version__)
+        if not texte:
+            return
+        from PySide6.QtWidgets import QDialog, QDialogButtonBox, QTextBrowser
+        d = QDialog(self.window if self.window.isVisible() else None)
+        d.setWindowTitle(f"Quoi de neuf dans Pepit {__version__}")
+        d.resize(640, 520)
+        lay = QVBoxLayout(d)
+        lay.addWidget(QLabel(f"Pepit est passé de la version {vue} à la {__version__}."))
+        vue_texte = QTextBrowser()
+        vue_texte.setOpenExternalLinks(True)
+        vue_texte.setMarkdown(texte)
+        lay.addWidget(vue_texte, 1)
+        ok = QDialogButtonBox(QDialogButtonBox.Ok)
+        ok.accepted.connect(d.accept)
+        lay.addWidget(ok)
+        self._nouveautes = d
+        d.show()
+
     def maj_menu(self):
         if self.maj.publication is not None:
             self.maj_ouvrir()
@@ -369,6 +426,7 @@ class Pepit(QObject):
         manuelle, self._maj_manuelle = self._maj_manuelle, False
         if publication is not None:
             self._maj_action.setText(f"Mettre à jour Pepit ({publication.version})…")
+            self.window.montrer_maj(publication.version, self.maj_ouvrir)
             if self.tray is not None:
                 self.tray.showMessage("Pepit", f"Pepit {publication.version} est disponible :"
                                       " menu de l'icône, « Mettre à jour Pepit ».",

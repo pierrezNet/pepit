@@ -175,6 +175,19 @@ def archive(dossier, fichiers):
 
 
 class TestMaj(unittest.TestCase):
+    def test_nouveautes(self):
+        with tempfile.TemporaryDirectory() as d:
+            journal = Path(d, "CHANGELOG.md")
+            journal.write_text("# Nouveautés\n\n## 0.4.0\n\n- quatre\n\n## 0.3.1\n\n- trois un\n\n"
+                               "## 0.3.0\n\n- trois\n")
+            texte = maj.nouveautes("0.3.0", "0.4.0", journal)
+            self.assertIn("- quatre", texte)
+            self.assertIn("- trois un", texte)
+            self.assertNotIn("- trois\n", texte)                 # déjà vue
+            self.assertLess(texte.index("0.4.0"), texte.index("0.3.1"))
+            self.assertEqual(maj.nouveautes("0.4.0", "0.4.0", journal), "")
+        self.assertIn("## 0.4.0", maj.nouveautes("0.3.1", "0.4.0"))    # le vrai journal
+
     def test_versions(self):
         self.assertTrue(maj.plus_recente("v0.10.0", "0.9.3"))
         self.assertFalse(maj.plus_recente("0.1.0", "0.1.0"))

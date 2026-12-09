@@ -3,6 +3,21 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.4.1
+
+**La version à l'écran, les mises à jour visibles**
+
+- **La version du programme de la carte s'affiche à l'écran au démarrage** : « Pepit Nano v4 »
+  ou « Pepit D1 mini v4 », puis « en attente... ». On voit tout de suite s'il faut la
+  reprogrammer (idée d'un utilisateur du forum). Programme des cartes : version 4.
+- **Une nouvelle version se voit dans la fenêtre** : un bandeau bleu en haut, sur les trois
+  pages, avec « Voir les nouveautés et mettre à jour » ; plus besoin d'ouvrir le menu de
+  l'icône.
+- **« Quoi de neuf » après une mise à jour** : au premier lancement de la nouvelle version,
+  Pepit montre ce qui a changé depuis la version d'avant.
+- L'accélération des molettes est vérifiée de bout en bout par un test : un encodeur KY-040
+  tourné vite sur `pa.cap.molette` envoie la commande 3 fois par cran, puis 10 fois.
+
 ## 0.4.0
 
 **Un seul vocabulaire : le dictionnaire des fonctions**
