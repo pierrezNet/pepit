@@ -3,6 +3,27 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.6.0
+
+**X-Plane sur une autre machine, et le GNS 430 sur l'écran du radar**
+
+- **Pepit trouve X-Plane tout seul sur le réseau** : X-Plane annonce sa présence chaque
+  seconde, et Pepit s'y relie, qu'il tourne sur la même machine ou sur un autre PC
+  (Windows ou Linux). Premier pas vers Pepit sur un mini-PC ou une Raspberry Pi dans le
+  cockpit, X-Plane sur le PC de jeu.
+- **Bouton « Réglages X-Plane »** (page Simulateur, à la place de « … ») : l'exécutable
+  d'X-Plane, et son adresse (automatique, cette machine, ou une autre machine du réseau).
+  Changer d'adresse ne coupe pas les cartes.
+- **X-Plane sur une autre machine** : la page dit où il est, « Lancer X-Plane » se grise,
+  et l'assistant d'assignation explique qu'il ne propose alors que les fonctions du
+  dictionnaire (l'API web d'X-Plane n'accepte que les connexions de sa propre machine).
+- **Le GNS 430 sur l'écran du radar** (nouveau type `gns430`) : Pepit redessine sa page NAV
+  (COM, VLOC, CDI, DIS, DTK, BRG, GS, TRK, ETE) sur l'écran 480 × 320 du radar, avec
+  l'autre radio et le transpondeur dessous. Le même écran sert au radar du BAe 146 et au
+  430 du C172, selon le profil chargé. Il faut téléverser le nouveau programme de l'écran
+  (`arduino/radar_bae146`), qui dessine aussi le radar plus vite.
+- **Profil C172** : le compas magnétique wifi et la page du 430.
+
 ## 0.5.0
 
 **La fiabilité : plus rien ne se perd**

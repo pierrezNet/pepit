@@ -5,7 +5,7 @@ pas des promesses : l'ordre peut changer selon vos retours sur le
 [forum](https://avrobb.org/forum/15-pepit). Ce qui est déjà publié est dans
 [CHANGELOG.md](CHANGELOG.md).
 
-Version actuelle : **0.5.0**.
+Version actuelle : **0.6.0**.
 
 ## 0.5 : la fiabilité (faite, 0.5.0)
 
@@ -19,7 +19,7 @@ Les fondations, pour que plus rien ne se perde quand quelque chose se passe mal.
 - **Les boutons de Qt en français** : « Oui », « Non », « Annuler » au lieu de « Yes », « No »,
   « Cancel ».
 
-## 0.6 : Pepit sur une autre machine (mini-PC ou Raspberry Pi), X-Plane sur le PC de jeu
+## 0.6 : Pepit sur une autre machine (mini-PC ou Raspberry Pi), X-Plane sur le PC de jeu (commencée, 0.6.0)
 
 La réponse à « et sous Windows ? » : X-Plane reste sur le PC de jeu (Windows ou Linux), et
 Pepit tourne sur une petite machine Linux dans le cockpit. Les cartes du cockpit se
@@ -35,11 +35,11 @@ l'installation. Dans tous les cas : des hubs USB alimentés pour les cartes, et 
 reliée au PC de jeu en Ethernet de préférence.
 
 - **X-Plane trouvé tout seul sur le réseau** : il y annonce sa présence, Pepit s'y relie.
-  Ou son adresse réglée à la main dans la page Simulateur. *(fait, à publier)*
+  Ou son adresse réglée à la main dans la page Simulateur. *(fait, 0.6.0)*
 - **L'assistant d'assignation à distance** : l'API web d'X-Plane n'accepte que les
   connexions de sa propre machine. À distance, l'assistant propose donc les fonctions du
   dictionnaire ; tout le reste (interrupteurs, encodeurs, voyants, afficheurs) passe par le
-  réseau. *(fait, à publier)*
+  réseau. *(fait, 0.6.0)*
 - **Un essai réel à deux machines**, et la latence mesurée affichée dans Pepit.
 - **Une page de la documentation** : la machine conseillée, l'écran (dans le cockpit, ou à
   distance), le branchement des cartes.
