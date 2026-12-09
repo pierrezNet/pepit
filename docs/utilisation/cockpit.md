@@ -16,7 +16,7 @@ La page Simulateur, c'est le cockpit : elle ouvre les cartes déclarées par le 
     - **« Nouveau profil… »** (ci-dessous) ;
     - le **clic droit** sur un instrument de la liste ouvre son fichier, ou le dossier du profil ;
     - la case **« Changer de profil avec l'avion d'X-Plane »** (ci-dessous) ;
-    - le bouton **« Lancer X-Plane »** et, à côté, « … » pour choisir son exécutable ;
+    - le bouton **« Lancer X-Plane »** et, à côté, **« Réglages X-Plane »** pour choisir son exécutable ou [l'adresse d'X-Plane](#x-plane-sur-une-autre-machine) ;
     - l'état de X-Plane (avec l'avion chargé) et le nombre de cartes connectées ; le détail carte par carte s'affiche au survol.
 - **À gauche, la liste des instruments**, rangés en trois groupes : Écrans, Commandes, Jauges et afficheurs. Le groupe se déduit des commandes de l'instrument, rien à déclarer. Chaque ligne porte :
     - une **pastille**, d'après la carte de l'instrument : verte si elle est connectée, orange si elle est en attente (carte wifi ou tablette pas encore venue), rouge si elle est introuvable ou en erreur ;
@@ -40,7 +40,7 @@ Il se relance alors tout seul à chaque modification d'un fichier Python, et rev
 
 ## Lancer X-Plane
 
-« Lancer X-Plane » (aussi dans le menu de l'icône de la barre du haut) démarre X-Plane depuis son dossier. Pepit le trouve dans `~/X-Plane 12/` ; sinon, choisissez l'exécutable avec « … ». Le bouton se grise dès que X-Plane tourne, avant même la fin de son chargement. Quitter Pepit n'arrête pas X-Plane.
+« Lancer X-Plane » (aussi dans le menu de l'icône de la barre du haut) démarre X-Plane depuis son dossier. Pepit le trouve dans `~/X-Plane 12/` ; sinon, choisissez l'exécutable avec « Réglages X-Plane » → « Exécutable d'X-Plane… ». Le bouton se grise dès que X-Plane tourne, avant même la fin de son chargement. Quitter Pepit n'arrête pas X-Plane.
 
 ## Le profil selon l'avion chargé
 
@@ -64,6 +64,30 @@ Une fois X-Plane lancé et l'avion chargé, la page affiche « X-Plane : connect
 - **API web locale (port 8086)**, X-Plane 12.1.1 et suivants, active par défaut : lecture des textes publiés par un plugin (l'écran du FMC du BAe 146), dont l'UDP ne renvoie que le premier caractère.
 
 À la connexion, la position des interrupteurs physiques (F/D, transpondeur…) est envoyée à l'avion : c'est le matériel qui fait foi.
+
+## X-Plane sur une autre machine
+
+Pepit et X-Plane peuvent tourner sur deux machines reliées par le réseau : X-Plane sur le PC de jeu (Windows ou Linux), Pepit et les cartes sur un autre PC Linux ou une Raspberry Pi. Rien n'est à installer sur le PC de jeu.
+
+**Par défaut, Pepit trouve X-Plane tout seul.** Chaque X-Plane lancé s'annonce sur le réseau environ une fois par seconde (sa « balise »). Pepit l'entend, qu'il tourne sur la même machine ou sur une autre, et s'y relie. La page affiche alors « X-Plane : connecté sur PC-JEU (192.168.1.20) », et le bouton « Lancer X-Plane » devient « X-Plane sur PC-JEU (192.168.1.20) », grisé : lancez-le là-bas.
+
+**Pour choisir vous-même** : bouton **« Réglages X-Plane »** → **« Adresse d'X-Plane (autre machine du réseau)… »** :
+
+- **Automatique** (conseillé) : la balise, ici ou ailleurs ; sans balise, Pepit attend X-Plane sur cette machine ;
+- **Cette machine** : toujours celle-ci, même si un autre X-Plane s'annonce sur le réseau ;
+- **Une autre machine** : une adresse (`192.168.1.20`, ou `192.168.1.20:49001` si le port d'X-Plane a été changé). Les X-Plane entendus sont listés dessous : un double-clic remplit l'adresse.
+
+Le réglage appartient à la machine, pas au profil : il vaut pour tous les avions. Un `host:` écrit dans le `sim.yaml` d'un profil l'emporte sur la balise, sauf `127.0.0.1` (la valeur des exemples).
+
+!!! warning "L'assistant d'assignation, à distance"
+    L'API web d'X-Plane (port 8086) n'accepte que les connexions de sa propre machine (vérifié avec X-Plane 12.4.4 ; Laminar prévoit de l'ouvrir au réseau). À distance, l'assistant de la page Cartes ne propose donc que les fonctions du dictionnaire, sans la liste des commandes et datarefs de l'avion, et les textes des plugins (l'écran du FMC du BAe 146) ne sont pas lus. Tout le reste passe par l'UDP et fonctionne : interrupteurs, encodeurs, voyants, afficheurs, jauges.
+
+**Si Pepit ne trouve pas X-Plane sur le réseau :**
+
+- les deux machines doivent être sur le même réseau local (la balise ne traverse pas les routeurs) ; branchez-les de préférence **en Ethernet** ;
+- sous Windows, le pare-feu doit laisser passer X-Plane : Windows le demande au premier lancement, répondez « Autoriser » pour les réseaux privés ;
+- dans les réglages réseau d'X-Plane, le trafic entrant ne doit pas être désactivé ;
+- en dernier recours, entrez l'adresse du PC de jeu à la main (sous Windows : `ipconfig` dans une invite de commandes, ligne « Adresse IPv4 »).
 
 ## L'écran physique du CDU
 

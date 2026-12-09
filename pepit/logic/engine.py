@@ -265,6 +265,24 @@ class Engine:
                 for c in radars:
                     c.attach_radar(self.radar)
 
+    def changer_adresse(self, host, port):
+        """X-Plane trouvé ailleurs (balise, réglage) : rouvre la liaison vers cette adresse,
+        sans toucher aux cartes. Rend True si l'adresse a changé."""
+        sim = self.cockpit.sim
+        if not sim or (sim["host"], sim["port"]) == (host, port):
+            return False
+        sim["host"], sim["port"] = host, port
+        for attr in ("radar", "sim", "web"):
+            link = getattr(self, attr)
+            if link is not None:
+                link.close()
+                setattr(self, attr, None)
+        for c in self._controls():
+            if getattr(c, "needs_radar", False):
+                c.attach_radar(None)
+        self.connect_sim()
+        return True
+
     @property
     def aircraft(self):
         """Code OACI de l'avion chargé dans X-Plane (« B738 »), ou chaîne vide."""

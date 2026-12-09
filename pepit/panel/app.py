@@ -14,8 +14,8 @@ from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog,
                                QGridLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
                                QMainWindow,
-                               QPushButton, QScrollArea, QSpinBox, QSplitter, QStackedWidget,
-                               QToolButton, QVBoxLayout, QWidget)
+                               QMenu, QPushButton, QScrollArea, QSpinBox, QSplitter,
+                               QStackedWidget, QToolButton, QVBoxLayout, QWidget)
 
 from ..gui import erreurs
 from ..logic import config
@@ -43,7 +43,9 @@ from ..gui.qtenv import prepare
 from ..gui.winstate import remember
 from ..logic.engine import Engine
 from ..logic import profiles
-from ..sim import launcher
+from ..sim import adresse, launcher
+from ..sim.balise import Balise
+from .liaison import CLE as CLE_ADRESSE, LiaisonDialog
 
 LCD = ("background:#111; color:#ffb000; font-family:monospace; font-size:56px;"
        " font-weight:bold; padding:6px 18px; border:2px solid #444; border-radius:6px;")
@@ -712,6 +714,10 @@ class PanelWindow(QMainWindow):
         self.settings = QSettings("pepit", "app")
         self._aircraft = ""       # dernier avion vu dans X-Plane (choix automatique du profil)
         self._xplane = None       # X-Plane lancé par Pepit (processus)
+        self.balise = Balise()    # X-Plane qui s'annoncent sur le réseau (ou sur cette machine)
+        self.annonces = []
+        self.choix = None         # où joindre X-Plane (sim/adresse.Choix)
+        self._profil_sim = (adresse.LOCALE, adresse.PORT)   # host et port écrits dans le profil
         self.setWindowTitle(f"Pepit — simulateur ({path})")
         remember(self, "cockpit_virtuel", (1200, 700))   # position et taille mémorisées
 
@@ -741,10 +747,15 @@ class PanelWindow(QMainWindow):
         self.xplane_btn = QPushButton("Lancer X-Plane")
         self.xplane_btn.clicked.connect(self.launch_xplane)
         tools.addWidget(self.xplane_btn)
-        pick = QPushButton("…")
-        pick.setFixedWidth(30)
-        pick.setToolTip("Choisir l'exécutable d'X-Plane")
-        pick.clicked.connect(self._pick_xplane)
+        pick = QToolButton()
+        pick.setText("Réglages X-Plane")
+        pick.setPopupMode(QToolButton.InstantPopup)
+        pick.setToolTip("Où est X-Plane : son exécutable, ou la machine du réseau qui le fait"
+                        " tourner")
+        menu = QMenu(pick)
+        menu.addAction("Exécutable d'X-Plane…", self._pick_xplane)
+        menu.addAction("Adresse d'X-Plane (autre machine du réseau)…", self.regler_adresse)
+        pick.setMenu(menu)
         tools.addWidget(pick)
         reload_btn = QPushButton("Relire le profil")
         reload_btn.setToolTip("Pepit relit déjà tout seul un fichier du profil modifié dans un"
@@ -914,18 +925,47 @@ class PanelWindow(QMainWindow):
     def xplane_path(self):
         return self.settings.value("xplane", "") or launcher.find()
 
+    def reglage_adresse(self):
+        return str(self.settings.value(CLE_ADRESSE, adresse.AUTO) or adresse.AUTO)
+
+    def _choisir_adresse(self):
+        """Où joindre X-Plane, d'après le réglage, les balises entendues et le profil."""
+        self.annonces = self.balise.poll()
+        self.choix = adresse.choisir(self.reglage_adresse(), self.annonces, self._profil_sim)
+        return self.choix
+
+    def _suivre_adresse(self):
+        """X-Plane trouvé ailleurs, ou réglage changé : la liaison suit, sans relire le profil."""
+        choix = self._choisir_adresse()
+        if self.engine and self.engine.changer_adresse(*choix.cle):
+            self._log(f"X-Plane : {choix} ({choix.pourquoi})")
+            self._show_status()
+
+    def regler_adresse(self):
+        d = LiaisonDialog(self, self.reglage_adresse(), lambda: self.balise.poll())
+        if d.exec():
+            self.settings.setValue(CLE_ADRESSE, d.reglage())
+            self._suivre_adresse()
+            self._watch_xplane()
+
     def _watch_xplane(self):
         if self._xplane is not None and self._xplane.poll() is not None:
             self._xplane = None                    # X-Plane lancé par Pepit puis quitté
+        self._suivre_adresse()
         path = self.xplane_path()
-        if launcher.running(path) or (self.engine and self.engine.sim_connected):
+        if self.choix is not None and not self.choix.local:      # X-Plane sur un autre PC
+            self.xplane_btn.setText(f"X-Plane sur {self.choix}")
+            self.xplane_btn.setEnabled(False)
+            self.xplane_btn.setToolTip(f"X-Plane tourne sur une autre machine ({self.choix.pourquoi}) :"
+                                       " lancez-le là-bas. Réglage : bouton « Réglages X-Plane ».")
+        elif launcher.running(path) or (self.engine and self.engine.sim_connected):
             self.xplane_btn.setText("X-Plane est lancé")
             self.xplane_btn.setEnabled(False)
             self.xplane_btn.setToolTip(path)
         elif not launcher.usable(path):
             self.xplane_btn.setText("Lancer X-Plane")
             self.xplane_btn.setEnabled(False)
-            self.xplane_btn.setToolTip("X-Plane introuvable : choisissez son exécutable (« … »)")
+            self.xplane_btn.setToolTip("X-Plane introuvable : choisissez son exécutable (bouton « Réglages X-Plane »)")
         else:
             self.xplane_btn.setText("Lancer X-Plane")
             self.xplane_btn.setEnabled(True)
@@ -1019,6 +1059,10 @@ class PanelWindow(QMainWindow):
             self.engine = None
             return
         erreurs.effacer(PROFIL_INVALIDE)           # corrigé : le bandeau l'oublie
+        if cockpit.sim:                            # où est X-Plane : réglage de la machine
+            self._profil_sim = (cockpit.sim["host"], cockpit.sim["port"])
+            choix = self._choisir_adresse()
+            cockpit.sim["host"], cockpit.sim["port"] = choix.cle
         self.engine = Engine(cockpit, self.hub)
         for inst in cockpit.instruments.values():
             page = QWidget()
@@ -1103,11 +1147,19 @@ class PanelWindow(QMainWindow):
         parts = []
         if cockpit.sim:
             plane = self.engine.aircraft
+            choix = self.choix
+            ou = "" if choix is None or choix.local else f" sur {html.escape(str(choix))}"
+            if choix is None or choix.local and self.reglage_adresse() == adresse.AUTO:
+                attente = "en attente (lancez X-Plane, ici ou sur un PC du réseau)"
+            elif choix.local:
+                attente = "en attente (lancez X-Plane)"
+            else:
+                attente = f"en attente de X-Plane{ou}"
             parts.append(f"<span style='color:{COULEURS[sommaire.OK]}'>●</span> <b>X-Plane</b> :"
-                         f" connecté{' — avion ' + plane if plane else ''}"
+                         f" connecté{ou}{' — avion ' + plane if plane else ''}"
                          if self.engine.sim_connected else
                          f"<span style='color:{COULEURS[sommaire.ABSENTE]}'>●</span> <b>X-Plane</b> :"
-                         " en attente (lancez X-Plane)")
+                         f" {attente}")
         ok, n = sommaire.resume_cartes(status)
         couleur = COULEURS[sommaire.OK if ok == n else sommaire.ATTENTE if ok else sommaire.ABSENTE]
         parts.append(f"<span style='color:{couleur}'>●</span> <b>Cartes</b> : {ok} / {n} connectée(s)")
@@ -1172,6 +1224,7 @@ class PanelWindow(QMainWindow):
     def closeEvent(self, event):
         if self.engine:
             self.engine.close()
+        self.balise.close()
         super().closeEvent(event)
 
 

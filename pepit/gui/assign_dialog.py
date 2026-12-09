@@ -25,6 +25,7 @@ from ..logic.catalogue import (AVION, COMMANDE, DATAREF, FONCTION, ORIGINES, PEP
 from ..logic.learn import Learner
 from ..logic.sim_controls import cadence
 from ..sim import xplane_catalog
+from ..sim.adresse import est_locale
 from ..sim.xplane_web import XPlaneCommandes, XPlaneWeb
 
 log = logging.getLogger(__name__)
@@ -582,7 +583,13 @@ class AssignDialog(QDialog):
                 msg = ""
             except OSError as e:
                 commandes, datarefs = [], []
-                msg = f"X-Plane ne répond pas ({e}) : seules les fonctions du dictionnaire sont proposées."
+                if est_locale(host):
+                    msg = (f"X-Plane ne répond pas ({e}) : seules les fonctions du dictionnaire"
+                           " sont proposées.")
+                else:                    # l'API web d'X-Plane n'écoute que sa machine
+                    msg = (f"X-Plane tourne sur une autre machine ({host}) : sa liste de"
+                           " commandes n'est lisible que de là-bas. Seules les fonctions du"
+                           " dictionnaire sont proposées.")
             except Exception as e:                # réponse inattendue : pas de « chargement… » sans fin
                 log.exception("liste d'X-Plane illisible")
                 commandes, datarefs = [], []

@@ -19,19 +19,32 @@ Les fondations, pour que plus rien ne se perde quand quelque chose se passe mal.
 - **Les boutons de Qt en français** : « Oui », « Non », « Annuler » au lieu de « Yes », « No »,
   « Cancel ».
 
-## 0.6 : Pepit sur une Raspberry Pi, X-Plane sur un autre PC
+## 0.6 : Pepit sur une autre machine (mini-PC ou Raspberry Pi), X-Plane sur le PC de jeu
 
 La réponse à « et sous Windows ? » : X-Plane reste sur le PC de jeu (Windows ou Linux), et
-Pepit tourne sur un petit ordinateur dans le cockpit, une Raspberry Pi (environ 150 € avec
-alimentation, carte mémoire et boîtier). Les cartes du cockpit se branchent sur la Pi, qui
-parle à X-Plane par le réseau. C'est la façon de faire de SIOC avec IOCP.
+Pepit tourne sur une petite machine Linux dans le cockpit. Les cartes du cockpit se
+branchent dessus, et elle parle à X-Plane par le réseau. C'est la façon de faire de SIOC
+avec IOCP.
 
-- **X-Plane trouvé tout seul sur le réseau** (il y annonce sa présence), ou son adresse
-  réglée dans la page Simulateur.
-- **L'assistant d'assignation à distance**, ou, si X-Plane ne le permet pas, ce qu'il peut
-  faire sans son API web.
-- **L'installation testée sur Raspberry Pi OS** (64 bits), et une page de la documentation :
-  le matériel conseillé, l'écran (dans le cockpit, ou à distance), le branchement des cartes.
+Quelle machine ? **Un mini-PC de bureau reconditionné** (Lenovo ThinkCentre Tiny, Dell
+OptiPlex Micro, HP EliteDesk Mini…) est la piste la plus simple : complet (mémoire, disque,
+alimentation, nombreuses prises USB), souvent moins cher qu'une Raspberry Pi équipée depuis
+la hausse du prix de la mémoire, et Pepit s'y installe déjà comme sur votre PC. Un vieux
+portable fait aussi l'affaire. **La Raspberry Pi 5** reste possible, à condition de tester
+l'installation. Dans tous les cas : des hubs USB alimentés pour les cartes, et la machine
+reliée au PC de jeu en Ethernet de préférence.
+
+- **X-Plane trouvé tout seul sur le réseau** : il y annonce sa présence, Pepit s'y relie.
+  Ou son adresse réglée à la main dans la page Simulateur. *(fait, à publier)*
+- **L'assistant d'assignation à distance** : l'API web d'X-Plane n'accepte que les
+  connexions de sa propre machine. À distance, l'assistant propose donc les fonctions du
+  dictionnaire ; tout le reste (interrupteurs, encodeurs, voyants, afficheurs) passe par le
+  réseau. *(fait, à publier)*
+- **Un essai réel à deux machines**, et la latence mesurée affichée dans Pepit.
+- **Une page de la documentation** : la machine conseillée, l'écran (dans le cockpit, ou à
+  distance), le branchement des cartes.
+- **L'installation testée sur Raspberry Pi OS** (64 bits), quand un utilisateur du forum
+  aura une Pi pour l'essayer.
 
 ## 0.7 : un code plus propre
 
@@ -66,8 +79,9 @@ Une fois la 1.0 publiée, une mise à jour ne vous obligera plus à réécrire v
 ## Plus tard, selon la demande
 
 - **Pepit lui-même sous Windows**, cartes branchées sur le PC Windows. C'est un gros chantier
-  (accès USB, série, installation, mises à jour). La Raspberry Pi de la 0.6 répond au même
-  besoin plus simplement ; dites-nous sur le forum si elle ne vous convient pas.
+  (accès USB, série, installation, mises à jour). La machine Linux de la 0.6 (mini-PC ou
+  Raspberry Pi) répond au même besoin plus simplement ; dites-nous sur le forum si elle ne
+  vous convient pas.
 - **La documentation en anglais.**
 - **Les cartes réseau** (IOCP) dans la page Cartes, avec leur banc de test.
 - **Un banc de test pour tout joystick** (boutons et axes).
