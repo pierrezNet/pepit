@@ -199,6 +199,8 @@ class TestEcranSimule(unittest.TestCase):
         self.assertEqual(e.pixels[2][2], p430.FOND)
         self.assertEqual(e.pixels[160][8], p430.FOND)          # pas de surbrillance sur NAV
         self.assertEqual(e.pixels[64][100], p430.CYAN)         # surbrillance sur COM
+        chiffres = {e.pixels[y][x] for y in range(66, 87) for x in range(10, 136)}
+        self.assertEqual(chiffres, {p430.CYAN, p430.NOIR})     # en noir sur cyan : lisible
         e.recevoir(radar_card.parametres(50))                  # une trame du radar : retour
         self.assertFalse(e.page)
 

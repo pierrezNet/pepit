@@ -344,6 +344,11 @@ Le tilt (inclinaison de l'antenne) est simulé : une pluie n'est vue que si le f
 
 Le même écran 480 × 320 que le radar (carte `SERIE`, programme `arduino/radar_bae146`) peut afficher la page NAV du GNS 430 d'X-Plane, redessinée par Pepit : COM et VLOC (active et attente, l'attente en surbrillance quand le bouton du 430 la règle), le mode du CDI (ENR, TERM, APR…), la barre du CDI et TO/FROM, DIS, DTK, BRG, GS, TRK, ETE, et la source du CDI (GPS ou VLOC). Avionique coupée, l'écran est noir.
 
+<figure markdown>
+![L'écran du radar en mode GNS 430 : COM 2 et VLOC 2, barre du CDI, DIS, DTK, BRG, GS, TRK, ETE, et dessous COM 1, NAV 1 et le transpondeur](../assets/images/ecran-radar-gns430.jpg)
+<figcaption>L'écran du radar du BAe 146, dans le profil C172 : la page NAV du GNS 430 n° 2. Au sol, sans point actif : DIS, DTK, BRG et ETE en tirets. « X-PLANE ? » : X-Plane ne répond plus, la page garde les dernières valeurs reçues.</figcaption>
+</figure>
+
 ```yaml
 page:
   type: gns430

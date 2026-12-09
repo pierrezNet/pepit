@@ -228,7 +228,7 @@ class Gns430Page(Control):
             fond = CYAN if choisi else FOND
             z[cle + "_att"] = [ecran.rectangle(8, y0 + 58, 168, 30, fond),
                                txt(10, y0 + 62, fmt(v.get(cle + "_att")).ljust(largeur), 3,
-                                   FOND if choisi else CYAN, fond)]
+                                   NOIR if choisi else CYAN, fond)]
         mode = int(v.get("mode", 1))
         nom = SENSIBILITES[mode] if 0 <= mode < len(SENSIBILITES) else "?"
         x, chaine = _centre(92, nom, 2, 6)
