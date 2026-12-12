@@ -150,3 +150,40 @@ fonctions:
     description: bouton TILT du radar météo (0 = -15°, 28 = 0°, 56 = +15°)
     dataref: thranda/WR/WRtilt
     verifie: "2026-12-01, BAe 146 Just Flight (butées 0 et 56, 0° à 28, +10° vers 45)"
+
+  # --- Freins et vibrations : relevés dans les animations du cockpit Thranda
+  # (objects/I1.obj) le 2026-12-12, pour les cadrans de la planche (cadrans/bae146.yaml).
+  # Chaque cadran de freins a deux aiguilles ; Thranda les nomme LL, LR (cadran du haut)
+  # et RL, RR (cadran du bas).
+  freins.pression.gauche.1:
+    description: pression de frein, cadran du haut, aiguille gauche (Thranda brakePSI_LL)
+    unite: psi
+    dataref: thranda/brakes/brakePSI_LL
+  freins.pression.gauche.2:
+    description: pression de frein, cadran du haut, aiguille droite (Thranda brakePSI_LR)
+    unite: psi
+    dataref: thranda/brakes/brakePSI_LR
+  freins.pression.droite.1:
+    description: pression de frein, cadran du bas, aiguille gauche (Thranda brakePSI_RL)
+    unite: psi
+    dataref: thranda/brakes/brakePSI_RL
+  freins.pression.droite.2:
+    description: pression de frein, cadran du bas, aiguille droite (Thranda brakePSI_RR)
+    unite: psi
+    dataref: thranda/brakes/brakePSI_RR
+  moteur1.vibration:
+    description: vibration du moteur 1 (indicateur VIBN)
+    unite: 0 à 3
+    dataref: thranda/engine/vibration[0]
+  moteur2.vibration:
+    description: vibration du moteur 2
+    unite: 0 à 3
+    dataref: thranda/engine/vibration[1]
+  moteur3.vibration:
+    description: vibration du moteur 3
+    unite: 0 à 3
+    dataref: thranda/engine/vibration[2]
+  moteur4.vibration:
+    description: vibration du moteur 4
+    unite: 0 à 3
+    dataref: thranda/engine/vibration[3]

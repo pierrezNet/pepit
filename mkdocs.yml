@@ -91,6 +91,7 @@ nav:
   - Configurer:
       - Organisation: configuration/index.md
       - Dictionnaire des fonctions: configuration/dictionnaire.md
+      - Cadrans et planches: configuration/cadrans.md
       - Types de commandes: configuration/types.md
   - Matériel:
       - Cartes USB: materiel/cartes.md

@@ -1,0 +1,124 @@
+# Catalogue des cadrans : les instruments du BAe 146 que Pepit dessine sur un écran,
+# chacun décrit seul, puis posés sur une planche (type « planche » d'un profil d'avion).
+# Dessin vectoriel inspiré des instruments du 146 (pas les images de l'add-on).
+#
+# Nom d'un cadran : <famille>.<instrument>. Champs : dessin (modèle, voir
+# docs/configuration/cadrans.md), taille (mm), entrees (ce que lit le cadran : une
+# fonction du dictionnaire, un dataref ou null), essai (valeurs de la mire), réglages
+# du modèle ; pour la documentation : description, avion (dont il s'inspire), auteur,
+# verifie.
+# Liste lisible : python -m pepit cadrans [dossier d'avion]
+
+cadrans:
+  bae146.horizon:
+    description: horizon artificiel (ADI) du commandant, directeur de vol, glide, localizer, bille
+    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
+    dessin: horizon
+    entrees:
+      assiette: horizon.assiette
+      inclinaison: horizon.inclinaison
+      derapage: derapage
+      fd_assiette: fd.assiette
+      fd_inclinaison: fd.inclinaison
+      fd_mode: fd.mode
+      glide: hsi.glide
+      glide_affiche: hsi.glide.affiche
+      localizer: hsi.ecart
+      localizer_affiche: hsi.ecart.affiche
+
+  bae146.anemometre:
+    description: >-
+      anémomètre du 146 : 60 à 140 kt sur l'échelle extérieure, 160 à 400 kt sur
+      l'intérieure, anneau Mach à gauche, index jaune de consigne
+    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
+    dessin: anemometre
+    # vitesse (kt) → angle de l'aiguille (°, sens horaire depuis le haut), relevé sur le cadran
+    echelle: [[60, 5], [80, 33], [100, 61], [120, 87], [140, 112], [160, 134], [200, 178],
+              [250, 226], [300, 267], [350, 301], [400, 331]]
+    butee: -6                     # aiguille au repos, sous 60 kt
+    exterieure: {de: 60, a: 160, graduations: [5, 10], chiffres: [60, 80, 100, 120, 140]}
+    interieure: {de: 160, a: 400, graduations: [10, 50], chiffres: [160, 200, 250, 300, 350, 400]}
+    mach: {de: 0.40, a: 0.80, secteur: [200, 345]}    # anneau sur le bord gauche
+    entrees:
+      vitesse: vitesse.indiquee
+      consigne: pa.vitesse.noeuds
+      altitude: altitude.pression
+
+  bae146.hsi:
+    description: HSI du commandant, fenêtres MILES (DME) et GND SPEED
+    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
+    dessin: hsi
+    entrees:
+      cap: cap.magnetique
+      route: hsi.route
+      consigne: pa.cap
+      ecart: hsi.ecart
+      ecart_affiche: hsi.ecart.affiche
+      vers: hsi.vers
+      glide: hsi.glide
+      glide_affiche: hsi.glide.affiche
+      miles: hsi.dme
+      miles_recu: hsi.dme.recu
+      vitesse_sol: vitesse.sol
+
+  bae146.rmi:
+    description: RMI à compteurs DME-1 et DME-2 ; aiguille simple sur NAV1, double sur NAV2
+    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
+    dessin: rmi
+    libelles: [NAV, NAV]
+    entrees:
+      cap: cap.magnetique
+      aiguille1: nav1.gisement
+      aiguille2: nav2.gisement
+      dme1: nav1.dme
+      dme1_recu: nav1.dme.recu
+      dme2: nav2.dme
+      dme2_recu: nav2.dme.recu
+
+  bae146.radioaltimetre:
+    description: radioaltimètre à chiffres (éteint au-dessus de 2500 ft), DH et son voyant
+    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
+    dessin: radioaltimetre
+    maximum: 2500
+    entrees:
+      hauteur: radioaltimetre.hauteur
+      dh: radioaltimetre.dh
+
+  bae146.frein:
+    description: >-
+      pression des freins : deux aiguilles de 0 à 4000 psi, chiffres en milliers. Le 146
+      en a deux ; la planche branche chacun sur ses fonctions (entrees).
+    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
+    dessin: cadran
+    taille: [52, 52]
+    echelles:
+      gauche:
+        angles: [[0, 215], [4000, 325]]       # psi → angle : 0 en bas, 4000 en haut
+        graduations: [250, 1000]
+        chiffres: {1000: "1", 2000: "2", 3000: "3", 4000: "4"}
+      droite:
+        angles: [[0, 145], [4000, 35]]
+        graduations: [250, 1000]
+        chiffres: {1000: "1", 2000: "2", 3000: "3", 4000: "4"}
+    aiguilles: {gauche: gauche, droite: droite}
+    textes:
+      - {texte: BRAKE, position: [0, -0.35], taille: 2.8}
+      - {texte: PSI x1000, position: [0, 0.3], taille: 2.0, gras: false}
+    entrees:
+      gauche: null
+      droite: null
+    essai: {gauche: 3000, droite: 2500}
+
+  bae146.vibrations:
+    description: indicateur de vibration des 4 moteurs (VIBN), 0 à 3 unités
+    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
+    dessin: colonnes
+    taille: [104, 46]
+    echelle: {de: 0, a: 3, graduations: [0.2, 1]}
+    colonnes: {moteur1: "1", moteur2: "2", moteur3: "3", moteur4: "4"}
+    titre: VIBN
+    entrees:
+      moteur1: moteur1.vibration
+      moteur2: moteur2.vibration
+      moteur3: moteur3.vibration
+      moteur4: moteur4.vibration

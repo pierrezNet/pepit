@@ -32,6 +32,9 @@ cards:
     usb: 1a86:7523            # puce USB de la carte (CH340, très répandue : la prise précise)
     usb_port: "1-14"
     vitesse: 115200
+  ecran_planche:
+    product: ECRAN            # écran 17" de la planche du commandant (2e carte graphique) :
+                              # ASI, ADI, HSI, RMI… dessinés par Pepit (avions/bae146-jf/planche.yaml)
   ecran_annonces:
     product: WEB              # tablette 10" en wifi : panneau d'annonces dessiné par Pepit,
     port: 8093                # page à ouvrir dans son navigateur (http://<PC>:8093/) ;

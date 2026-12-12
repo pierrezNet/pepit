@@ -3,6 +3,33 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.6.5
+
+**Des instruments dessinés sur les écrans du cockpit : cadrans et planches de bord**
+
+- **Pepit dessine des instruments** sur un écran du cockpit, une tablette ou un moniteur
+  derrière une façade découpée, sans vue d'X-Plane : X-Plane n'envoie que des valeurs et
+  ne perd aucune image par seconde. Les aiguilles glissent entre deux valeurs, environ 30
+  images par seconde.
+- **Un catalogue de cadrans**, comme le dictionnaire des fonctions : chaque instrument se
+  décrit une fois (ce qu'il lit, ses échelles), puis se pose sur une planche (type
+  `planche`, position en mm). Premiers cadrans, inspirés du BAe 146 : anémomètre avec
+  anneau Mach, horizon avec directeur de vol, HSI, RMI avec compteurs DME,
+  radioaltimètre, pression des freins, vibrations des moteurs.
+- **Un cadran sans écrire de code** : un cadran rond ou des échelles verticales se
+  décrivent entièrement en YAML, ou se dessinent dans Inkscape (SVG) : on nomme les pièces
+  qui bougent, le YAML dit comment elles tournent, glissent ou s'allument.
+- **Profil du BAe 146** : la planche du commandant (ASI, ADI, RAD ALT, RMI, HSI, freins,
+  vibrations), dans l'onglet « Planche du commandant » de la page Simulateur ; la case
+  « Mire » donne des valeurs d'essai pour caler l'image dans la découpe.
+- **Ligne de commande** : `pepit cadrans` liste le catalogue ; `--images` en fait une image
+  par cadran, `--svg` un point de départ pour Inkscape.
+- **Dictionnaire** : les instruments du commandant (horizon, HSI, gisements et DME des
+  NAV et ADF, radioaltimètre, vitesse sol…), et sur le 146 la pression des freins et la
+  vibration des moteurs.
+- Documentation : nouvelle page « Cadrans et planches de bord », pour décrire un cadran,
+  le dessiner dans Inkscape et enrichir le catalogue.
+
 ## 0.6.2
 
 **Les boutons de n'importe quel joystick USB assignables**

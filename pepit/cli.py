@@ -188,6 +188,42 @@ def cmd_fonctions(args):
     return 0
 
 
+def cmd_cadrans(args):
+    """Catalogue des cadrans : instruments dessinés à l'écran, à poser sur une planche."""
+    from .logic import config
+    from .logic.cadrans import CadranError, Catalogue, nom_fichier
+    try:
+        catalogue = config.load(args.avion).cadrans if args.avion else None
+        catalogue = catalogue or Catalogue.fourni()
+    except (config.ConfigError, CadranError) as e:
+        print(f"configuration invalide : {e}", file=sys.stderr)
+        return 1
+    voulu = (args.filtre or "").casefold()
+    noms = [n for n in sorted(catalogue.cadrans) if not voulu or voulu in n.casefold()
+            or voulu in str(catalogue.cadrans[n].get("description", "")).casefold()]
+    if args.images or args.svg:
+        import os
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+        QApplication.instance() or QApplication([])
+        from .panel.cadrans import exporter_svg, image
+        dossier = args.images or args.svg
+        os.makedirs(dossier, exist_ok=True)
+        for nom in noms:
+            modele = catalogue.modeles[nom]
+            if args.images:
+                chemin = os.path.join(dossier, nom_fichier(nom) + ".png")
+                image(modele, args.echelle).save(chemin)
+            else:
+                chemin = os.path.join(dossier, nom_fichier(nom) + ".svg")
+                exporter_svg(modele, chemin)
+            print(chemin)
+        return 0
+    lignes = catalogue.describe(args.filtre or "")
+    print("\n".join(lignes) if lignes else "aucun cadran ne correspond")
+    return 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="pepit", description="Cartes de home cockpit sous Linux")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -240,6 +276,15 @@ def main(argv=None):
     s.add_argument("--verifier", action="store_true",
                    help="comparer les commandes et datarefs à ceux d'X-Plane lancé (noms seulement)")
     s.set_defaults(func=cmd_fonctions)
+
+    s = sub.add_parser("cadrans", help="catalogue des cadrans (instruments dessinés à l'écran)")
+    s.add_argument("avion", nargs="?", help="dossier d'avion : catalogue fourni + ses cadrans")
+    s.add_argument("--filtre", help="seulement les cadrans dont le nom ou la description contient ce texte")
+    s.add_argument("--images", metavar="DOSSIER", help="une image PNG par cadran, aux valeurs de la mire")
+    s.add_argument("--svg", metavar="DOSSIER",
+                   help="un SVG par cadran (à la taille réelle, en mm) : point de départ dans Inkscape")
+    s.add_argument("--echelle", type=float, default=8.0, help="pixels par mm des images (défaut 8)")
+    s.set_defaults(func=cmd_cadrans)
 
     args = p.parse_args(argv)
     return args.func(args)

@@ -360,6 +360,24 @@ Ce n'est pas une copie de l'image : par le câble USB, une image complète deman
 
 La carte passe d'elle-même du radar à la page selon ce que Pepit lui envoie : un seul écran sert au radar du BAe 146 et au 430 du C172, suivant le profil chargé.
 
+## Planche de bord : `planche`
+
+Des cadrans du [catalogue des cadrans](cadrans.md) posés sur un écran du PC (carte `ECRAN`) ou une tablette (carte `WEB`) : Pepit les dessine et les anime avec les valeurs d'X-Plane, sans vue d'X-Plane.
+
+```yaml
+planche:
+  type: planche
+  taille: [270, 322]                # mm
+  cadrans:
+    horizon: {cadran: bae146.horizon, position: [86.5, 56]}     # coin haut gauche, mm
+    frein_haut:
+      cadran: bae146.frein
+      position: [216.5, 192]
+      entrees: {gauche: freins.pression.gauche.1, droite: freins.pression.gauche.2}
+```
+
+Description des cadrans, des modèles de dessin (dont le SVG) et de la planche : [Cadrans et planches de bord](cadrans.md).
+
 ## DME : `dme_indicator`
 
 À la mise sous tension, test des segments puis distance (NM) et identifiant de la station. SEL fait défiler ID → KT (vitesse sol) → MIN (temps jusqu'à la station) ; PWR allume et éteint ; sans signal, des tirets. Le canal (voyant 1, 2 ou 3) est fixe, comme sur l'IND-42C. Le HLD (appui long sur SEL) n'est pas repris : le bouton du DME EFDE ne transmet pas la durée d'appui.

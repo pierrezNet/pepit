@@ -67,6 +67,14 @@ hide:
 
     [:octicons-arrow-right-24: Types de commandes](configuration/types.md)
 
+-   :material-gauge:{ .lg .middle } **Des instruments sur vos écrans**
+
+    ---
+
+    Anémomètre, horizon, HSI, RMI… dessinés par Pepit derrière une façade découpée, sans vue d'X-Plane ni images par seconde perdues. Chaque cadran se décrit une fois dans un catalogue, en YAML ou dessiné dans Inkscape, puis se pose sur une planche.
+
+    [:octicons-arrow-right-24: Cadrans et planches de bord](configuration/cadrans.md)
+
 </div>
 
 ## Trois couches, une méthode

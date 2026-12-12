@@ -23,6 +23,7 @@ MATERIEL = "materiel.yaml"
 from ..hw import fdbus, mcp, nano, usbfmc
 from ..hw.cards import KNOWN, canonique, classify
 from . import controls
+from .cadrans import CadranError, Catalogue
 from .dictionary import Dictionary, DictionaryError, load_base
 
 
@@ -51,6 +52,7 @@ class Cockpit:
     instruments: dict
     sim: dict = None          # ex. {"type": "xplane", "host": "127.0.0.1", "port": 49000}
     dictionary: Dictionary = None   # fonctions connues (base du simulateur + profil)
+    cadrans: Catalogue = None       # cadrans dessinés connus (fournis + profil)
 
 
 class ConfigError(ValueError):
@@ -163,7 +165,7 @@ def _lire_partie(data, path, name):
     """Un fichier d'instruments du dossier d'un profil, ajouté à `data`."""
     part = _read(os.path.join(path, name))
     for key in part:
-        if key not in ("cards", "instruments", "sim", "fonctions"):
+        if key not in ("cards", "instruments", "sim", "fonctions", "cadrans"):
             raise ConfigError(f"{name} : section inconnue « {key} »")
     for iid, spec in (part.get("instruments") or {}).items():
         if iid in data["instruments"]:
@@ -176,6 +178,12 @@ def _lire_partie(data, path, name):
             raise ConfigError(f"{name} : fonction « {fname} » déjà définie dans un autre fichier")
         data["fonctions"][fname] = entry
         data.setdefault("_fonctions_origine", {})[fname] = \
+            f"{os.path.basename(os.path.abspath(path))}/{name}"
+    for nom, entree in (part.get("cadrans") or {}).items():
+        if nom in data.setdefault("cadrans", {}):
+            raise ConfigError(f"{name} : cadran « {nom} » déjà défini dans un autre fichier")
+        data["cadrans"][nom] = entree
+        data.setdefault("_cadrans_origine", {})[nom] = \
             f"{os.path.basename(os.path.abspath(path))}/{name}"
     if "sim" in part:
         if "sim" in data:
@@ -216,6 +224,7 @@ def parse(data, calibrations=None):
             raise _situer(e, os.path.join(data["_dossier"], origine) if origine and
                           data.get("_dossier") else data.get("_materiel"), "cards", cid)
     dictionary = _dictionary(data)
+    catalogue = None                        # lu au premier besoin (une planche)
     instruments = {}
     for iid, spec in (data.get("instruments") or {}).items():
         commande = None                     # celle en cours : sa ligne dans le fichier
@@ -235,8 +244,14 @@ def parse(data, calibrations=None):
             for name, cspec in _developper(iid, spec.get("controls") or {}).items():
                 commande = name.split(".")[0]      # « boitier.enc2_radio » : le boîtier
                 try:
-                    ctrl = controls.make(name, dictionary.resolve(cspec, f"{iid}.{name}"))
-                except DictionaryError as e:
+                    cspec = dictionary.resolve(cspec, f"{iid}.{name}")
+                    if cspec.get("type") == "planche":
+                        if catalogue is None:
+                            catalogue = _catalogue(data)
+                        cspec = dict(cspec, cadrans=_poser(catalogue, cspec.get("cadrans"),
+                                                           dictionary, f"{iid}.{name}"))
+                    ctrl = controls.make(name, cspec)
+                except (DictionaryError, CadranError) as e:
                     raise ConfigError(str(e)) from None
                 except (TypeError, ValueError) as e:
                     raise ConfigError(f"{iid}.{name} : {e}") from None
@@ -315,7 +330,9 @@ def parse(data, calibrations=None):
                "port": int(sim.get("port", 49000)),
                "web_port": int(sim.get("web_port", 8086)),     # API web (X-Plane 12.1.1+)
                "aircraft": aircraft_codes(sim.get("avion"))}   # profil choisi selon l'avion
-    return Cockpit(cards, instruments, sim, dictionary)
+    if catalogue is None and data.get("cadrans"):
+        catalogue = _catalogue(data)        # cadrans propres à l'avion : vérifiés aussi
+    return Cockpit(cards, instruments, sim, dictionary, catalogue)
 
 
 def _developper(iid, controls_spec):
@@ -380,6 +397,28 @@ def aircraft_codes(value):
             isinstance(c, str) and re.fullmatch(r"[A-Za-z0-9]{2,4}", c) for c in codes):
         raise ConfigError(f"sim.avion : code(s) OACI attendu(s) (ex. B462), pas {value!r}")
     return tuple(c.upper() for c in codes)
+
+
+def _catalogue(data):
+    """Catalogue des cadrans : ceux fournis (config/cadrans/), puis sections `cadrans:`."""
+    try:
+        catalogue = Catalogue.fourni()
+        origine = data.get("_cadrans_origine", {})
+        for nom, entree in (data.get("cadrans") or {}).items():
+            catalogue.extend({nom: entree}, origine.get(nom, "configuration"),
+                             data.get("_dossier"))      # ses SVG : dans le dossier de l'avion
+    except CadranError as e:
+        raise ConfigError(str(e)) from None
+    return catalogue
+
+
+def _poser(catalogue, cadrans, dictionary, where):
+    """La section « cadrans » d'une planche → [cadrans.Pose]."""
+    if not isinstance(cadrans, dict) or not cadrans:
+        raise CadranError(f"{where} : cadrans: {{nom: {{cadran: <nom au catalogue>,"
+                          " position: [x, y]}}, au moins un")
+    return [catalogue.poser(nom, spec, dictionary, f"{where}.cadrans.{nom}")
+            for nom, spec in cadrans.items()]
 
 
 def _dictionary(data):

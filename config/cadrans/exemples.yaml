@@ -1,0 +1,21 @@
+# Exemples de cadrans, à recopier pour en écrire d'autres.
+#
+# exemple.frein : le cadran de frein du 146 dessiné en SVG (svg/frein.svg), à ouvrir
+# dans Inkscape. Même instrument que bae146.frein (dessin « cadran », décrit en YAML) :
+# deux façons d'arriver au même cadran.
+
+cadrans:
+  exemple.frein:
+    description: cadran de frein du 146 dessiné en SVG (gabarit pour Inkscape)
+    avion: BAe 146-200
+    dessin: svg
+    svg: svg/frein.svg            # 52 × 52 mm, centre en (26, 26)
+    dessus: dessus                # le moyeu, par-dessus les aiguilles
+    mouvements:
+      # aiguilles dessinées pointées vers le haut : l'angle est celui du cadran
+      - {element: aiguille_gauche, entree: gauche, rotation: [[0, 215], [4000, 325]], pivot: [26, 26]}
+      - {element: aiguille_droite, entree: droite, rotation: [[0, 145], [4000, 35]], pivot: [26, 26]}
+    entrees:
+      gauche: null
+      droite: null
+    essai: {gauche: 3000, droite: 2500}

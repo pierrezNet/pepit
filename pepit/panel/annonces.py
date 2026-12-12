@@ -115,9 +115,10 @@ class Panneau(QWidget):
     """Le panneau, tourné si l'écran est posé en portrait, dans la zone que laissent les
     marges (pour tomber dans la découpe de la façade)."""
 
-    def __init__(self, ctrl, parent=None):
+    def __init__(self, ctrl, parent=None, dessin=None):
         super().__init__(parent)
         self.ctrl = ctrl
+        self.dessin = dessin or dessiner      # la planche de bord a le sien (panel/planche.py)
         self.rotation, self.marges = 0, (0, 0, 0, 0)
         self.setAttribute(Qt.WA_OpaquePaintEvent)
 
@@ -127,11 +128,12 @@ class Panneau(QWidget):
 
     def paintEvent(self, _ev):
         p = QPainter(self)
-        peindre(p, self.ctrl, self.width(), self.height(), self.rotation, self.marges)
+        peindre(p, self.ctrl, self.width(), self.height(), self.rotation, self.marges,
+                self.dessin)
         p.end()
 
 
-def peindre(p, ctrl, largeur, hauteur, rotation=0, marges=(0, 0, 0, 0)):
+def peindre(p, ctrl, largeur, hauteur, rotation=0, marges=(0, 0, 0, 0), dessin=None):
     """Tout l'écran : fond noir, panneau dans la zone laissée par les marges, tourné."""
     p.fillRect(QRectF(0, 0, largeur, hauteur), QColor(0, 0, 0))
     x, y, w, h = content_rect(largeur, hauteur, marges)
@@ -140,14 +142,14 @@ def peindre(p, ctrl, largeur, hauteur, rotation=0, marges=(0, 0, 0, 0)):
     if rotation in (90, 270):
         w, h = h, w
     p.translate(-w / 2, -h / 2)
-    dessiner(p, ctrl, QRectF(0, 0, w, h))
+    (dessin or dessiner)(p, ctrl, QRectF(0, 0, w, h))
 
 
-def image_png(ctrl, largeur, hauteur, rotation=0, marges=(0, 0, 0, 0)):
+def image_png(ctrl, largeur, hauteur, rotation=0, marges=(0, 0, 0, 0), dessin=None):
     """L'écran entier en PNG (pour la tablette)."""
     img = QImage(largeur, hauteur, QImage.Format_RGB32)
     p = QPainter(img)
-    peindre(p, ctrl, largeur, hauteur, rotation, marges)
+    peindre(p, ctrl, largeur, hauteur, rotation, marges, dessin)
     p.end()
     tampon = QBuffer()
     tampon.open(QIODevice.WriteOnly)
@@ -160,13 +162,13 @@ class EcranAnnonces(QWidget):
     pour le CDU, pas de mode plein écran (image figée sur la 2e carte graphique, voir
     cdu_display.py). Fenêtre enfant de `owner` : elle disparaît avec lui."""
 
-    def __init__(self, ctrl, owner):
+    def __init__(self, ctrl, owner, dessin=None):
         super().__init__(owner, Qt.Window | Qt.FramelessWindowHint)
         self.setWindowTitle(f"Pepit — {ctrl.name}")
         self.setCursor(Qt.BlankCursor)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        self.panneau = Panneau(ctrl)
+        self.panneau = Panneau(ctrl, dessin=dessin)
         lay.addWidget(self.panneau)
 
     def place(self, output):
@@ -189,6 +191,8 @@ class AnnoncesWidget(QWidget):
     de l'écran physique (sortie vidéo, rotation, cadrage), gardé dans config/ecrans.yaml."""
 
     ECHELLE = 2.2            # px par mm de la miniature
+    DESSIN = None            # None : le panneau d'annonces ; la planche de bord a le sien
+    ESSAI = "Allumer tous les voyants (réglage)"
 
     TAILLE_TABLETTE = (800, 1280)    # px, tant que la tablette n'a pas donné la sienne
 
@@ -201,13 +205,13 @@ class AnnoncesWidget(QWidget):
         self._publie = None              # (version de l'état, taille, réglage) déjà envoyés
         self._version = 0
         outer = QHBoxLayout(self)
-        self.miniature = Panneau(ctrl)
+        self.miniature = Panneau(ctrl, dessin=self.DESSIN)
         lmm, hmm = ctrl.taille
         self.miniature.setFixedSize(round(lmm * self.ECHELLE), round(hmm * self.ECHELLE))
         outer.addWidget(self.miniature, 0, Qt.AlignTop)
         droite = QVBoxLayout()
         droite.addWidget(QLabel(f"<b>{ctrl.name}</b> — {ctrl.describe()}"))
-        self.essai = QCheckBox("Allumer tous les voyants (réglage)")
+        self.essai = QCheckBox(self.ESSAI)
         self.essai.toggled.connect(self._essai)
         droite.addWidget(self.essai)
         self.allumes = QLabel("—")
@@ -237,7 +241,7 @@ class AnnoncesWidget(QWidget):
 
             def rendre(ctrl=self.ctrl, l=taille[0], h=taille[1], r=reglage):
                 try:
-                    page.publier(image_png(ctrl, l, h, *r))
+                    page.publier(image_png(ctrl, l, h, *r, dessin=self.DESSIN))
                 finally:
                     self._rendu = False
             threading.Thread(target=rendre, name="image tablette", daemon=True).start()
@@ -257,7 +261,7 @@ class AnnoncesWidget(QWidget):
         self.key = self.ctrl.name
         self.setups = screens.load_screens()
         setup = self.setups.get(self.key, screens.ScreenSetup())
-        self.window = EcranAnnonces(self.ctrl, self)
+        self.window = EcranAnnonces(self.ctrl, self, self.DESSIN)
         box = QGroupBox("Écran physique" if self.page is None else "Tablette (réseau)")
         g = QGridLayout(box)
         self.output = QComboBox()

@@ -59,6 +59,118 @@ fonctions:
     dataref: sim/flightmodel2/wing/flap1_deg[0]
     verifie: 2026-11-17, BAe 146 Just Flight (24° au cran 24)
 
+  # --- Instruments du commandant, tels qu'il les lit (lus par les cadrans dessinés à
+  # l'écran, config/cadrans/). Noms relevés dans Resources/plugins/DataRefs.txt
+  # d'X-Plane 12 le 2026-12-12 ; pas encore vérifiés en vol.
+  horizon.assiette:
+    description: assiette lue sur l'horizon du commandant (centrale AHRS), positive nez haut
+    unite: °
+    dataref: sim/cockpit2/gauges/indicators/pitch_AHARS_deg_pilot
+  horizon.inclinaison:
+    description: inclinaison lue sur l'horizon du commandant, positive aile droite basse
+    unite: °
+    dataref: sim/cockpit2/gauges/indicators/roll_AHARS_deg_pilot
+  derapage:
+    description: dérapage (bille), positif bille à droite
+    unite: °
+    dataref: sim/cockpit2/gauges/indicators/slip_deg
+  fd.assiette:
+    description: barre de tangage du directeur de vol (assiette demandée)
+    unite: °
+    dataref: sim/cockpit2/autopilot/flight_director_pitch_deg
+  fd.inclinaison:
+    description: barre de roulis du directeur de vol (inclinaison demandée)
+    unite: °
+    dataref: sim/cockpit2/autopilot/flight_director_roll_deg
+  fd.mode:
+    description: directeur de vol (0 éteint, 1 barres seules, 2 avec le pilote automatique)
+    dataref: sim/cockpit2/autopilot/flight_director_mode
+  vitesse.indiquee:
+    description: vitesse indiquée lue sur l'anémomètre du commandant
+    unite: kt
+    dataref: sim/cockpit2/gauges/indicators/airspeed_kts_pilot
+  vitesse.mach:
+    description: nombre de Mach lu par le commandant
+    dataref: sim/cockpit2/gauges/indicators/mach_pilot
+  vitesse.sol:
+    description: vitesse sol (GPS)
+    unite: kt
+    dataref: sim/cockpit2/gauges/indicators/ground_speed_kt
+  altitude.pression:
+    description: altitude pression (calage standard 1013), pour l'anneau Mach de l'anémomètre
+    unite: ft
+    dataref: sim/flightmodel2/position/pressure_altitude
+  cap.magnetique:
+    description: cap magnétique lu sur le HSI et le RMI du commandant (centrale AHRS)
+    unite: °
+    dataref: sim/cockpit2/gauges/indicators/heading_AHARS_deg_mag_pilot
+  hsi.route:
+    description: route affichée sur le HSI du commandant (flèche de route)
+    unite: °
+    dataref: sim/cockpit2/radios/actuators/hsi_obs_deg_mag_pilot
+  hsi.ecart:
+    description: écart latéral du HSI (barre d'écart), en points
+    unite: points
+    dataref: sim/cockpit2/radios/indicators/hsi_hdef_dots_pilot
+  hsi.ecart.affiche:
+    description: barre d'écart du HSI affichée (1) ou effacée (0, pas de signal)
+    dataref: sim/cockpit2/radios/indicators/hsi_display_horizontal_pilot
+  hsi.glide:
+    description: écart de glide du HSI, en points, positif avion sous le glide
+    unite: points
+    dataref: sim/cockpit2/radios/indicators/hsi_vdef_dots_pilot
+  hsi.glide.affiche:
+    description: index de glide affiché (1) ou effacé (0, pas de glide reçu)
+    dataref: sim/cockpit2/radios/indicators/hsi_display_vertical_pilot
+  hsi.vers:
+    description: indicateur TO / FROM du HSI (0 aucun, 1 TO, 2 FROM)
+    dataref: sim/cockpit2/radios/indicators/hsi_flag_from_to_pilot
+  hsi.dme:
+    description: distance DME de la source du HSI
+    unite: NM
+    dataref: sim/cockpit2/radios/indicators/hsi_dme_distance_nm_pilot
+  hsi.dme.recu:
+    description: DME de la source du HSI reçu (1) ou non (0)
+    dataref: sim/cockpit2/radios/indicators/hsi_has_dme_pilot
+  nav1.gisement:
+    description: gisement de la balise NAV1 (aiguille du RMI), relatif au nez de l'avion
+    unite: °
+    dataref: sim/cockpit2/radios/indicators/nav1_relative_bearing_deg
+  nav1.dme:
+    description: distance DME de NAV1
+    unite: NM
+    dataref: sim/cockpit2/radios/indicators/nav1_dme_distance_nm
+  nav1.dme.recu:
+    description: DME de NAV1 reçu (1) ou non (0)
+    dataref: sim/cockpit2/radios/indicators/nav1_has_dme
+  nav2.gisement:
+    description: gisement de la balise NAV2, relatif au nez de l'avion
+    unite: °
+    dataref: sim/cockpit2/radios/indicators/nav2_relative_bearing_deg
+  nav2.dme:
+    description: distance DME de NAV2
+    unite: NM
+    dataref: sim/cockpit2/radios/indicators/nav2_dme_distance_nm
+  nav2.dme.recu:
+    description: DME de NAV2 reçu (1) ou non (0)
+    dataref: sim/cockpit2/radios/indicators/nav2_has_dme
+  adf1.gisement:
+    description: gisement de la balise ADF1, relatif au nez de l'avion
+    unite: °
+    dataref: sim/cockpit2/radios/indicators/adf1_relative_bearing_deg
+  adf2.gisement:
+    description: gisement de la balise ADF2, relatif au nez de l'avion
+    unite: °
+    dataref: sim/cockpit2/radios/indicators/adf2_relative_bearing_deg
+  radioaltimetre.hauteur:
+    description: hauteur radiosonde du commandant
+    unite: ft
+    dataref: sim/cockpit2/gauges/indicators/radio_altimeter_height_ft_pilot
+  radioaltimetre.dh:
+    description: hauteur de décision affichée (DH) du commandant
+    unite: ft
+    dataref: sim/cockpit2/gauges/actuators/radio_altimeter_bug_ft_pilot
+
   # --- Consignes du pilote automatique
   pa.cap:
     description: consigne de cap (bouton HDG)
@@ -74,6 +186,10 @@ fonctions:
     description: consigne de vitesse (nœuds ou Mach selon pa.vitesse.en_mach)
     dataref: sim/cockpit2/autopilot/airspeed_dial_kts_mach
     verifie: 2026-11-14, Boeing 737-800 Laminar
+  pa.vitesse.noeuds:
+    description: consigne de vitesse toujours en nœuds (index de l'anémomètre), même affichée en Mach
+    unite: kt
+    dataref: sim/cockpit2/autopilot/airspeed_dial_kts
   pa.vitesse.en_mach:
     description: consigne de vitesse en Mach (1) ou en nœuds (0)
     dataref: sim/cockpit2/autopilot/airspeed_is_mach

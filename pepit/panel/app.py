@@ -35,9 +35,11 @@ from ..logic.ufmc_screen import UfmcScreen
 from ..hw import screens
 from .cdu_display import CduCanvas, CduDisplayWindow, screen_names
 from .annonces import AnnoncesWidget
+from .planche import PlancheWidget
 from .sommaire import COULEURS, Sommaire, legende
 from ..logic import sommaire
 from ..logic.annunciator_panel import AnnunciatorPanel
+from ..logic.planche import Planche
 from ..logic.rj_autopilot import RjAutopilot
 from ..gui.qtenv import prepare
 from ..gui.winstate import remember
@@ -1092,6 +1094,11 @@ class PanelWindow(QMainWindow):
                         lay.addWidget(w, 40, 0, 1, 3, Qt.AlignHCenter)
                     elif isinstance(ctrl, Keypad):
                         w = KeypadWidget(ctrl, show_lsk=not has_screen)
+                        lay.addWidget(w, 50 + k, 0, 1, 3)
+                    elif isinstance(ctrl, Planche):             # sur toute la largeur
+                        web = cockpit.cards[inst.card].product == "WEB"
+                        w = PlancheWidget(ctrl, (lambda cid=inst.card: self.engine and
+                                                 self.engine.web_page(cid)) if web else None)
                         lay.addWidget(w, 50 + k, 0, 1, 3)
                     elif isinstance(ctrl, AnnunciatorPanel):    # sur toute la largeur
                         web = cockpit.cards[inst.card].product == "WEB"     # tablette en réseau

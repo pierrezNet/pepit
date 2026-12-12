@@ -5,7 +5,7 @@ pas des promesses : l'ordre peut changer selon vos retours sur le
 [forum](https://avrobb.org/forum/15-pepit). Ce qui est déjà publié est dans
 [CHANGELOG.md](CHANGELOG.md).
 
-Version actuelle : **0.6.2**.
+Version actuelle : **0.6.5**.
 
 ## 0.5 : la fiabilité (faite, 0.5.0)
 
@@ -83,9 +83,16 @@ Une fois la 1.0 publiée, une mise à jour ne vous obligera plus à réécrire v
   (accès USB, série, installation, mises à jour). La machine Linux de la 0.6 (mini-PC ou
   Raspberry Pi) répond au même besoin plus simplement ; dites-nous sur le forum si elle ne
   vous convient pas.
+- **L'assistant d'assignation complet à travers le réseau** : un petit relais, à lancer
+  sur la machine d'X-Plane (Windows ou Linux), qui ouvre l'API web d'X-Plane aux autres
+  machines du réseau, et seulement à celle de Pepit. L'assistant y retrouverait tout le
+  catalogue (commandes et datarefs d'X-Plane et de l'avion), comme sur une seule machine.
+  Autre piste, à comparer : un plugin X-Plane, qui ferait le même travail sans programme à
+  part.
 - **La documentation en anglais.**
 - **Les cartes réseau** (IOCP) dans la page Cartes, avec leur banc de test.
-- **Un banc de test pour tout joystick** (boutons et axes).
+- **Un banc de test pour tout joystick** (boutons et axes). *(fait, 0.6.2 : tout joystick
+  USB devient une carte, ses boutons s'assignent)*
 - **Faire apparaître Pepit depuis le cockpit** : un bouton physique, puis une fenêtre dans
   X-Plane.
 - **Les photos et schémas** de la documentation.

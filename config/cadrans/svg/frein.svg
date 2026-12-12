@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Cadran de frein du 146, gabarit pour Pepit (dessin: svg). Document en mm :
+     1 unité = 1 mm, centre du cadran en (26, 26). Les éléments qui bougent ont un id :
+     aiguille_gauche, aiguille_droite (dessinées pointées vers le haut, à midi) ;
+     le calque « dessus » (moyeu) passe par-dessus. Tout le reste est le fond.
+     Voir config/cadrans/exemples.yaml et docs/configuration/cadrans.md. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="52mm" height="52mm" viewBox="0 0 52 52">
+  <defs><radialGradient id="reflet" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#2a2a2c"/><stop offset="1" stop-color="#0e0e0f"/></radialGradient></defs>
+  <g id="fond">
+    <rect x="0.3" y="0.3" width="51.4" height="51.4" rx="4" fill="#606870" stroke="#34383c" stroke-width="0.6"/>
+    <circle cx="3.2" cy="3.2" r="1.3" fill="#34383c"/>
+    <circle cx="3.2" cy="48.8" r="1.3" fill="#34383c"/>
+    <circle cx="48.8" cy="3.2" r="1.3" fill="#34383c"/>
+    <circle cx="48.8" cy="48.8" r="1.3" fill="#34383c"/>
+    <circle cx="26.0" cy="26.0" r="23.0" fill="url(#reflet)"/>
+    <line x1="13.09" y1="44.43" x2="14.76" y2="42.06" stroke="#ecece6" stroke-width="0.6"/>
+    <line x1="10.98" y1="42.75" x2="11.98" y2="41.64" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="9.08" y1="40.84" x2="10.21" y2="39.85" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="7.43" y1="38.70" x2="8.67" y2="37.86" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="6.04" y1="36.39" x2="8.61" y2="35.05" stroke="#ecece6" stroke-width="0.6"/>
+    <line x1="4.94" y1="33.93" x2="6.35" y2="33.40" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="4.14" y1="31.35" x2="5.60" y2="30.99" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="3.66" y1="28.69" x2="5.15" y2="28.51" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="3.50" y1="26.00" x2="6.40" y2="26.00" stroke="#ecece6" stroke-width="0.6"/>
+    <line x1="3.66" y1="23.31" x2="5.15" y2="23.49" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="4.14" y1="20.65" x2="5.60" y2="21.01" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="4.94" y1="18.07" x2="6.35" y2="18.60" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="6.04" y1="15.61" x2="8.61" y2="16.95" stroke="#ecece6" stroke-width="0.6"/>
+    <line x1="7.43" y1="13.30" x2="8.67" y2="14.14" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="9.08" y1="11.16" x2="10.21" y2="12.15" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="10.98" y1="9.25" x2="11.98" y2="10.36" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="13.09" y1="7.57" x2="14.76" y2="9.94" stroke="#ecece6" stroke-width="0.6"/>
+    <text x="11.10" y="35.06" font-family="Liberation Sans" font-weight="bold" font-size="3.6" fill="#ecece6" text-anchor="middle">1</text>
+    <text x="9.20" y="27.30" font-family="Liberation Sans" font-weight="bold" font-size="3.6" fill="#ecece6" text-anchor="middle">2</text>
+    <text x="11.10" y="19.54" font-family="Liberation Sans" font-weight="bold" font-size="3.6" fill="#ecece6" text-anchor="middle">3</text>
+    <text x="16.36" y="13.54" font-family="Liberation Sans" font-weight="bold" font-size="3.6" fill="#ecece6" text-anchor="middle">4</text>
+    <line x1="38.91" y1="44.43" x2="37.24" y2="42.06" stroke="#ecece6" stroke-width="0.6"/>
+    <line x1="41.02" y1="42.75" x2="40.02" y2="41.64" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="42.92" y1="40.84" x2="41.79" y2="39.85" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="44.57" y1="38.70" x2="43.33" y2="37.86" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="45.96" y1="36.39" x2="43.39" y2="35.05" stroke="#ecece6" stroke-width="0.6"/>
+    <line x1="47.06" y1="33.93" x2="45.65" y2="33.40" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="47.86" y1="31.35" x2="46.40" y2="30.99" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="48.34" y1="28.69" x2="46.85" y2="28.51" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="48.50" y1="26.00" x2="45.60" y2="26.00" stroke="#ecece6" stroke-width="0.6"/>
+    <line x1="48.34" y1="23.31" x2="46.85" y2="23.49" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="47.86" y1="20.65" x2="46.40" y2="21.01" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="47.06" y1="18.07" x2="45.65" y2="18.60" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="45.96" y1="15.61" x2="43.39" y2="16.95" stroke="#ecece6" stroke-width="0.6"/>
+    <line x1="44.57" y1="13.30" x2="43.33" y2="14.14" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="42.92" y1="11.16" x2="41.79" y2="12.15" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="41.02" y1="9.25" x2="40.02" y2="10.36" stroke="#ecece6" stroke-width="0.35"/>
+    <line x1="38.91" y1="7.57" x2="37.24" y2="9.94" stroke="#ecece6" stroke-width="0.6"/>
+    <text x="40.90" y="35.06" font-family="Liberation Sans" font-weight="bold" font-size="3.6" fill="#ecece6" text-anchor="middle">1</text>
+    <text x="42.80" y="27.30" font-family="Liberation Sans" font-weight="bold" font-size="3.6" fill="#ecece6" text-anchor="middle">2</text>
+    <text x="40.90" y="19.54" font-family="Liberation Sans" font-weight="bold" font-size="3.6" fill="#ecece6" text-anchor="middle">3</text>
+    <text x="35.64" y="13.54" font-family="Liberation Sans" font-weight="bold" font-size="3.6" fill="#ecece6" text-anchor="middle">4</text>
+    <text x="26.0" y="18.95" font-family="Liberation Sans" font-weight="bold" font-size="2.8" fill="#ecece6" text-anchor="middle">BRAKE</text>
+    <text x="26.0" y="33.60" font-family="Liberation Sans" font-size="2" fill="#ecece6" text-anchor="middle">PSI x1000</text>
+  </g>
+  <path id="aiguille_gauche" d="M 25.1 26.0 L 26.9 26.0 L 26.32 6.0 L 25.68 6.0 Z" fill="#ecece6"/>
+  <path id="aiguille_droite" d="M 25.1 26.0 L 26.9 26.0 L 26.32 6.0 L 25.68 6.0 Z" fill="#ecece6"/>
+  <g id="dessus"><circle cx="26.0" cy="26.0" r="2" fill="#28282a" stroke="#505050" stroke-width="0.3"/></g>
+</svg>

@@ -1,0 +1,31 @@
+# Planche du commandant du 146, dessinée par Pepit sur l'écran 17" de la façade (carte
+# ecran_planche de materiel.yaml). Chaque cadran vient du catalogue
+# (config/cadrans/bae146.yaml) ; ici, seulement où il se pose : position du coin haut
+# gauche en mm sur la planche (270 × 322 mm, en portrait). L'IVSI et le N2 sont
+# physiques, les annonces du PA sur le MCP ; le coin haut gauche reste libre pour les
+# voyants hors PA (CAT 2/3, SPLR, AIR BRK…), à venir.
+# Sortie vidéo, rotation et cadrage : onglet « Planche du commandant » de la page
+# Simulateur (config/ecrans.yaml).
+instruments:
+  planche:
+    label: Planche du commandant
+    card: ecran_planche
+    controls:
+      planche:
+        type: planche
+        taille: [270, 322]
+        cadrans:
+          vibrations: {cadran: bae146.vibrations, position: [115, 4]}
+          anemometre: {cadran: bae146.anemometre, position: [1, 78]}
+          horizon: {cadran: bae146.horizon, position: [86.5, 56]}
+          radioaltimetre: {cadran: bae146.radioaltimetre, position: [217, 159]}
+          rmi: {cadran: bae146.rmi, position: [1, 197]}
+          hsi: {cadran: bae146.hsi, position: [86.5, 189]}
+          frein_haut:
+            cadran: bae146.frein
+            position: [216.5, 192]
+            entrees: {gauche: freins.pression.gauche.1, droite: freins.pression.gauche.2}
+          frein_bas:
+            cadran: bae146.frein
+            position: [216.5, 246]
+            entrees: {gauche: freins.pression.droite.1, droite: freins.pression.droite.2}
