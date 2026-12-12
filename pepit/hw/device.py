@@ -60,6 +60,8 @@ class Card:
     @property
     def name(self):
         label = self.type.label
+        if self.type.key == "joystick":              # manette USB : son vrai nom
+            label = f"{self.info.hid_name} (manette USB)"
         if self.type.protocol == "pepit_nano":       # Nano ou D1 mini : selon sa présentation
             from .nano import LIBELLES, carte_de
             carte = (self.nano or {}).get("carte") if hasattr(self, "nano") else None

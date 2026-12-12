@@ -62,6 +62,25 @@ def event_node(hidraw_path):
     return "/dev/input/" + os.path.basename(found[0]) if found else None
 
 
+# boutons de joystick, de manette de jeu, et « trigger happy » (boîtiers à nombreux boutons)
+BOUTONS_JOYSTICK = (range(0x120, 0x140), range(0x2c0, 0x2e8))
+
+
+def est_joystick(hidraw_path, sysfs="/sys/class/hidraw"):
+    """Le périphérique de ce nœud hidraw est-il un joystick ? Oui si le noyau lui a donné
+    un nœud js (joydev), ou s'il a des boutons de joystick ou de manette de jeu (claviers et
+    souris n'en ont pas)."""
+    name = os.path.basename(hidraw_path)
+    entrees = glob.glob(f"{sysfs}/{name}/device/input/input*")
+    for entree in entrees:
+        if glob.glob(f"{entree}/js*"):
+            return True
+        codes = parse_caps(_read(f"{entree}/capabilities/key"))
+        if any(c in plage for c in codes for plage in BOUTONS_JOYSTICK):
+            return True
+    return False
+
+
 def normalize(value, lo, hi):
     """Valeur brute → 0..1 sur la plage de l'axe."""
     return 0.0 if hi == lo else min(1.0, max(0.0, (value - lo) / (hi - lo)))

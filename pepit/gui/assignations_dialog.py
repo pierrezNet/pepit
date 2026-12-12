@@ -73,7 +73,8 @@ class AssignationsDialog(QDialog):
         if cockpit is None:
             return None, None
         info = self.view.detected.info
-        return cockpit, assign.carte_du_profil(cockpit, info.product, info.usb_port)
+        usb = info.vid_pid if self.view.detected.type.key == "joystick" else None
+        return cockpit, assign.carte_du_profil(cockpit, info.product, info.usb_port, usb)
 
     def remplir(self):
         cockpit, cid = self._carte()

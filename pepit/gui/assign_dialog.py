@@ -46,6 +46,12 @@ AFFICHES = 60            # résultats montrés au plus
 
 
 
+def _usb(detected):
+    """VID:PID d'une manette USB (toutes « JOYSTICK » : c'est sa puce qui la reconnaît),
+    None pour une carte reconnue par son nom."""
+    return detected.info.vid_pid if detected.type.key == "joystick" else None
+
+
 def _commandes(v):
     """Une commande ou une liste de commandes → liste (vide si rien)."""
     if not v:
@@ -350,7 +356,8 @@ class AssignDialog(QDialog):
         if not self.ctx:
             return None
         d = self.view.detected
-        return assign.carte_du_materiel(self.ctx.materiel_path(), d.info.product, d.info.usb_port)
+        return assign.carte_du_materiel(self.ctx.materiel_path(), d.info.product, d.info.usb_port,
+                                        _usb(d))
 
     def _affectations(self):
         cid = self._carte()
@@ -1283,7 +1290,8 @@ class AssignDialog(QDialog):
             cid = self._carte()
             if cid is None:
                 cid = assign.ajouter_carte(ctx.materiel_path(), d.info.product, d.info.usb_port,
-                                           set(cockpit.cards))
+                                           set(cockpit.cards), nom=_usb(d) and d.info.hid_name,
+                                           usb=_usb(d))
             nom, remplacees = assign.enregistrer(ctx.profile_path(), cid,
                                                  self.nom.text().strip() or "commande", self.spec)
         except OSError as e:

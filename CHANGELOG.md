@@ -3,6 +3,17 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.6.2
+
+**Les boutons de n'importe quel joystick USB assignables**
+
+- **Tout joystick USB devient une carte** : les boutons d'une paire de MFD Thrustmaster,
+  d'un boîtier de boutons ou de tout autre joystick s'assignent dans la page Cartes, comme
+  ceux d'une carte de cockpit (nouveau produit `JOYSTICK`, reconnu par sa puce USB). Utile
+  surtout quand X-Plane tourne sur une autre machine : il ne voit pas la manette, Pepit la
+  relie.
+- Page Périphériques : un joystick y est noté « X-Plane, ou Pepit : page Cartes ».
+
 ## 0.6.1
 
 **Clair ou sombre au choix, et revenir sur un « Non » aux mises à jour**

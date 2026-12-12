@@ -116,6 +116,20 @@ TCA_QENG = CardType(
     verified="axes 0 et 1 = manettes gauche et droite (0 = plein gaz), 2026-11-24",
 )
 
+JOYSTICK = CardType(
+    key="joystick",
+    label="Manette USB (joystick, boutons du commerce)",
+    # tout joystick que Pepit ne connaît pas par son nom (Thrustmaster MFD, boîtier de
+    # boutons…) : reconnu par sa puce USB (« usb: VID:PID »), comme une carte série
+    products=("JOYSTICK",),
+    protocol="evdev",          # boutons et axes lus par evdev (hw/evdev.py), jamais écrit
+    active_level=1,
+    inputs=0, outputs=0, axes=0,
+    send_init=False,
+    init=False,
+    verified="boutons lus comme ceux de la TCA (même lecture evdev), 2026-12-12",
+)
+
 IOCP = CardType(
     key="iocp",
     label="Carte réseau IOCP (Arduino / ESP8266 écrit pour SIOC)",
@@ -191,7 +205,7 @@ UNKNOWN = CardType(
 )
 
 KNOWN = (MASTERCARD, EFDE_IO32, OC_MCP, EFDE_DME, OC_USBFMC, OC_RADIO_AIRBUS, EFDE_FDBUS,
-         TCA_QENG, IOCP, IOCP_USB, SERIE, PEPIT_NANO, ECRAN, WEB)
+         TCA_QENG, JOYSTICK, IOCP, IOCP_USB, SERIE, PEPIT_NANO, ECRAN, WEB)
 
 
 def classify(product: str) -> CardType:

@@ -90,7 +90,7 @@ class UsbDevice:
         if maker(self.manufacturer):
             return f"{maker(self.manufacturer)} (non pris en charge)"
         if self.joystick:
-            return "joystick (lu par le simulateur)"
+            return "joystick (X-Plane, ou Pepit : page Cartes)"
         return CLASSES.get(self.device_class, "")
 
     @property

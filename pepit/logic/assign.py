@@ -183,15 +183,17 @@ def _construire(detection, cible, o, card_active_level):
 
 
 # ---------------------------------------------------------------- cartes du profil
-def carte_du_profil(cockpit, product, usb_port):
-    """Nom de la carte de config/materiel.yaml qui correspond à la carte physique, ou None."""
+def carte_du_profil(cockpit, product, usb_port, usb=None):
+    """Nom de la carte de config/materiel.yaml qui correspond à la carte physique, ou None.
+    `usb` (VID:PID) départage les manettes USB, toutes « JOYSTICK »."""
     for cid, spec in cockpit.cards.items():
-        if spec.product == product and (spec.usb_port is None or spec.usb_port == usb_port):
+        if spec.product == product and (spec.usb_port is None or spec.usb_port == usb_port) \
+                and (usb is None or spec.usb is None or spec.usb == usb):
             return cid
     return None
 
 
-def carte_du_materiel(materiel, product, usb_port):
+def carte_du_materiel(materiel, product, usb_port, usb=None):
     """Nom de la carte dans config/materiel.yaml (toutes les cartes, même celles que l'avion
     chargé n'utilise pas), ou None."""
     try:
@@ -201,7 +203,8 @@ def carte_du_materiel(materiel, product, usb_port):
         return None
     for cid, spec in cards.items():
         if isinstance(spec, dict) and canonique(spec.get("product")) == product and \
-                (spec.get("usb_port") is None or str(spec.get("usb_port")) == usb_port):
+                (spec.get("usb_port") is None or str(spec.get("usb_port")) == usb_port) and \
+                (usb is None or spec.get("usb") is None or str(spec.get("usb")).lower() == usb):
             return cid
     return None
 
@@ -252,10 +255,11 @@ def entrees_utilisees(cockpit, cid):
     return out
 
 
-def ajouter_carte(materiel, product, usb_port, existantes):
+def ajouter_carte(materiel, product, usb_port, existantes, nom=None, usb=None):
     """Ajoute la carte à config/materiel.yaml (texte ajouté à la fin, commentaires gardés).
-    Retourne son nom."""
-    base = re.sub(r"[^a-z0-9]+", "_", product.lower()).strip("_") or "carte"
+    Manette USB : `nom` (son vrai nom) donne le nom de la carte, `usb` (VID:PID) la
+    reconnaît. Retourne son nom."""
+    base = re.sub(r"[^a-z0-9]+", "_", (nom or product).lower()).strip("_") or "carte"
     with open(materiel, encoding="utf-8") as f:                 # toutes les cartes du fichier
         existantes = set(existantes) | set(((yaml.safe_load(f) or {}).get("cards") or {}))
     cid, n = base, 2
@@ -267,7 +271,8 @@ def ajouter_carte(materiel, product, usb_port, existantes):
         texte += "\n"
     texte += (f"  {cid}:\n    product: {yaml.safe_dump(product).strip().splitlines()[0]}"
               f"          # ajoutée par l'assistant de la page Cartes\n"
-              f"    usb_port: \"{usb_port}\"\n")
+              + (f"    usb: {usb}          # {nom or 'manette USB'}\n" if usb else "")
+              + f"    usb_port: \"{usb_port}\"\n")
     with open(materiel + ".tmp", "w", encoding="utf-8") as f:
         f.write(texte)
     os.replace(materiel + ".tmp", materiel)

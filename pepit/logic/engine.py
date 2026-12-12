@@ -318,6 +318,7 @@ class Engine:
             match = next((d for d in present
                           if d.info.product == spec.product
                           and (spec.usb_port is None or d.info.usb_port == spec.usb_port)
+                          and (spec.usb is None or d.info.vid_pid == spec.usb)
                           and d.info.path not in taken), None)
             if match is None:
                 self.status[cid] = "non trouvée"

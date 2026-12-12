@@ -17,7 +17,7 @@ Une ligne par périphérique déjà vu, les branchés en tête (matériel de sim
 | pastille | **vert** accessible, **orange** accès partiel, **rouge** accès refusé, **gris** branché sans nœud utile (concentrateur, webcam), **gris foncé** débranché |
 | Périphérique | fabricant et produit, tels que le périphérique les annonce |
 | Accès | « ouvert », « autorisé » (par le bouton ci-dessous), ou le bouton **Autoriser** |
-| Pour Pepit | ce que Pepit en fait : « OpenCockpits MCP », « joystick (lu par le simulateur) », « concentrateur USB »… |
+| Pour Pepit | ce que Pepit en fait : « OpenCockpits MCP », « joystick (X-Plane, ou Pepit : page Cartes) », « concentrateur USB »… |
 | VID:PID, Port | identifiants USB et prise (`1-4.4` : prise 4 du concentrateur branché en 4) |
 | Vitesse, Courant | vitesse USB et courant demandé : un périphérique gourmand derrière un concentrateur non alimenté peut mal fonctionner |
 | Branché, Première fois, Dernière fois | l'historique |

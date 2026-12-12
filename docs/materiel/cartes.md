@@ -9,6 +9,7 @@
 | EFDE DME (réplique Collins IND-42) | `DME USB` | ✅ boutons SEL et PWR | ✅ distance, texte, 9 voyants, rétroéclairage |
 | EFDE FDBUS (bus de jauges) | `FDBUS` | — | ✅ modules moteur X27 et analogique 12 V |
 | Thrustmaster TCA Q-Eng 1&2 | `TCA Q-Eng 1&2` | ✅ 2 manettes (axes) | — |
+| Tout autre joystick ou boîtier de boutons USB (Thrustmaster MFD Cougar…) | `JOYSTICK` + `usb: VID:PID` (reconnu tout seul) | ✅ boutons, axes | — |
 | OpenCockpits USB Expansion + Master Card | `IOCardUSB` | ✅ 72 entrées | ⚠️ codage connu, non testé |
 | Cartes wifi écrites pour SIOC | `IOCP` | ✅ encodeurs, poussoirs | ✅ voir [Cartes Arduino et ESP](cartes-wifi.md) |
 | Arduino Nano ou Wemos D1 mini au programme générique Pepit | `PEPIT-GENERIQUE` (reconnu tout seul ; l'ancien nom `PEPIT-NANO` reste accepté) | ✅ 17 broches : interrupteurs, poussoirs, encodeurs | ✅ écran LCD 16 × 2 (module I2C, ou en direct), écran graphique 12864, LED (une par [mode](../configuration/types.md#modes-dune-carte-modes)) ; voir [Nano Pepit](cartes-wifi.md#arduino-nano-sans-programmer-le-programme-generique-pepit) |
@@ -35,6 +36,21 @@ Une carte OpenCockpits ou EFDE dont le modèle est inconnu est quand même déte
 - **L'étalonnage** se fait au [banc de test](../utilisation/banc.md#les-jauges-du-bus-fdbus) et reste sur le PC.
 
 **Thrustmaster TCA Q-Eng 1&2.** Lu par l'interface joystick de Linux (evdev), sans règle udev, et jamais écrit. Manette gauche = axe 0, droite = axe 1 ; 0 = plein gaz (tout en avant), 1 = fond de la reverse ; le cran de reverse tombe vers 0,72. Voir le type [`throttle_axis`](../configuration/types.md#manettes-des-gaz-throttle_axis) pour répartir deux manettes sur quatre moteurs.
+
+**Manette USB (`JOYSTICK`).** Tout joystick que Pepit ne connaît pas par son nom (une paire de MFD Thrustmaster, un boîtier de boutons, un palonnier) apparaît dans la page Cartes sous son vrai nom, suivi de « (manette USB) ». Ses boutons s'assignent comme les entrées de n'importe quelle carte (« Assigner une commande… ») ; ils sont numérotés à partir de 0, dans l'ordre où le noyau les déclare. Comme la TCA, elle est lue par evdev, sans règle udev, et jamais écrite. L'assistant l'ajoute au profil sous son nom, reconnue par sa puce USB et sa prise :
+
+```yaml
+cards:
+  thrustmaster_f16_mfd_2:
+    product: JOYSTICK
+    usb: 044f:b352          # Thrustmaster F16 MFD 2
+    usb_port: "1-3.2"
+```
+
+La puce USB (`usb:`) départage deux manettes différentes (les deux MFD n'ont pas la même) ; la prise (`usb_port:`), deux manettes identiques.
+
+!!! warning "Une manette lue par Pepit et par X-Plane"
+    Pepit ne retire pas la manette à X-Plane. Si X-Plane tourne **sur la même machine**, il voit aussi ses boutons : n'assignez chaque bouton qu'à un seul des deux (dans les réglages joystick d'X-Plane, laissez sans fonction ceux que Pepit gère), sinon un appui ferait deux choses. Si X-Plane tourne **sur une autre machine**, il ne voit pas la manette : c'est Pepit qui la relie, par le réseau.
 
 ## Alimentation USB
 

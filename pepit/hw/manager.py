@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from .cards import UNKNOWN, CardType, classify, maker
+from .cards import JOYSTICK, UNKNOWN, CardType, classify, maker
 from .hidraw import HidInfo, enumerate_hid
 
 
@@ -27,6 +27,8 @@ class Detected:
     @property
     def label(self):
         if self.known:
+            if self.type is JOYSTICK:                   # son vrai nom : « Thrustmaster F16 MFD 2 »
+                return f"{self.info.hid_name} (manette USB)"
             if self.type.protocol == "pepit_nano":      # Nano ou D1 mini : selon sa présentation
                 from .nano import LIBELLES, carte_de
                 return self.type.label.replace("Arduino Nano",
@@ -42,10 +44,26 @@ def scan(include_unknown=False, nano=True):
     de cockpit. `include_unknown` ajoute tous les autres périphériques HID (claviers…).
     `nano` : les Arduino Nano au programme générique Pepit (port série), déjà reconnus ;
     un Nano tout juste branché le sera quelques secondes plus tard (hw/nano.py)."""
-    found = [Detected(info, classify(info.product)) for info in enumerate_hid()]
+    found = [_joystick(info) or Detected(info, classify(info.product))
+             for info in enumerate_hid()]
     if nano:
         found += nanos()
     return [d for d in found if include_unknown or d.cockpit]
+
+
+def _joystick(info, est_joystick=None):
+    """Un joystick que Pepit ne connaît pas par son nom devient une manette USB : produit
+    « JOYSTICK » (comme le Nano devient PEPIT-GENERIQUE), son vrai nom gardé dans hid_name.
+    None pour tout le reste (carte connue, clavier, souris…)."""
+    if classify(info.product) is not UNKNOWN:
+        return None                      # la TCA garde son type à elle
+    if est_joystick is None:
+        from .evdev import est_joystick
+    if not est_joystick(info.path):
+        return None
+    nom = info.hid_name or info.product or f"manette {info.vid_pid}"
+    return Detected(HidInfo(info.path, nom, "JOYSTICK", info.manufacturer, info.usb_port,
+                            info.vid_pid), JOYSTICK)
 
 
 def nanos():
