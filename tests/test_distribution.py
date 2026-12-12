@@ -254,5 +254,33 @@ class TestMaj(unittest.TestCase):
                              ["0.2.0", "0.3.0"])          # la précédente est gardée
 
 
+
+class TestAccordMisesAJour(unittest.TestCase):
+    """« Non » au premier lancement n'est pas définitif : la case du menu le change."""
+
+    def setUp(self):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtCore import QSettings
+        with tempfile.NamedTemporaryFile(suffix=".conf", delete=False) as f:
+            self.fichier = f.name
+        self.settings = QSettings(self.fichier, QSettings.IniFormat)
+
+    def tearDown(self):
+        os.unlink(self.fichier)
+
+    def test_changer_d_avis(self):
+        from pepit.gui.maj_dialog import JOUR, Verifieur
+        v = Verifieur(self.settings)
+        self.assertIsNone(v.accord())                         # question pas encore posée
+        self.settings.setValue("maj/accord", False)           # « Non » une version plus tôt
+        self.settings.setValue("maj/derniere", 1000.0)
+        self.assertFalse(v.peut_verifier(maintenant=1000.0 + 2 * JOUR))
+        v.changer_accord(True)                                # coché dans le menu
+        self.assertIs(v.accord(), True)
+        self.assertTrue(v.peut_verifier())                     # tout de suite, sans délai
+        v.changer_accord(False)
+        self.assertIs(v.accord(), False)
+        self.assertFalse(v.peut_verifier())
+
 if __name__ == "__main__":
     unittest.main()

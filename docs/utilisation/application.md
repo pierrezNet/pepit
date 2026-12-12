@@ -26,6 +26,15 @@ La croix de la fenêtre la cache seulement : le cockpit continue de tourner, rel
 
 Sans barre d'icônes (certains bureaux), la fenêtre a son propre menu « Pages », et la fermer arrête Pepit.
 
+## Clair ou sombre
+
+Menu de l'icône Pepit → **« Thème »** :
+
+- **Comme le système** (par défaut) : Pepit prend les couleurs du bureau, fond sombre si le bureau est en mode sombre, blanc sinon ;
+- **Clair** ou **Sombre** : le même aspect sur toutes les machines, quel que soit le bureau.
+
+Le changement s'applique tout de suite, sans relancer Pepit. Sans icône dans la barre du haut, le choix est dans le menu « Pages » de la fenêtre.
+
 ## Les cartes partagées
 
 Chaque carte n'est ouverte qu'une fois, pour toutes les pages : on peut regarder le banc de test pendant que le cockpit tourne, sans que l'un dérange l'autre. Dans la page Cartes, une carte pilotée par le cockpit porte une pastille bleue et un bandeau le rappelle ; une carte qu'il ne fait que lire (manettes des gaz), une pastille bleu clair.

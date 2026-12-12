@@ -5,7 +5,7 @@ pas des promesses : l'ordre peut changer selon vos retours sur le
 [forum](https://avrobb.org/forum/15-pepit). Ce qui est déjà publié est dans
 [CHANGELOG.md](CHANGELOG.md).
 
-Version actuelle : **0.6.0**.
+Version actuelle : **0.6.1**.
 
 ## 0.5 : la fiabilité (faite, 0.5.0)
 
@@ -67,7 +67,8 @@ des fenêtres pour être testée à part.
 ## 0.9 : l'ergonomie, la préparation de la 1.0
 
 - **Une présentation commune** : mêmes couleurs, mêmes fenêtres, mêmes boutons sur toutes
-  les pages.
+  les pages. *(premier pas en 0.6.1 : le thème clair ou sombre au choix, identique sur
+  toutes les machines)*
 - **Des tests de l'interface**, page par page.
 - **Le format des profils relu une dernière fois** avant d'être figé.
 

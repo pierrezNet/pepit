@@ -43,11 +43,19 @@ class Verifieur(QObject):
             parent, "Nouvelles versions de Pepit",
             "Pepit peut vérifier à son lancement, une fois par jour au plus, si une nouvelle"
             " version a été publiée.\n\nC'est une seule requête à GitHub, qui ne transmet rien"
-            " sur vous ni sur votre cockpit. Vous pourrez toujours vérifier à la main (menu de"
-            " l'icône Pepit).\n\nVérifier automatiquement ?",
+            " sur vous ni sur votre cockpit. Vous pourrez changer d'avis à tout moment, et"
+            " vérifier à la main : menu de l'icône Pepit, « Chercher les nouvelles versions au"
+            " lancement ».\n\nVérifier automatiquement ?",
             QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
         self.settings.setValue("maj/accord", rep == QMessageBox.Yes)
         return rep == QMessageBox.Yes
+
+    def changer_accord(self, oui):
+        """Réponse changée (menu de l'icône) ; acceptée : la prochaine vérification peut
+        partir tout de suite, sans attendre le délai d'un jour."""
+        self.settings.setValue("maj/accord", bool(oui))
+        if oui:
+            self.settings.setValue("maj/derniere", 0)
 
     def peut_verifier(self, maintenant=None):
         derniere = float(self.settings.value("maj/derniere", 0) or 0)

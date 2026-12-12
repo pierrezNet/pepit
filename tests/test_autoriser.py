@@ -108,3 +108,20 @@ class TestDemande(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCommandeAffichee(unittest.TestCase):
+    """Le message de la page Périphériques donne le vrai chemin du script."""
+
+    def test_installe(self):
+        from pepit.hw.authorize import script_installation
+        self.assertEqual(
+            script_installation("/home/jo/.local/share/pepit/versions/0.6.0", "/home/jo"),
+            "sudo ~/.local/share/pepit/courante/bin/pepit-installer")
+
+    def test_clone(self):
+        from pepit.hw.authorize import script_installation
+        self.assertEqual(script_installation("/home/jo/simu", "/home/jo"),
+                         "sudo ~/simu/bin/pepit-installer")
+        self.assertEqual(script_installation("/opt/pepit", "/home/jo"),
+                         "sudo /opt/pepit/bin/pepit-installer")

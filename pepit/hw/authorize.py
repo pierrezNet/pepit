@@ -15,6 +15,24 @@ PKEXEC = "/usr/bin/pkexec"
 _LINE = re.compile(r"# pepit ([0-9a-f]{4}):([0-9a-f]{4}) (hidraw|serie|evdev)\s*$")
 
 
+def script_installation(programme=None, maison=None):
+    """La commande à taper pour installer l'assistant, avec le vrai chemin du script :
+    « sudo ~/.local/share/pepit/courante/bin/pepit-installer » une fois Pepit installé
+    (le lien « courante » suit les mises à jour), le chemin du clone sinon."""
+    from pathlib import Path
+    from .. import chemins
+    programme = Path(programme or chemins.PROGRAMME)
+    maison = str(maison or Path.home())
+    if programme.parent.name == "versions":            # installé par installer-pepit.sh
+        script = programme.parent.parent / "courante" / "bin" / "pepit-installer"
+    else:
+        script = programme / "bin" / "pepit-installer"
+    texte = str(script)
+    if texte.startswith(maison + os.sep):
+        texte = "~" + texte[len(maison):]
+    return f"sudo {texte}"
+
+
 def installed(helper=HELPER, policy=POLICY, pkexec=PKEXEC):
     """L'assistant est-il installé (sudo bin/pepit-installer) ?"""
     return os.access(helper, os.X_OK) and os.path.exists(policy) and os.access(pkexec, os.X_OK)

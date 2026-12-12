@@ -7,6 +7,7 @@ connectées aux serveurs IOCP du cockpit (hw/network.py) et tient l'historique.
 La page ne fait qu'afficher ce qu'il a relevé.
 """
 
+import html
 import time
 
 from PySide6.QtCore import QObject, QProcess, QSettings, Qt, QTimer, Signal
@@ -148,7 +149,8 @@ class PeripheriquesPage(QMainWindow):
         self.setup_note = QLabel(
             "Le bouton « Autoriser » ouvre l'accès à un périphérique sans mot de passe. Il"
             " demande une installation unique, à lancer dans un terminal après avoir lu le"
-            " script :  <b>sudo bin/pepit-installer</b>  puis relancer Pepit.")
+            f" script :  <b>{html.escape(authorize.script_installation())}</b>  puis relancer"
+            " Pepit.")
         self.setup_note.setWordWrap(True)
         self.setup_note.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.setup_note.setStyleSheet("background:#f0c040; color:#111; padding:6px;")
@@ -473,7 +475,8 @@ class PeripheriquesPage(QMainWindow):
         kinds = ", ".join(authorize.kinds_needed(dev))
         if not authorize.installed():
             button.setEnabled(False)
-            button.setToolTip("Installez d'abord l'assistant : sudo bin/pepit-installer")
+            button.setToolTip("Installez d'abord l'assistant : "
+                              + authorize.script_installation())
         else:
             button.setEnabled(not busy)
             button.setToolTip(f"Ouvrir l'accès ({kinds}) à tous les « {dev.name} »"

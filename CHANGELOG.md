@@ -3,6 +3,21 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.6.1
+
+**Clair ou sombre au choix, et revenir sur un « Non » aux mises à jour**
+
+- **Thème au choix** : menu de l'icône Pepit → « Thème » : comme le système, clair ou
+  sombre. Appliqué tout de suite, sans relancer. Clair et sombre ont le même aspect sur
+  toutes les machines, quel que soit le bureau ; « comme le système » reprend ses couleurs
+  (fond blanc si le bureau est en mode clair).
+- **Les mises à jour, même après un « Non »** : la case « Chercher les nouvelles versions
+  au lancement » (menu de l'icône) change la réponse donnée au premier lancement. Cochée,
+  Pepit vérifie aussitôt.
+- **Page Périphériques** : la commande d'installation de l'assistant « Autoriser » donne
+  le bon chemin pour une version installée
+  (`sudo ~/.local/share/pepit/courante/bin/pepit-installer`).
+
 ## 0.6.0
 
 **X-Plane sur une autre machine, et le GNS 430 sur l'écran du radar**

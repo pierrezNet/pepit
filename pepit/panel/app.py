@@ -1231,6 +1231,8 @@ class PanelWindow(QMainWindow):
 def main():
     prepare()
     app = QApplication(sys.argv)
+    from ..gui import theme
+    theme.appliquer(app, theme.lire(QSettings("pepit", "app")))
     path = sys.argv[1] if len(sys.argv) > 1 else "config/avions/rj85-simule"
     win = PanelWindow(path)
     win.show()

@@ -381,6 +381,8 @@ class MainWindow(QMainWindow):
 def main():
     prepare()
     app = QApplication(sys.argv)
+    from . import theme
+    theme.appliquer(app, theme.lire(QSettings("pepit", "app")))
     hub = DeviceHub()
     win = MainWindow(hub)
     win.show()

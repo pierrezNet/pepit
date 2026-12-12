@@ -346,7 +346,7 @@ Le même écran 480 × 320 que le radar (carte `SERIE`, programme `arduino/radar
 
 <figure markdown>
 ![L'écran du radar en mode GNS 430 : COM 2 et VLOC 2, barre du CDI, DIS, DTK, BRG, GS, TRK, ETE, et dessous COM 1, NAV 1 et le transpondeur](../assets/images/ecran-radar-gns430.jpg)
-<figcaption>L'écran du radar du BAe 146, dans le profil C172 : la page NAV du GNS 430 n° 2. Au sol, sans point actif : DIS, DTK, BRG et ETE en tirets. « X-PLANE ? » : X-Plane ne répond plus, la page garde les dernières valeurs reçues.</figcaption>
+<figcaption>L'écran du radar du BAe 146, dans le profil C172 : la page NAV du GNS 430 n° 2. Au sol, X-Plane connecté, sans point actif : DIS, DTK, BRG et ETE en tirets.</figcaption>
 </figure>
 
 ```yaml

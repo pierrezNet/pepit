@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMainWindow, Q
                                QMessageBox, QPushButton, QStackedWidget, QSystemTrayIcon,
                                QVBoxLayout, QWidget)
 
-from ..gui import erreurs
+from ..gui import erreurs, theme
 from ..gui.peripheriques import PeripheriquesPage, UsbWatcher
 from ..gui.qtenv import prepare
 from ..gui.winstate import forget, remember
@@ -324,6 +324,8 @@ class Pepit(QObject):
                 menu.addAction(action)
             menu.addSeparator()
             menu.addAction(self._maj_action)
+            menu.addAction(self._maj_auto)
+            menu.addMenu(self._theme_menu)
             menu.addAction(self._diag_action)
         self.profile = profile or settings().value("profil", DEFAULT_PROFILE)
         if not profile and not os.path.isdir(os.path.join(ROOT, self.profile)):
@@ -335,6 +337,7 @@ class Pepit(QObject):
         self.maj = Verifieur(settings(), self)
         self.maj.resultat.connect(self._maj_resultat)
         self._maj_manuelle = False
+        self._maj_auto_montrer()
         QTimer.singleShot(4000, self._maj_au_lancement)
         QTimer.singleShot(1500, self._quoi_de_neuf)
         # un fichier du profil modifié (à la main, dans un éditeur) : le profil est relu tout
@@ -465,8 +468,13 @@ class Pepit(QObject):
             self._actions[name] = action
         self._maj_action = QAction("Vérifier les mises à jour", self)
         self._maj_action.triggered.connect(self.maj_menu)
+        # la réponse donnée au premier lancement, qu'on peut changer ici
+        self._maj_auto = QAction("Chercher les nouvelles versions au lancement", self)
+        self._maj_auto.setCheckable(True)
+        self._maj_auto.toggled.connect(self._maj_auto_change)
         self._diag_action = QAction("Rapport de diagnostic (pour le forum)…", self)
         self._diag_action.triggered.connect(self.diagnostic)
+        self._theme_menu = self._menu_theme()
         if not QSystemTrayIcon.isSystemTrayAvailable():
             return None
         tray = QSystemTrayIcon(QIcon(str(ICON)), self)
@@ -480,6 +488,8 @@ class Pepit(QObject):
         menu.addAction(xplane)
         menu.addSeparator()
         menu.addAction(self._maj_action)
+        menu.addAction(self._maj_auto)
+        menu.addMenu(self._theme_menu)
         menu.addAction(self._diag_action)
         menu.addSeparator()
         quit_action = QAction("Quitter Pepit", menu)
@@ -492,6 +502,24 @@ class Pepit(QObject):
         tray.show()
         return tray
 
+    def _menu_theme(self):
+        """Sous-menu « Thème » : comme le système, clair ou sombre (appliqué tout de suite)."""
+        menu = QMenu("Thème")
+        group = QActionGroup(menu)
+        group.setExclusive(True)
+        actuel = theme.lire(settings())
+        for nom, texte in theme.CHOIX.items():
+            action = QAction(texte, group)
+            action.setCheckable(True)
+            action.setChecked(nom == actuel)
+            action.triggered.connect(lambda _=False, n=nom: self.changer_theme(n))
+            menu.addAction(action)
+        return menu
+
+    def changer_theme(self, nom):
+        settings().setValue(theme.CLE, nom)
+        theme.appliquer(self.app, nom)
+
     # ------------------------------------------------------------ nouvelles versions
     def _maj_au_lancement(self):
         """Version installée : demander une fois l'accord, puis vérifier (une fois par jour)."""
@@ -500,8 +528,23 @@ class Pepit(QObject):
             return                               # clone git : on se met à jour par git pull
         if self.maj.accord() is None:
             self.maj.demander_accord(self.window if self.window.isVisible() else None)
+            self._maj_auto_montrer()
         if self.maj.peut_verifier():
             self.maj.verifier()
+
+    def _maj_auto_montrer(self):
+        """La case du menu suit la réponse enregistrée ; grisée dans un clone git."""
+        from .. import maj
+        self._maj_auto.blockSignals(True)
+        self._maj_auto.setChecked(self.maj.accord() is True)
+        self._maj_auto.blockSignals(False)
+        self._maj_auto.setEnabled(maj.installation() is not None)
+
+    def _maj_auto_change(self, oui):
+        from .. import maj
+        self.maj.changer_accord(oui)
+        if oui and maj.installation() is not None and not os.environ.get(devmode.DEV):
+            self.maj.verifier()                  # on vient d'accepter : vérifier tout de suite
 
     def _quoi_de_neuf(self):
         """Premier lancement après une mise à jour : ce qui a changé depuis la version
@@ -622,6 +665,7 @@ def main(argv=None):
     app = QApplication(sys.argv[:1])
     app.setApplicationName("Pepit")
     traduire_qt(app)
+    theme.appliquer(app, theme.lire(settings()))      # avant la première fenêtre
     CHRONO.etape("Qt")
     from .lenteurs import Sentinelle             # sablier : noter où l'interface bloque
     sentinelle = Sentinelle().demarrer(app)
