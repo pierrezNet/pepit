@@ -250,6 +250,11 @@ def parse(data, calibrations=None):
                             catalogue = _catalogue(data)
                         cspec = dict(cspec, cadrans=_poser(catalogue, cspec.get("cadrans"),
                                                            dictionary, f"{iid}.{name}"))
+                        if isinstance(cspec.get("eclairage"), dict):     # fonctions → datarefs
+                            cspec["eclairage"] = {
+                                k: v if k == "seuil" else
+                                catalogue.brancher(v, dictionary, f"{iid}.{name}.eclairage.{k}")
+                                for k, v in cspec["eclairage"].items()}
                     ctrl = controls.make(name, cspec)
                 except (DictionaryError, CadranError) as e:
                     raise ConfigError(str(e)) from None

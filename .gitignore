@@ -11,6 +11,7 @@ webcam.jpg
 # … sauf les images retenues pour la documentation
 !docs/assets/images/*.png
 !docs/assets/images/*.jpg
+!docs/assets/images/cadrans/*.png
 
 # Anciens scripts et logiciels propriétaires (FDbus, pilotes EFDE) : jamais publiés
 archives/

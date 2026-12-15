@@ -174,7 +174,7 @@ class TestModeles(unittest.TestCase):
         self.c = Catalogue.fourni()
 
     def test_horizon(self):
-        m = self.c.modeles["bae146.horizon"]
+        m = self.c.modeles["exemple.horizon"]
         v = dict.fromkeys(m.entrees())
         e = m.etat(v, False)
         self.assertTrue(e["panne"])
@@ -186,7 +186,7 @@ class TestModeles(unittest.TestCase):
         self.assertTrue(e["dv"] and not e["panne"])
 
     def test_anemometre(self):
-        m = self.c.modeles["bae146.anemometre"]
+        m = self.c.modeles["exemple.anemometre"]
         e = m.etat({"vitesse": 140.0, "consigne": None, "altitude": 30000.0}, True)
         self.assertAlmostEqual(e["angle"], 112)
         self.assertIsNone(e["consigne"])
@@ -197,7 +197,7 @@ class TestModeles(unittest.TestCase):
         self.assertEqual([t for _, t in exterieure["chiffres"]], ["60", "80", "100", "120", "140"])
 
     def test_hsi_rmi_radioaltimetre(self):
-        hsi = self.c.modeles["bae146.hsi"]
+        hsi = self.c.modeles["exemple.hsi"]
         v = dict.fromkeys(hsi.entrees())
         v.update(cap=355.0, ecart=9.0, ecart_affiche=1, miles=7.3, miles_recu=1, vitesse_sol=245.4)
         e = hsi.etat(v, True)
@@ -258,7 +258,8 @@ class TestSvg(unittest.TestCase):
         m = c.modeles["x.svg"]
         self.assertEqual(m.taille, (40.0, 20.0))
         self.assertEqual(m.mobiles, ["aiguille", "voyant"])
-        self.assertEqual(set(m.calques), {"", "aiguille", "voyant", "verre"})
+        self.assertEqual(m.ordre, ["#0", "aiguille", "voyant", "verre"])   # verre : dessus
+        self.assertEqual(set(m.calques), set(m.ordre))
         self.assertTrue(m.entrees()["cap"].angle and m.entrees()["cap"].lisse)
         self.assertFalse(m.entrees()["alarme"].lisse)
         e = m.etat({"cap": 90.0, "assiette": 10.0, "alarme": 0}, True)
@@ -266,6 +267,173 @@ class TestSvg(unittest.TestCase):
                                                       ("translation", 0.0, 5.0)])])
         e = m.etat({"cap": None, "assiette": None, "alarme": 1}, True)
         self.assertEqual([el for el, _ in e["mobiles"]], ["aiguille", "voyant"])
+
+    def test_eclaires(self):
+        c = Catalogue()
+        c.extend({"x.svg": self.entree(eclaires=["calque", "fond"])}, "essai.yaml",
+                 self.dossier.name)
+        m = c.modeles["x.svg"]
+        self.assertEqual(set(m.lueurs), {"#0", "aiguille"})         # aiguille : par son groupe
+        ids = {el.get("id") for el in ET.fromstring(m.lueurs["#0"]).iter()}
+        self.assertIn("fond", ids)
+        self.assertFalse({"aiguille", "voyant", "verre"} & ids)    # ce qui bouge : à part
+        c.extend({"y.svg": self.entree()}, "essai.yaml", self.dossier.name)
+        self.assertEqual(c.modeles["y.svg"].lueurs, {})
+        with self.assertRaises(CadranError) as e:
+            c.extend({"z.svg": self.entree(eclaires=["calk"])}, "essai.yaml", self.dossier.name)
+        self.assertIn("eclaires", str(e.exception))
+
+    def test_ordre_fenetre_repos_absent(self):
+        """Ce qui bouge reste à sa place dans la pile (dessous si dessiné dessous) ; un
+        calque masqué est montré par Pepit ; sans valeur : repos, ou drapeau « absent »."""
+        svg = SVG.replace('<g id="fond">', '<g id="boule"><rect width="40" height="40"/></g>'
+                          '<g id="fond">').replace(
+            '<circle id="voyant"', '<g style="display:none"><circle id="voyant"').replace(
+            'fill="red"/>', 'fill="red"/></g>')
+        Path(self.dossier.name, "b.svg").write_text(svg, encoding="utf-8")
+        mouvements = [{"element": "boule", "entree": "assiette", "repos": 0,
+                       "translation": [[-10, [0, -10]], [10, [0, 10]]]},
+                      {"element": "aiguille", "entree": "cap", "rotation": [[0, 0], [360, 360]]},
+                      {"element": "voyant", "entree": "cap", "visible": "absent"}]
+        c = Catalogue()
+        c.extend({"b.svg": self.entree(svg="b.svg", dessus=None, mouvements=mouvements,
+                                       fenetres={"boule": [20, 10, 8]},
+                                       entrees={"assiette": None, "cap": None})},
+                 "essai.yaml", self.dossier.name)
+        m = c.modeles["b.svg"]
+        self.assertEqual(m.ordre, ["boule", "#1", "aiguille", "voyant", "#3"])
+        self.assertNotIn(b"display", m.calques["voyant"])
+        self.assertEqual(m.fenetres, {"boule": (20.0, 10.0, 8.0)})
+        e = dict(m.etat({"assiette": None, "cap": None}, False)["mobiles"])
+        self.assertEqual(e["boule"], [("translation", 0.0, 0.0)])      # repos
+        self.assertIn("voyant", e)                                      # pas de valeur
+        e = dict(m.etat({"assiette": 5.0, "cap": 90.0}, True)["mobiles"])
+        self.assertEqual(e["boule"], [("translation", 0.0, 5.0)])
+        self.assertNotIn("voyant", e)
+        for champs, attendu in (({"fenetres": {"fond": [1, 2, 3]}}, "n'est pas un élément"),
+                                ({"fenetres": {"boule": [1, 2]}}, "fenetres.boule"),
+                                ({"mouvements": [dict(mouvements[2], repos=0)]}, "repos")):
+            with self.subTest(attendu=attendu), self.assertRaises(CadranError) as err:
+                c.extend({"x.svg": self.entree(**{"svg": "b.svg", "dessus": None,
+                                                  "mouvements": mouvements,
+                                                  "entrees": {"assiette": None, "cap": None},
+                                                  **champs})}, "essai.yaml", self.dossier.name)
+            self.assertIn(attendu, str(err.exception))
+
+    def test_sous_groupe_eclaire(self):
+        """Dans un élément qui bouge, seul le sous-groupe cité luit (les traits de la
+        boule, pas son ciel)."""
+        svg = SVG.replace('<g id="fond">', '<g id="boule"><rect id="ciel" width="40" height="20"/>'
+                          '<g id="traits"><line x1="0" y1="10" x2="40" y2="10"/></g></g>'
+                          '<g id="fond">')
+        Path(self.dossier.name, "s.svg").write_text(svg, encoding="utf-8")
+        c = Catalogue()
+        c.extend({"s.svg": self.entree(
+            svg="s.svg", dessus=None, eclaires=["traits"], entrees={"assiette": None},
+            mouvements=[{"element": "boule", "entree": "assiette",
+                         "translation": [[-10, [0, -10]], [10, [0, 10]]]}])},
+            "essai.yaml", self.dossier.name)
+        m = c.modeles["s.svg"]
+        self.assertEqual(set(m.lueurs), {"boule"})
+        ids = {el.get("id") for el in ET.fromstring(m.lueurs["boule"]).iter()}
+        self.assertIn("traits", ids)
+        self.assertNotIn("ciel", ids)
+
+    def test_ombre(self):
+        """Les projecteurs n'atteignent pas ce qui est à l'ombre : une pièce entière, ou une
+        partie du fond."""
+        svg = SVG.replace('<g id="fond">', '<g id="fond"><g id="trou"><rect width="5" height="5"/></g>')
+        Path(self.dossier.name, "o.svg").write_text(svg, encoding="utf-8")
+        c = Catalogue()
+        c.extend({"o.svg": self.entree(svg="o.svg", ombre=["aiguille", "trou"])},
+                 "essai.yaml", self.dossier.name)
+        m = c.modeles["o.svg"]
+        self.assertNotIn("aiguille", m.projetes)
+        self.assertEqual(m.projetes["voyant"], [(m.calques["voyant"], 1.0)])
+        (xml, part), = m.projetes["#0"]
+        self.assertNotIn("trou", {el.get("id") for el in ET.fromstring(xml).iter()})
+        self.assertIn(b'id="trou"', m.calques["#0"])
+        c.extend({"p.svg": self.entree(svg="o.svg", ombre={"trou": 0.2})},
+                 "essai.yaml", self.dossier.name)                 # 20 % d'ombre
+        self.assertEqual([p for _, p in c.modeles["p.svg"].projetes["#0"]], [0.8, 1.0])
+        with self.assertRaises(CadranError) as e:
+            Catalogue().extend({"o.svg": self.entree(svg="o.svg", ombre=["tru"])},
+                               "essai.yaml", self.dossier.name)
+        self.assertIn("ombre", str(e.exception))
+        with self.assertRaises(CadranError) as e:
+            Catalogue().extend({"o.svg": self.entree(svg="o.svg", ombre={"trou": 2})},
+                               "essai.yaml", self.dossier.name)
+        self.assertIn("de 0 à 1", str(e.exception))
+
+    def test_horizon_svg(self):
+        """L'horizon du 146 : la boule sous le cadre, vue par la fenêtre ; ATT sans X-Plane."""
+        m = Catalogue.fourni().modeles["bae146.horizon"]
+        self.assertEqual(m.ordre[0], "boule")
+        self.assertIn("boule", m.fenetres)
+        v = dict.fromkeys(m.entrees())
+        e = dict(m.etat(v, False)["mobiles"])
+        self.assertIn("drapeau_att", e)
+        self.assertNotIn("drapeau_gs", e)
+        self.assertEqual(e["boule"], [("translation", 0.0, 0.0), ("rotation", 0.0, 63.5, 63.5)])
+        v.update(assiette=10.0, inclinaison=20.0)
+        e = dict(m.etat(v, True)["mobiles"])
+        self.assertNotIn("drapeau_att", e)
+        self.assertEqual(e["boule"], [("translation", 0.0, 10.0), ("rotation", -20.0, 63.5, 63.5)])
+
+    def test_texte(self):
+        """Un <text> du dessin affiche une valeur (« 0.0 » : 12.4) ; vide sans valeur."""
+        self.assertEqual(cadrans.format_texte("00.0", "o"), (2, 1))
+        self.assertEqual(cadrans.ecrire_texte(7.26, (2, 1)), "07.3")
+        self.assertEqual(cadrans.ecrire_texte(245.4, (1, 0)), "245")
+        self.assertEqual(cadrans.ecrire_texte(None, (1, 0)), "")
+        svg = SVG.replace('<circle id="verre"', '<text id="miles" x="5" y="18"><tspan>88.8</tspan>'
+                          '</text><circle id="verre"')
+        Path(self.dossier.name, "t.svg").write_text(svg, encoding="utf-8")
+        c = Catalogue()
+        c.extend({"t.svg": self.entree(
+            svg="t.svg", entrees={"dme": None, "recu": None},
+            mouvements=[{"element": "miles", "entree": "recu", "visible": [1, 1], "repos": 1},
+                        {"element": "miles", "entree": "dme", "texte": "0.0"}])},
+            "essai.yaml", self.dossier.name)
+        m = c.modeles["t.svg"]
+        self.assertFalse(m.entrees()["dme"].lisse)                 # pas d'animation des chiffres
+        e = m.etat({"dme": 12.44, "recu": None}, True)               # repos 1 : affiché
+        self.assertEqual((e["textes"], dict(e["mobiles"])), ({"miles": "12.4"}, {"miles": []}))
+        self.assertEqual(m.etat({"dme": 12.44, "recu": 0}, True)["mobiles"], [])
+        xml = ET.fromstring(m.calque_texte("miles", "12.4"))
+        self.assertEqual("".join(xml.itertext()).strip(), "12.4")
+        for mouvement, attendu in (({"element": "fond", "entree": "dme", "texte": "0.0"},
+                                    "ne contient pas de texte"),
+                                   ({"element": "miles", "entree": "dme", "texte": "#.#"},
+                                    "un 0 par chiffre"),
+                                   ({"element": "miles", "entree": "dme", "visible": "absent",
+                                     "repos": 0}, "repos")):
+            with self.subTest(attendu=attendu), self.assertRaises(CadranError) as err:
+                Catalogue().extend({"t.svg": self.entree(svg="t.svg", entrees={"dme": None},
+                                                         mouvements=[mouvement])},
+                                   "essai.yaml", self.dossier.name)
+            self.assertIn(attendu, str(err.exception))
+
+    def test_hsi_svg(self):
+        """Le HSI du 146 : la rose tourne à l'envers du cap, la flèche de sa route moins le
+        cap ; sans X-Plane, nord en haut, drapeaux HDG et NAV, fenêtres vides."""
+        m = Catalogue.fourni().modeles["bae146.hsi"]
+        v = dict.fromkeys(m.entrees())
+        e = m.etat(v, False)
+        mobiles = dict(e["mobiles"])
+        self.assertTrue({"drapeau_hdg", "drapeau_nav", "rose"} <= set(mobiles))
+        self.assertFalse({"barre_ecart", "index_cap", "aiguille_rnav", "drapeau_vert"} & set(mobiles))
+        self.assertEqual(e["textes"], {"texte_distance": "", "texte_vitesse_sol": ""})
+        v.update(cap=45.0, route=70.0, consigne=90.0, ecart=-1.0, ecart_affiche=1, vers=2,
+                 miles=7.3, miles_recu=1, vitesse_sol=245.4)
+        e = m.etat(v, True)
+        mobiles = dict(e["mobiles"])
+        self.assertFalse({"drapeau_hdg", "drapeau_nav"} & set(mobiles))
+        self.assertEqual(mobiles["rose"], [("rotation", -45.0, 63.5, 75.0)])
+        self.assertEqual(sum(op[1] for op in mobiles["index_cap"]), 45.0)
+        self.assertEqual(mobiles["barre_ecart"][0], ("translation", -6.5, 0.0))
+        self.assertEqual(sum(op[1] for op in mobiles["indicateur_to_from"]), 180.0 + 25.0)
+        self.assertEqual(e["textes"], {"texte_distance": "7.3", "texte_vitesse_sol": "245"})
 
     def test_erreurs(self):
         mouvement = {"element": "aiguille", "entree": "cap", "rotation": [[0, 0], [1, 1]]}
@@ -323,6 +491,60 @@ class TestPlanche(unittest.TestCase):
         p.essai = True
         self.assertIn("Mire", p.poll(1))
 
+    def test_lumiere_reglee(self):
+        """Lumière de l'écran : nuit ou jour forcés même sans X-Plane ; avec X-Plane,
+        l'intensité tempère le bouton de rétroéclairage."""
+        e = {"jour": ("j", 1.0), "lampe": ("l", 1.0)}
+        p = Planche("p", self.poses([0, 0]), eclairage=e)
+        self.assertEqual(p.cible_lumiere(), (1.0, 0.0))             # X-Plane absent : jour
+        p.regler_lumiere("nuit", 0.6)
+        self.assertEqual(p.cible_lumiere(), (0.0, 0.6))
+        self.assertIn("nuit, lampe à 60 %", p.poll(0))
+        p.essai = True
+        self.assertEqual(p.cible_lumiere(), (0.0, 0.6))             # mire de nuit aussi
+        p.essai, p.sim_connected = False, True
+        p.regler_lumiere("simulateur", 0.5)
+        p.on_sim("j", 0.0, 0)
+        p.on_sim("l", 0.8, 0)
+        self.assertEqual(p.cible_lumiere(), (0.0, 0.4))             # bouton 0,8 × 50 %
+        p.regler_lumiere("jour", 0.5)
+        self.assertEqual(p.cible_lumiere(), (1.0, 0.0))
+        self.assertTrue(p.poll(0).endswith("; jour"))
+        p.regler_lumiere("nuit", 7)
+        self.assertEqual(p.intensite, 1.0)                           # borné
+        with self.assertRaises(ValueError):
+            p.regler_lumiere("crepuscule", 0.5)
+        p.etat(0.0)
+        p.etat(5.0)                                                  # fondu terminé
+        self.assertAlmostEqual(p.lumiere[1], 1.0, places=5)
+
+    def test_eclairage(self):
+        from pepit.logic.planche import NUIT, eclat, lumiere
+        self.assertEqual(lumiere(None, None), (1.0, 0.0))           # sans valeurs : de jour
+        self.assertEqual(lumiere(0.78, 0.5), (1.0, 0.5))            # midi : plein jour
+        self.assertEqual(lumiere(0.0, 0.8, 28.0, 18.0), (0.0, 0.8))
+        self.assertEqual(lumiere(0.0, 0.8, 12.0, 18.0), (0.0, 0.0))  # barre trop faible
+        self.assertEqual(lumiere(0.0, 0.8, None, 18.0), (0.0, 0.0))
+        self.assertEqual((eclat(1.0), eclat(0.0)), (1.0, NUIT))
+        e = {"jour": ("j", 1.0), "lampe": ("l", 1.0), "alimentation": ("v", 1.0), "seuil": 18}
+        p = Planche("p", self.poses([0, 0]), eclairage=e)
+        self.assertEqual(p.sim_datarefs(), ["a/v", "j", "l", "v"])
+        p.sim_connected = True
+        for ref, v in (("j", 0.0), ("l", 1.0), ("v", 28.0)):
+            p.on_sim(ref, v, 0.0)
+        p.etat(0.0)
+        self.assertEqual(p.lumiere, (1.0, 0.0))                     # fondu : pas d'un coup
+        p.etat(0.3)
+        self.assertTrue(0.3 < p.lumiere[0] < 0.4 and 0.6 < p.lumiere[1] < 0.7, p.lumiere)
+        p.etat(5.0)
+        self.assertAlmostEqual(p.lumiere[0], 0.0, places=3)
+        p.essai = True                                              # la mire : de jour
+        p.etat(10.0)
+        self.assertAlmostEqual(p.lumiere[0], 1.0, places=3)
+        for mauvais in ({"soleil": ("s", 1)}, {"alimentation": ("v", 1.0)}):
+            with self.assertRaises(ValueError):
+                Planche("p", self.poses([0, 0]), eclairage=mauvais)
+
     def test_profil_146(self):
         from pepit.logic import config
         c = config.load("config/avions/bae146-jf")
@@ -337,6 +559,9 @@ class TestPlanche(unittest.TestCase):
         freins = {p.nom: p.refs for p in ctrl.poses if p.cadran == "bae146.frein"}
         self.assertEqual(freins["frein_bas"]["gauche"], ("thranda/brakes/brakePSI_RL", 1.0))
         self.assertIsNotNone(c.cadrans)
+        self.assertEqual(ctrl.eclairage["lampe"],
+                         ("sim/cockpit2/switches/instrument_brightness_ratio[3]", 1.0))
+        self.assertEqual(ctrl.eclairage["seuil"], 18.0)
 
     def test_cadrans_de_l_avion(self):
         """Un avion ajoute ses cadrans (section cadrans:), SVG dans son dossier."""
@@ -377,11 +602,11 @@ class TestDessin(unittest.TestCase):
                 self.assertGreater(len(couleurs), 3)                # quelque chose est dessiné
 
     def test_svg_tourne(self):
-        """Le cadran SVG d'exemple : l'aiguille n'est pas au même endroit à 0 et à 4000 psi."""
+        """Le frein du 146 en SVG : les aiguilles ne sont pas au même endroit à 0 et à 4000 psi."""
         from PySide6.QtCore import QRectF
         from PySide6.QtGui import QImage, QPainter
         from pepit.panel.cadrans import dessiner_cadran
-        m = Catalogue.fourni().modeles["exemple.frein"]
+        m = Catalogue.fourni().modeles["bae146.frein"]
         images = []
         for psi in (0, 4000):
             img = QImage(208, 208, QImage.Format_ARGB32)
@@ -392,6 +617,29 @@ class TestDessin(unittest.TestCase):
             p.end()
             images.append(img)
         self.assertNotEqual(images[0], images[1])
+
+    def test_projecteurs(self):
+        """La nuit, les projecteurs éclairent toute la planche en ambre, selon la lampe ;
+        de jour, rien ne change."""
+        from pepit.panel.cadrans import projecteur, voile
+        self.assertEqual(projecteur(1.0, 1.0), 0.0)
+        self.assertEqual(voile(1.0, 1.0).getRgb()[:3], (255, 255, 255))
+        noir, eclaire = voile(0.05, 0.0), voile(0.05, 1.0)
+        self.assertEqual(len(set(noir.getRgb()[:3])), 1)             # gris : la nuit seule
+        self.assertGreater(eclaire.red(), eclaire.blue())            # ambre
+        self.assertGreater(eclaire.blue(), noir.blue())
+
+    def test_svg_sans_dessus(self):
+        """Sans calque « dessus », le fond garde tout ce qui n'a pas d'id (régression : un
+        id None retirait tous les éléments sans id) ; l'aiguille suit la loi des nœuds."""
+        m = Catalogue.fourni().modeles["bae146.anemometre"]
+        self.assertIsNone(m.dessus)
+        self.assertIn(b'id="graduations"', m.calques["#0"])
+        self.assertGreater(len(m.calques["#0"]), 10000)
+        e = m.etat(dict.fromkeys(m.entrees(), None) | {"vitesse": 200.0}, True)
+        ops = dict(e["mobiles"])
+        self.assertAlmostEqual(ops["aiguille_vitesse"][0][1], 183.8)
+        self.assertEqual(ops["aiguille_vitesse"][0][2:], (41.5, 41.5))
 
     def test_planche_au_repos_et_en_essai(self):
         from PySide6.QtCore import QRectF
@@ -408,6 +656,60 @@ class TestDessin(unittest.TestCase):
             peintre.end()
             centre = img.pixelColor(216, 250)
             self.assertNotEqual((centre.red(), centre.green(), centre.blue()), (0, 0, 0))
+
+    def test_onglet_lumiere(self):
+        """L'onglet de la planche règle sa lumière et la garde (config/ecrans.yaml)."""
+        from unittest import mock
+        from PySide6.QtWidgets import QApplication
+        from pepit.hw import screens
+        from pepit.logic import config
+        from pepit.panel.planche import PlancheWidget
+        QApplication.instance() or QApplication([])
+        p = config.load("config/avions/bae146-jf").instruments["planche"].controls["planche"]
+        gardes = {"planche": screens.ScreenSetup(lumiere="nuit", intensite=40)}
+        with mock.patch.object(screens, "load_screens", return_value=gardes), \
+                mock.patch.object(screens, "save_screens") as sauver:
+            w = PlancheWidget(p)
+            self.assertEqual((p.mode_lumiere, p.intensite), ("nuit", 0.4))   # relu
+            sauver.assert_not_called()
+            w.intensite.setValue(70)
+            self.assertEqual(p.intensite, 0.7)
+            w.mode_lumiere.setCurrentIndex(w.mode_lumiere.findData("jour"))
+            self.assertEqual(p.mode_lumiere, "jour")
+            self.assertFalse(w.intensite.isEnabled())
+            garde = sauver.call_args[0][0]["planche"]
+            self.assertEqual((garde.lumiere, garde.intensite, garde.output), ("jour", 70, ""))
+            w.margins[0].setValue(12)                    # le cadrage garde la lumière
+            garde = sauver.call_args[0][0]["planche"]
+            self.assertEqual((garde.margins[0], garde.lumiere), (12, "jour"))
+            w.window.close()
+
+    def test_nuit_et_lampe(self):
+        """De nuit la planche s'assombrit ; la lampe allumée, le frein SVG s'éclaire."""
+        from PySide6.QtCore import QRectF
+        from PySide6.QtGui import QImage, QPainter
+        from pepit.logic import config
+        from pepit.panel.planche import dessiner
+        p = config.load("config/avions/bae146-jf").instruments["planche"].controls["planche"]
+        p.sim_connected = True
+
+        def rendu(jour, lampe):
+            for ref, v in ((p.eclairage["jour"][0], jour), (p.eclairage["lampe"][0], lampe),
+                           (p.eclairage["alimentation"][0], 28.0)):
+                p.on_sim(ref, v, 0.0)
+            p._t = None
+            p.etat(0.0)
+            p.etat(10.0)
+            img = QImage(270, 322, QImage.Format_RGB32)
+            img.fill(0)
+            peintre = QPainter(img)
+            dessiner(peintre, p, QRectF(0, 0, 270, 322))
+            peintre.end()
+            return sum(img.pixelColor(x, y).red() for x in range(215, 270, 3)
+                       for y in range(190, 300, 3))
+        jour, nuit, lampe = rendu(0.8, 0.0), rendu(0.0, 0.0), rendu(0.0, 1.0)
+        self.assertLess(nuit, jour / 5)
+        self.assertGreater(lampe, nuit * 2)
 
     def test_exports(self):
         import contextlib

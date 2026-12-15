@@ -11,9 +11,52 @@
 
 cadrans:
   bae146.horizon:
-    description: horizon artificiel (ADI) du commandant, directeur de vol, glide, localizer, bille
-    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
-    dessin: horizon
+    description: >-
+      horizon artificiel (ADI) du commandant : boule, échelle de roulis, barres du
+      directeur de vol, glide, localizer, bille, drapeaux
+    avion: BAe 146-200
+    dessin: svg
+    svg: svg/bae146-horizon.svg      # 127 × 133 mm, centre de la boule (63,5 ; 63,5)
+    eclaires: [reperes, boule_ciel, boule_graduations, symbole_avion, aiguille_roulis,
+               barre_fd_tangage, barre_fd_roulis, barre_v, aiguille_gs, aiguille_loc,
+               index_vitesse]                # le ciel éclairé, la terre presque noire la nuit
+    ombre: {boule: 0.7}              # au fond de l'instrument : moitié des projecteurs
+    fenetres:                        # la boule et les barres ne se voient que dans la fenêtre
+      boule: [63.5, 63.5, 39.5]
+      barre_fd_tangage: [63.5, 63.5, 39.5]
+      barre_fd_roulis: [63.5, 63.5, 39.5]
+      barre_v: [63.5, 63.5, 39.5]
+    mouvements:
+      # la boule : l'assiette la fait descendre (1 mm par degré), puis elle tourne
+      - {element: boule, entree: assiette, translation: [[-30, [0, -30]], [30, [0, 30]]], repos: 0}
+      - {element: boule, entree: inclinaison, rotation: &roulis [[-180, 180], [180, -180]],
+         pivot: [63.5, 63.5], cyclique: true, repos: 0}
+      - {element: aiguille_roulis, entree: inclinaison, rotation: *roulis, pivot: [63.5, 63.5],
+         cyclique: true, repos: 0}
+      # directeur de vol : barres croisées quand il est en service
+      - {element: barre_fd_tangage, entree: fd_mode, visible: [1, 2]}
+      - {element: barre_fd_tangage, entree: fd_assiette, translation: [[-15, [0, 15]], [15, [0, -15]]],
+         repos: 0}
+      - {element: barre_fd_roulis, entree: fd_mode, visible: [1, 2]}
+      - {element: barre_fd_roulis, entree: fd_inclinaison, translation: [[-30, [-23, 0]], [30, [23, 0]]],
+         repos: 0}
+      # ou barre en V (autres avions) : brancher v_mode
+      - {element: barre_v, entree: v_mode, visible: [1, 2]}
+      - {element: barre_v, entree: fd_assiette, translation: [[-15, [0, 15]], [15, [0, -15]]], repos: 0}
+      - {element: barre_v, entree: fd_inclinaison, rotation: [[-30, -30], [30, 30]],
+         pivot: [63.5, 63.5], repos: 0}
+      # glide et localizer : 7,02 mm par point, 2,5 points au plus ; cachés sans signal
+      - {element: aiguille_gs, entree: glide_affiche, visible: [1, 1]}
+      - {element: aiguille_gs, entree: glide, translation: [[-2.5, [0, 17.55]], [2.5, [0, -17.55]]]}
+      - {element: aiguille_loc, entree: localizer_affiche, visible: [1, 1]}
+      - {element: aiguille_loc, entree: localizer, translation: [[-2.5, [-17.55, 0]], [2.5, [17.55, 0]]]}
+      - {element: bille, entree: derapage, translation: [[-8, [-11, 0]], [8, [11, 0]]], repos: 0}
+      # drapeaux : ATT sans X-Plane ; les autres à brancher sur une panne (avion)
+      - {element: drapeau_att, entree: assiette, visible: absent}
+      - {element: drapeau_fd, entree: fd_panne, visible: [1, 1]}
+      - {element: drapeau_gs, entree: gs_panne, visible: [1, 1]}
+      - {element: drapeau_loc, entree: loc_panne, visible: [1, 1]}
+      - {element: drapeau_spd, entree: spd_panne, visible: [1, 1]}
     entrees:
       assiette: horizon.assiette
       inclinaison: horizon.inclinaison
@@ -21,37 +64,106 @@ cadrans:
       fd_assiette: fd.assiette
       fd_inclinaison: fd.inclinaison
       fd_mode: fd.mode
+      v_mode: null
       glide: hsi.glide
       glide_affiche: hsi.glide.affiche
       localizer: hsi.ecart
       localizer_affiche: hsi.ecart.affiche
+      fd_panne: null
+      gs_panne: null
+      loc_panne: null
+      spd_panne: null
+    essai: {assiette: 5, inclinaison: 15, derapage: 2, fd_assiette: 2, fd_inclinaison: -8,
+            fd_mode: 1, glide: 0.8, glide_affiche: 1, localizer: -0.5, localizer_affiche: 1,
+            v_mode: 0, fd_panne: 0, gs_panne: 0, loc_panne: 0, spd_panne: 0}
 
   bae146.anemometre:
     description: >-
-      anémomètre du 146 : 60 à 140 kt sur l'échelle extérieure, 160 à 400 kt sur
-      l'intérieure, anneau Mach à gauche, index jaune de consigne
-    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
-    dessin: anemometre
-    # vitesse (kt) → angle de l'aiguille (°, sens horaire depuis le haut), relevé sur le cadran
-    echelle: [[60, 5], [80, 33], [100, 61], [120, 87], [140, 112], [160, 134], [200, 178],
-              [250, 226], [300, 267], [350, 301], [400, 331]]
-    butee: -6                     # aiguille au repos, sous 60 kt
-    exterieure: {de: 60, a: 160, graduations: [5, 10], chiffres: [60, 80, 100, 120, 140]}
-    interieure: {de: 160, a: 400, graduations: [10, 50], chiffres: [160, 200, 250, 300, 350, 400]}
-    mach: {de: 0.40, a: 0.80, secteur: [200, 345]}    # anneau sur le bord gauche
+      anémomètre du 146 : 60 à 160 kt sur l'échelle extérieure, 160 à 400 kt sur
+      l'intérieure, aiguille rayée de la vitesse maximale, index de consigne et trois
+      index réglables, anneau Mach
+    avion: BAe 146-200
+    dessin: svg
+    svg: svg/bae146-anemometre.svg    # 83 × 83 mm, centre (41,5 ; 41,5), pièces à midi
+    eclaires: [graduations, textes, aiguille_vitesse]
+    # nœuds → angle, relevé sur les grandes graduations du dessin
+    mouvements:
+      - {element: aiguille_limite, entree: maximale, pivot: [41.5, 41.5], rotation: &noeuds
+          [[0, -11.66], [60, 5.2], [70, 19.5], [80, 35.2], [90, 51.4], [100, 67.1], [110, 82.2], [120, 96.2], [130, 109.1], [140, 121.1], [150, 132.4], [160, 143.5], [170, 154.1], [180, 164.5], [190, 174.4], [200, 183.8], [250, 225.5], [300, 260.1], [350, 289.6], [400, 315.6], [420, 325.3]]}
+      - {element: aiguille_consigne, entree: consigne, pivot: [41.5, 41.5], rotation: *noeuds}
+      # index réglables : 0 à 1 pour 330° de tour depuis le repère 0 kt (loi de Thranda,
+      # point de départ à vérifier)
+      - {element: index_rouge, entree: index1, pivot: [41.5, 41.5], rotation: &index [[0, -11.66], [1, 318.34]]}
+      - {element: index_jaune_bas, entree: index2, pivot: [41.5, 41.5], rotation: *index}
+      - {element: index_jaune_haut, entree: index3, pivot: [41.5, 41.5], rotation: *index}
+      - {element: aiguille_vitesse, entree: vitesse, pivot: [41.5, 41.5], rotation: *noeuds}
+      # le bouton de l'index de consigne : un tour pour 100 kt
+      - {element: bouton_consigne, entree: consigne, pivot: [9.5, 72.3], rotation: [[0, 0], [400, 1440]]}
     entrees:
       vitesse: vitesse.indiquee
-      consigne: pa.vitesse.noeuds
-      altitude: altitude.pression
+      maximale: vitesse.maximale
+      consigne: null                  # sur un avion : l'index de l'avion (146 : anemometre.consigne)
+      index1: null
+      index2: null
+      index3: null
+    essai: {vitesse: 180, maximale: 300, consigne: 210, index1: 0.35, index2: 0.4, index3: 0.45}
 
   bae146.hsi:
-    description: HSI du commandant, fenêtres MILES (DME) et GND SPEED
-    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
-    dessin: hsi
+    description: >-
+      HSI du commandant : rose, flèche de route et barre d'écart, TO/FROM, index de cap,
+      aiguille RNAV, glide, fenêtres MILES (DME) et GND SPEED, drapeaux et annonces
+    avion: BAe 146-200
+    dessin: svg
+    svg: svg/bae146-hsi.svg          # 127 × 133 mm, centre de la rose (63,5 ; 75)
+    eclaires: [rose_graduations, reperes, symbole_avion, index_cap, aiguille_rnav, fleche_route,
+               barre_ecart, indicateur_to_from, aiguille_gs, afficheurs, annonces]
+    mouvements:
+      # la rose tourne à l'envers du cap ; ce qui pointe un cap (index, route, RNAV) tourne
+      # de sa valeur puis de la rose : deux rotations autour du même centre s'additionnent
+      - {element: rose, entree: cap, rotation: &moins_cap [[0, 0], [360, -360]],
+         pivot: &centre [63.5, 75], cyclique: true, repos: 0}
+      - {element: index_cap, entree: consigne, visible: [0, 360]}
+      - {element: index_cap, entree: consigne, rotation: &plus [[0, 0], [360, 360]],
+         pivot: *centre, cyclique: true}
+      - {element: index_cap, entree: cap, rotation: *moins_cap, pivot: *centre, repos: 0}
+      - {element: aiguille_rnav, entree: rnav, visible: [0, 360]}
+      - {element: aiguille_rnav, entree: rnav, rotation: *plus, pivot: *centre, cyclique: true}
+      - {element: aiguille_rnav, entree: cap, rotation: *moins_cap, pivot: *centre, repos: 0}
+      - {element: fleche_route, entree: route, rotation: *plus, pivot: *centre, cyclique: true,
+         repos: 0}
+      - {element: fleche_route, entree: cap, rotation: *moins_cap, pivot: *centre, repos: 0}
+      # la barre d'écart glisse (6,5 mm par point, 2,5 points au plus), puis tourne avec
+      # la flèche ; cachée sans signal
+      - {element: barre_ecart, entree: ecart_affiche, visible: [1, 1]}
+      - {element: barre_ecart, entree: ecart, translation: [[-2.5, [-16.25, 0]], [2.5, [16.25, 0]]]}
+      - {element: barre_ecart, entree: route, rotation: *plus, pivot: *centre, repos: 0}
+      - {element: barre_ecart, entree: cap, rotation: *moins_cap, pivot: *centre, repos: 0}
+      # TO : vers la pointe de la flèche ; FROM : demi-tour
+      - {element: indicateur_to_from, entree: vers, visible: [1, 2]}
+      - {element: indicateur_to_from, entree: vers, rotation: [[1, 0], [2, 180]], pivot: *centre}
+      - {element: indicateur_to_from, entree: route, rotation: *plus, pivot: *centre, repos: 0}
+      - {element: indicateur_to_from, entree: cap, rotation: *moins_cap, pivot: *centre, repos: 0}
+      # glide à droite : 6,5 mm par point, monte quand l'avion est sous le glide
+      - {element: aiguille_gs, entree: glide_affiche, visible: [1, 1]}
+      - {element: aiguille_gs, entree: glide, translation: [[-2.5, [0, 16.25]], [2.5, [0, -16.25]]]}
+      # fenêtres : MILES vide sans DME, GND SPEED vide sans X-Plane
+      - {element: texte_distance, entree: miles_recu, visible: [1, 1]}
+      - {element: texte_distance, entree: miles, texte: "0.0"}
+      - {element: texte_vitesse_sol, entree: vitesse_sol, texte: "0"}
+      # drapeaux : HDG sans X-Plane, NAV sans signal (ni X-Plane) ; VERT à brancher
+      - {element: drapeau_hdg, entree: cap, visible: absent}
+      - {element: drapeau_nav, entree: ecart_affiche, visible: [0, 0], repos: 0}
+      - {element: drapeau_vert, entree: vert_panne, visible: [1, 1]}
+      # annonces de mode : à brancher sur l'avion (1 = allumée)
+      - {element: annonce_ils, entree: ils, visible: [1, 1]}
+      - {element: annonce_rnav, entree: rnav_mode, visible: [1, 1]}
+      - {element: annonce_true, entree: vrai, visible: [1, 1]}
+      - {element: annonce_mag, entree: magnetique, visible: [1, 1]}
     entrees:
       cap: cap.magnetique
       route: hsi.route
       consigne: pa.cap
+      rnav: null                     # relèvement du point RNAV (°), propre à l'avion
       ecart: hsi.ecart
       ecart_affiche: hsi.ecart.affiche
       vers: hsi.vers
@@ -60,6 +172,14 @@ cadrans:
       miles: hsi.dme
       miles_recu: hsi.dme.recu
       vitesse_sol: vitesse.sol
+      vert_panne: null
+      ils: null
+      rnav_mode: null
+      vrai: null
+      magnetique: null
+    essai: {cap: 45, route: 70, consigne: 90, rnav: 120, ecart: -0.5, ecart_affiche: 1, vers: 1,
+            glide: 0.8, glide_affiche: 1, miles: 12.4, miles_recu: 1, vitesse_sol: 245,
+            vert_panne: 0, ils: 1, rnav_mode: 0, vrai: 0, magnetique: 1}
 
   bae146.rmi:
     description: RMI à compteurs DME-1 et DME-2 ; aiguille simple sur NAV1, double sur NAV2
@@ -86,24 +206,23 @@ cadrans:
 
   bae146.frein:
     description: >-
-      pression des freins : deux aiguilles de 0 à 4000 psi, chiffres en milliers. Le 146
-      en a deux ; la planche branche chacun sur ses fonctions (entrees).
-    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
-    dessin: cadran
-    taille: [52, 52]
-    echelles:
-      gauche:
-        angles: [[0, 215], [4000, 325]]       # psi → angle : 0 en bas, 4000 en haut
-        graduations: [250, 1000]
-        chiffres: {1000: "1", 2000: "2", 3000: "3", 4000: "4"}
-      droite:
-        angles: [[0, 145], [4000, 35]]
-        graduations: [250, 1000]
-        chiffres: {1000: "1", 2000: "2", 3000: "3", 4000: "4"}
-    aiguilles: {gauche: gauche, droite: droite}
-    textes:
-      - {texte: BRAKE, position: [0, -0.35], taille: 2.8}
-      - {texte: PSI x1000, position: [0, 0.3], taille: 2.0, gras: false}
+      pression des freins : deux aiguilles, chacune sur son axe, de 0 à 4000 psi (chiffres
+      en milliers). Le 146 en a deux ; la planche branche chacun sur ses fonctions.
+    avion: BAe 146-200
+    dessin: svg
+    svg: svg/bae146-frein.svg     # 52 × 52 mm, aiguilles dessinées à midi
+    dessus: caches                # le cache central, par-dessus les axes
+    eclaires: [graduations, textes, aiguilles]
+    mouvements:
+      # psi → angle, relevé sur les graduations du dessin (presque régulières)
+      - element: aiguille_gauche
+        entree: gauche
+        rotation: [[0, 202.2], [500, 219.5], [1000, 237.2], [1500, 254.7], [2000, 272.6], [2500, 290.4], [3000, 308.2], [3500, 325.3], [4000, 341.6]]
+        pivot: [20.15, 23.2]
+      - element: aiguille_droite
+        entree: droite
+        rotation: [[0, 157.8], [500, 140.5], [1000, 122.8], [1500, 105.3], [2000, 87.4], [2500, 69.6], [3000, 51.8], [3500, 34.7], [4000, 18.4]]
+        pivot: [31.85, 23.2]
     entrees:
       gauche: null
       droite: null

@@ -18,7 +18,8 @@ _HEADER = """\
 # Écrans physiques du cockpit, écrit par le panneau (onglet de l'équipement).
 # sortie : nom de la sortie vidéo (xrandr --listmonitors), marges : gauche, haut, droite,
 # bas en pixels, pour faire tomber l'image dans la découpe de la façade ; rotation : degrés
-# (écran posé en portrait).
+# (écran posé en portrait) ; planche : lumiere (simulateur, jour, nuit) et intensite (%) de
+# la lampe des instruments.
 """
 
 
@@ -27,6 +28,12 @@ class ScreenSetup:
     output: str = ""                                   # "" = pas d'écran physique
     margins: list = field(default_factory=lambda: [0, 0, 0, 0])   # gauche, haut, droite, bas
     rotation: int = 0                                  # degrés : écran posé en portrait…
+    lumiere: str = "simulateur"                        # planche : simulateur, jour, nuit
+    intensite: int = 100                               # planche : lampe, en %
+
+    def regle(self):
+        """Quelque chose à garder dans le fichier (un écran, ou une lumière réglée)."""
+        return bool(self.output) or self.lumiere != "simulateur" or self.intensite != 100
 
 
 def content_rect(width, height, margins):
@@ -52,16 +59,25 @@ def load_screens(path=SCREENS_FILE):
         margins = list(spec.get("marges") or [0, 0, 0, 0])[:4]
         margins += [0] * (4 - len(margins))
         rotation = int(spec.get("rotation", 0))
+        lumiere = str(spec.get("lumiere") or "simulateur")
+        try:
+            intensite = min(100, max(0, int(spec.get("intensite", 100))))
+        except (TypeError, ValueError):
+            intensite = 100
         out[str(name)] = ScreenSetup(str(spec.get("sortie") or ""), [int(m) for m in margins],
-                                     rotation if rotation in ROTATIONS else 0)
+                                     rotation if rotation in ROTATIONS else 0,
+                                     lumiere if lumiere in ("simulateur", "jour", "nuit")
+                                     else "simulateur", intensite)
     return out
 
 
 def save_screens(screens, path=SCREENS_FILE):
     import yaml
     data = {name: {"sortie": s.output, "marges": [int(m) for m in s.margins],
-                   **({"rotation": s.rotation} if s.rotation else {})}
-            for name, s in sorted(screens.items()) if s.output}
+                   **({"rotation": s.rotation} if s.rotation else {}),
+                   **({"lumiere": s.lumiere} if s.lumiere != "simulateur" else {}),
+                   **({"intensite": int(s.intensite)} if s.intensite != 100 else {})}
+            for name, s in sorted(screens.items()) if s.regle()}
     with open(path, "w", encoding="utf-8") as f:
         f.write(_HEADER)
         yaml.safe_dump(data, f, sort_keys=False, allow_unicode=True, default_flow_style=None)

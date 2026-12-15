@@ -14,9 +14,21 @@ instruments:
       planche:
         type: planche
         taille: [270, 322]
+        eclairage:                        # comme le compas : la nuit tombe sur la planche,
+          jour: exterieur.lumiere         # la lampe donne une lueur ambre aux cadrans SVG
+          lampe: eclairage.planche
+          alimentation: electricite.barre # lampe éteinte tant que la barre est sous 18 V
+          seuil: 18
         cadrans:
           vibrations: {cadran: bae146.vibrations, position: [115, 4]}
-          anemometre: {cadran: bae146.anemometre, position: [1, 78]}
+          anemometre:
+            cadran: bae146.anemometre
+            position: [1, 78]
+            entrees:
+              consigne: anemometre.consigne
+              index1: anemometre.index.1
+              index2: anemometre.index.2
+              index3: anemometre.index.3
           horizon: {cadran: bae146.horizon, position: [86.5, 56]}
           radioaltimetre: {cadran: bae146.radioaltimetre, position: [217, 159]}
           rmi: {cadran: bae146.rmi, position: [1, 197]}

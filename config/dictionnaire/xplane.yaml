@@ -92,6 +92,12 @@ fonctions:
   vitesse.mach:
     description: nombre de Mach lu par le commandant
     dataref: sim/cockpit2/gauges/indicators/mach_pilot
+  vitesse.maximale:
+    description: >-
+      vitesse maximale autorisée, en nœuds indiqués : VMO, ou MMO convertie selon
+      l'altitude (aiguille rayée de l'anémomètre)
+    unite: kt
+    dataref: sim/cockpit2/gauges/indicators/max_mach_number_or_speed_kias
   vitesse.sol:
     description: vitesse sol (GPS)
     unite: kt

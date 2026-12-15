@@ -24,6 +24,14 @@ class TestScreens(unittest.TestCase):
             back = screens.load_screens(path)
             self.assertEqual(list(back), ["cdu1"])
             self.assertEqual((back["cdu1"].output, back["cdu1"].margins), ("HDMI-2", [12, 8, 12, 30]))
+            # la lumière de la planche est gardée, même sans écran physique
+            screens.save_screens({"planche": screens.ScreenSetup(lumiere="nuit", intensite=40)},
+                                 path)
+            back = screens.load_screens(path)["planche"]
+            self.assertEqual((back.output, back.lumiere, back.intensite), ("", "nuit", 40))
+            path.write_text("planche:\n  lumiere: aube\n  intensite: 300\n", encoding="utf-8")
+            back = screens.load_screens(path)["planche"]
+            self.assertEqual((back.lumiere, back.intensite), ("simulateur", 100))
             path.write_text("cdu1:\n  sortie: HDMI-2\n  marges: [5]\n", encoding="utf-8")
             self.assertEqual(screens.load_screens(path)["cdu1"].margins, [5, 0, 0, 0])
 

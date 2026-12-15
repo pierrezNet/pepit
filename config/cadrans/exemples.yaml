@@ -1,21 +1,89 @@
 # Exemples de cadrans, à recopier pour en écrire d'autres.
 #
-# exemple.frein : le cadran de frein du 146 dessiné en SVG (svg/frein.svg), à ouvrir
-# dans Inkscape. Même instrument que bae146.frein (dessin « cadran », décrit en YAML) :
-# deux façons d'arriver au même cadran.
+# exemple.frein : un cadran rond décrit entièrement en YAML (dessin « cadran ») : échelles,
+# aiguilles, inscriptions. Le même instrument dessiné dans Inkscape : bae146.frein
+# (dessin « svg », svg/bae146-frein.svg).
+#
+# exemple.anemometre : un modèle dessiné par Pepit (dessin « anemometre »), dont le YAML
+# règle les échelles. Le 146 dessiné dans Inkscape : bae146.anemometre.
 
 cadrans:
   exemple.frein:
-    description: cadran de frein du 146 dessiné en SVG (gabarit pour Inkscape)
-    avion: BAe 146-200
-    dessin: svg
-    svg: svg/frein.svg            # 52 × 52 mm, centre en (26, 26)
-    dessus: dessus                # le moyeu, par-dessus les aiguilles
-    mouvements:
-      # aiguilles dessinées pointées vers le haut : l'angle est celui du cadran
-      - {element: aiguille_gauche, entree: gauche, rotation: [[0, 215], [4000, 325]], pivot: [26, 26]}
-      - {element: aiguille_droite, entree: droite, rotation: [[0, 145], [4000, 35]], pivot: [26, 26]}
+    description: >-
+      cadran de frein du 146 décrit entièrement en YAML (modèle « cadran »), sans dessin :
+      à recopier pour un cadran rond simple
+    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
+    dessin: cadran
+    taille: [52, 52]
+    echelles:
+      gauche:
+        angles: [[0, 215], [4000, 325]]       # psi → angle : 0 en bas, 4000 en haut
+        graduations: [250, 1000]
+        chiffres: {1000: "1", 2000: "2", 3000: "3", 4000: "4"}
+      droite:
+        angles: [[0, 145], [4000, 35]]
+        graduations: [250, 1000]
+        chiffres: {1000: "1", 2000: "2", 3000: "3", 4000: "4"}
+    aiguilles: {gauche: gauche, droite: droite}
+    textes:
+      - {texte: BRAKE, position: [0, -0.35], taille: 2.8}
+      - {texte: PSI x1000, position: [0, 0.3], taille: 2.0, gras: false}
     entrees:
       gauche: null
       droite: null
     essai: {gauche: 3000, droite: 2500}
+
+  exemple.anemometre:
+    description: >-
+      anémomètre dessiné par Pepit (modèle « anemometre »), réglé en YAML : échelles du
+      146, anneau Mach qui suit l'altitude, index de consigne
+    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
+    dessin: anemometre
+    # vitesse (kt) → angle de l'aiguille (°, sens horaire depuis le haut), relevé sur le cadran
+    echelle: [[60, 5], [80, 33], [100, 61], [120, 87], [140, 112], [160, 134], [200, 178],
+              [250, 226], [300, 267], [350, 301], [400, 331]]
+    butee: -6                     # aiguille au repos, sous 60 kt
+    exterieure: {de: 60, a: 160, graduations: [5, 10], chiffres: [60, 80, 100, 120, 140]}
+    interieure: {de: 160, a: 400, graduations: [10, 50], chiffres: [160, 200, 250, 300, 350, 400]}
+    mach: {de: 0.40, a: 0.80, secteur: [200, 345]}    # anneau sur le bord gauche
+    entrees:
+      vitesse: vitesse.indiquee
+      consigne: pa.vitesse.noeuds
+      altitude: altitude.pression
+
+  exemple.horizon:
+    description: >-
+      horizon artificiel dessiné par Pepit (modèle « horizon ») : assiette, inclinaison,
+      directeur de vol, glide, localizer, bille. Le 146 dessiné dans Inkscape : bae146.horizon
+    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
+    dessin: horizon
+    entrees:
+      assiette: horizon.assiette
+      inclinaison: horizon.inclinaison
+      derapage: derapage
+      fd_assiette: fd.assiette
+      fd_inclinaison: fd.inclinaison
+      fd_mode: fd.mode
+      glide: hsi.glide
+      glide_affiche: hsi.glide.affiche
+      localizer: hsi.ecart
+      localizer_affiche: hsi.ecart.affiche
+
+  exemple.hsi:
+    description: >-
+      HSI dessiné par Pepit (modèle « hsi »), fenêtres MILES (DME) et GND SPEED. Le 146
+      dessiné dans Inkscape : bae146.hsi
+    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
+    dessin: hsi
+    entrees:
+      cap: cap.magnetique
+      route: hsi.route
+      consigne: pa.cap
+      ecart: hsi.ecart
+      ecart_affiche: hsi.ecart.affiche
+      vers: hsi.vers
+      glide: hsi.glide
+      glide_affiche: hsi.glide.affiche
+      miles: hsi.dme
+      miles_recu: hsi.dme.recu
+      vitesse_sol: vitesse.sol

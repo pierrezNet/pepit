@@ -510,22 +510,45 @@ def colonnes(p, r, e, k):
 
 
 # ---------------------------------------------------------------- dessin SVG
-_CALQUES = {}                           # (fichier, calque, k) → (QImage, décalage en px)
+_CALQUES = {}                           # (fichier, calque, k, sorte) → (QImage, décalage en px)
+_TEXTES = {}                            # pareil pour les textes qui changent (texte: "0.0")
 MARGE_CALQUE = 1.0                      # mm autour d'un élément (épaisseur des traits)
 
 
-def calque(modele, nom, k):
-    """Un calque du SVG (« » : le fond) rendu une fois pour toutes à `k` px/mm : l'image
-    et sa place dans le cadran. Un élément mobile n'occupe que son rectangle."""
-    cle = (str(modele.chemin), id(modele.calques), nom, round(k, 3))
+def calque(modele, nom, k, lueur=False, texte=None):
+    """Un calque du SVG (« #0 », « #1 »… : un morceau fixe, sinon un élément) rendu une
+    fois pour toutes à `k` px/mm : l'image et sa place dans le cadran. Un élément n'occupe
+    que son rectangle. `lueur` : seulement ce que la lampe éclaire, teinté ambre. `texte` :
+    ce qu'affiche un élément texte (rendu à chaque nouvelle valeur, gardé un moment)."""
+    cle = (str(modele.chemin), id(modele.calques), nom, round(k, 3), lueur, texte)
+    if texte is not None:
+        if cle not in _TEXTES:
+            img, place = _rendre(modele, nom, modele.calque_texte(nom, texte), k)
+            if len(_TEXTES) > 200:
+                _TEXTES.clear()
+            _TEXTES[cle] = (luire(img) if lueur else img, place)
+        return _TEXTES[cle]
     if cle in _CALQUES:
         return _CALQUES[cle]
+    if lueur:
+        img, place = calque(modele, nom, k) if modele.lueurs[nom] is modele.calques[nom] \
+            else _rendre(modele, nom, modele.lueurs[nom], k)
+        img = luire(img)
+    else:
+        img, place = _rendre(modele, nom, modele.calques[nom], k)
+    if len(_CALQUES) > 300:                         # changements de taille de fenêtre
+        _CALQUES.clear()
+    _CALQUES[cle] = (img, place)
+    return _CALQUES[cle]
+
+
+def _rendre(modele, nom, xml, k):
     from PySide6.QtCore import QByteArray
     from PySide6.QtSvg import QSvgRenderer
-    rendu = QSvgRenderer(QByteArray(modele.calques[nom]))
+    rendu = QSvgRenderer(QByteArray(xml))
     w, h = modele.taille
     zone = QRectF(0, 0, w * k, h * k)
-    if nom:                                         # élément : son rectangle seulement
+    if nom in modele.elements:                      # élément : son rectangle seulement
         b = rendu.transformForElement(nom).mapRect(rendu.boundsOnElement(nom))
         u = modele.unite * k                        # px par unité du document
         ox, oy = modele.origine_doc
@@ -540,36 +563,97 @@ def calque(modele, nom, k):
     p.translate(-zone.x(), -zone.y())
     rendu.render(p, QRectF(0, 0, w * k, h * k))
     p.end()
-    if len(_CALQUES) > 300:                         # changements de taille de fenêtre
-        _CALQUES.clear()
-    _CALQUES[cle] = (img, zone.topLeft())
-    return _CALQUES[cle]
+    return img, zone.topLeft()
 
 
-def svg(p, r, e, k):
-    """Cadran SVG : le fond, chaque élément mobile tourné ou déplacé, puis le dessus."""
+def _sombre(modele, nom, k, texte=None):
+    """La silhouette noire d'un calque, pour l'assombrir la nuit."""
+    cle = (str(modele.chemin), id(modele.calques), nom, round(k, 3), "noir", texte)
+    cache = _CALQUES if texte is None else _TEXTES
+    if cle not in cache:
+        img, place = calque(modele, nom, k, texte=texte)
+        cache[cle] = (teinte(img, QColor(0, 0, 0)), place)
+    return cache[cle]
+
+
+def _ambre(modele, nom, k, texte=None):
+    """Le calque sous la lumière ambrée des projecteurs (voir projecteur) : [(image, place,
+    part de lumière reçue)], une par part (ce qui est à l'ombre en reçoit moins)."""
+    cle = (str(modele.chemin), id(modele.calques), nom, round(k, 3), "ambre", texte)
+    cache = _CALQUES if texte is None else _TEXTES
+    if cle not in cache:
+        out = []
+        for xml, part in modele.projetes[nom]:
+            if xml is modele.calques[nom]:
+                img, place = calque(modele, nom, k, texte=texte)
+            else:
+                img, place = _rendre(modele, nom, xml, k)
+            out.append((luire(img), place, part))
+        cache[cle] = out
+    return cache[cle]
+
+
+def transformer(p, ops, k):
+    """Les mouvements d'un élément : le premier s'applique d'abord."""
+    for op in reversed(ops):
+        if op[0] == "rotation":
+            _, angle, px, py = op
+            p.translate(px * k, py * k)
+            p.rotate(angle)
+            p.translate(-px * k, -py * k)
+        else:
+            p.translate(op[1] * k, op[2] * k)
+
+
+def svg(p, r, e, k, reste=1.0, lampe=0.0):
+    """Cadran SVG : ses calques dans l'ordre du document, chaque élément mobile tourné ou
+    déplacé (et vu par sa fenêtre s'il en a une). La nuit, chaque calque est assombri
+    (`reste` : ce qu'il reste des couleurs de jour) puis éclairé par la lampe (`lampe`,
+    0 à 1) s'il fait partie des éléments éclairés, avant que le suivant ne le recouvre."""
     modele = e["modele"]
+    mobiles = dict(e["mobiles"])
+    textes = e.get("textes", {})
+    w, h = modele.taille
     p.save()
     p.translate(r.topLeft())
+    p.setClipRect(QRectF(0, 0, w * k, h * k), Qt.IntersectClip)
     p.setRenderHint(QPainter.SmoothPixmapTransform)
-    img, place = calque(modele, "", k)
-    p.drawImage(place, img)
-    for nom, ops in e["mobiles"]:
-        img, place = calque(modele, nom, k)
+    for nom in modele.ordre:
+        if nom in modele.mobiles and nom not in mobiles:
+            continue                                # caché (visible: …)
         p.save()
-        for op in reversed(ops):                    # le premier mouvement s'applique d'abord
-            if op[0] == "rotation":
-                _, angle, px, py = op
-                p.translate(px * k, py * k)
-                p.rotate(angle)
-                p.translate(-px * k, -py * k)
+        fenetre = modele.fenetres.get(nom)
+        if fenetre:
+            chemin = QPainterPath()
+            if len(fenetre) == 3:
+                x, y, rayon = fenetre
+                chemin.addEllipse(QPointF(x * k, y * k), rayon * k, rayon * k)
             else:
-                p.translate(op[1] * k, op[2] * k)
+                chemin.addRect(QRectF(*(c * k for c in fenetre)))
+            p.setClipPath(chemin, Qt.IntersectClip)
+        transformer(p, mobiles.get(nom, ()), k)
+        t = textes.get(nom)
+        if t == "":
+            p.restore()
+            continue                                # texte sans valeur : rien à dessiner
+        img, place = calque(modele, nom, k, texte=t)
         p.drawImage(place, img)
+        if reste < 0.999:
+            p.setOpacity(1.0 - reste)
+            p.drawImage(place, _sombre(modele, nom, k, t)[0])
+        flot = projecteur(reste, lampe)
+        if flot > 0.005 and nom in modele.projetes:    # tout le calque, faiblement
+            p.setCompositionMode(QPainter.CompositionMode_Plus)
+            for img, place, part in _ambre(modele, nom, k, t):
+                p.setOpacity(flot * part)
+                p.drawImage(place, img)
+            p.setCompositionMode(QPainter.CompositionMode_SourceOver)
+        if lampe > 0.01 and nom in modele.lueurs:
+            p.setCompositionMode(QPainter.CompositionMode_Plus)
+            p.setOpacity(lampe)
+            img, place = calque(modele, nom, k, lueur=True, texte=t)
+            p.drawImage(place, img)
         p.restore()
-    if modele.dessus:
-        img, place = calque(modele, modele.dessus, k)
-        p.drawImage(place, img)
     p.restore()
 
 
@@ -577,14 +661,68 @@ DESSINS = {"horizon": horizon, "anemometre": anemometre, "hsi": hsi, "rmi": rmi,
            "radioaltimetre": radioaltimetre, "cadran": cadran, "colonnes": colonnes, "svg": svg}
 
 
-def dessiner_cadran(p, modele, rect, e, k):
-    """Dessine un cadran dans `rect` (pixels) : à sa taille propre (modele.taille, en mm)
-    agrandie ou réduite pour tenir dans `rect`, proportions gardées, centré."""
+def cadre(modele, rect, k):
+    """Le rectangle du cadran dans `rect` (pixels) et son échelle (px/mm) : sa taille
+    propre (modele.taille, en mm) agrandie ou réduite pour tenir, proportions gardées."""
     nw, nh = modele.taille
-    s = min(rect.width() / (nw * k), rect.height() / (nh * k))
-    kk = k * s
-    r = QRectF(rect.center().x() - nw * kk / 2, rect.center().y() - nh * kk / 2, nw * kk, nh * kk)
-    DESSINS[modele.dessin](p, r, e, kk)
+    kk = k * min(rect.width() / (nw * k), rect.height() / (nh * k))
+    return QRectF(rect.center().x() - nw * kk / 2, rect.center().y() - nh * kk / 2,
+                  nw * kk, nh * kk), kk
+
+
+def dessiner_cadran(p, modele, rect, e, k, reste=1.0, lampe=0.0):
+    """Dessine un cadran dans `rect` (pixels), centré, proportions gardées. `reste` et
+    `lampe` : l'éclairage (voir svg) ; les autres modèles ne le gèrent pas eux-mêmes,
+    la planche les assombrit d'un voile."""
+    r, kk = cadre(modele, rect, k)
+    if modele.dessin == "svg":
+        svg(p, r, e, kk, reste, lampe)
+    else:
+        DESSINS[modele.dessin](p, r, e, kk)
+
+
+# ---------------------------------------------------------------- éclairage
+LAMPE = QColor(255, 185, 105)          # lueur des instruments : ambre-blanc (comme le compas)
+PROJECTEUR = 0.72                      # part de la lampe qui éclaire toute la planche
+
+
+def projecteur(reste, lampe):
+    """La nuit, les projecteurs du poste éclairent aussi le tableau de bord, boîtiers et
+    fixations compris : la force de cette lumière (0 à 1), qui suit la lampe des
+    instruments et s'efface de jour (`reste` : ce qu'il reste des couleurs de jour)."""
+    return PROJECTEUR * lampe * (1.0 - reste)
+
+
+def voile(reste, lampe):
+    """La couleur par laquelle multiplier ce que la planche dessine elle-même (fond,
+    cadrans non SVG) : la nuit qui assombrit, plus les projecteurs ambrés."""
+    f = projecteur(reste, lampe)
+    return QColor(*(min(255, round(255 * reste + f * c))
+                    for c in (LAMPE.red(), LAMPE.green(), LAMPE.blue())))
+
+
+def teinte(img, couleur):
+    """La silhouette de `img` (ses pixels opaques) dans la couleur `couleur`."""
+    out = QImage(img)
+    p = QPainter(out)
+    p.setCompositionMode(QPainter.CompositionMode_SourceIn)
+    p.fillRect(out.rect(), couleur)
+    p.end()
+    return out
+
+
+def luire(img):
+    """La lueur de la lampe sur `img` : chaque pixel multiplié par la couleur de la lampe.
+    Un trait blanc luit ambre, un orange luit orange, un noir ne luit pas (la peinture
+    noire d'une queue d'aiguille ne laisse pas passer la lumière)."""
+    out = QImage(img)
+    p = QPainter(out)
+    p.setCompositionMode(QPainter.CompositionMode_Multiply)
+    p.fillRect(out.rect(), LAMPE)
+    p.setCompositionMode(QPainter.CompositionMode_DestinationIn)
+    p.drawImage(0, 0, img)                          # la transparence d'origine
+    p.end()
+    return out
 
 
 def image(modele, k=8.0, connecte=True):

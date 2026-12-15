@@ -8,6 +8,7 @@ visibles (face sombre, texte gravé), comme sur l'avion.
 """
 
 import threading
+from dataclasses import replace
 
 from PySide6.QtCore import QBuffer, QIODevice, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QGuiApplication, QImage,
@@ -210,7 +211,9 @@ class AnnoncesWidget(QWidget):
         self.miniature.setFixedSize(round(lmm * self.ECHELLE), round(hmm * self.ECHELLE))
         outer.addWidget(self.miniature, 0, Qt.AlignTop)
         droite = QVBoxLayout()
-        droite.addWidget(QLabel(f"<b>{ctrl.name}</b> — {ctrl.describe()}"))
+        titre = QLabel(f"<b>{ctrl.name}</b> — {ctrl.describe()}")
+        titre.setWordWrap(True)             # la liste des cadrans d'une planche est longue
+        droite.addWidget(titre)
         self.essai = QCheckBox(self.ESSAI)
         self.essai.toggled.connect(self._essai)
         droite.addWidget(self.essai)
@@ -218,11 +221,15 @@ class AnnoncesWidget(QWidget):
         self.allumes.setWordWrap(True)
         droite.addWidget(self.allumes)
         self._build_physical(droite)
+        self._build_extra(droite)
         droite.addStretch()
         outer.addLayout(droite, 1)
         if page is not None:                 # tablette : on publie l'image à chaque changement
             self._minuterie = QTimer(self, interval=200, timeout=self._publier)
             self._minuterie.start()
+
+    def _build_extra(self, outer):
+        """Réglages propres à un écran (la planche : sa lumière) ; rien ici."""
 
     def _essai(self, on):
         self.ctrl.essai = on            # la logique le prend en compte au prochain tour
@@ -309,7 +316,8 @@ class AnnoncesWidget(QWidget):
         rotation = self.rotation.currentData() or 0
         self.window.panneau.regler(rotation, margins)
         if save:
-            self.setups[self.key] = screens.ScreenSetup(output, margins, rotation)
+            self.setups[self.key] = replace(self.setups.get(self.key, screens.ScreenSetup()),
+                                            output=output, margins=margins, rotation=rotation)
             screens.save_screens(self.setups)
         if output == TABLETTE:
             self.window.hide()

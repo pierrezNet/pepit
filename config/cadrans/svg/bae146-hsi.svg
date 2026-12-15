@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="127mm" height="133mm" viewBox="0 0 127 133" xmlns:c2pa="http://c2pa.org/manifest">
+<title>BAe 146 - HSI</title>
+<desc>1 unite = 1 mm. Centre de la rose (63.5 ; 75), graduations jusqu au rayon 38 mm. Rose, index de cap, fleche de route, aiguille RNAV : rotation autour du centre, 1 degre pour 1 degre. Barre d ecart : translation perpendiculaire a la route, 1 point = 6.5 mm. Pieces mobiles dessinees au repos, cap 0 en haut, sans transform. Ce qui doit se lire la nuit est peint en clair. Fixations DZUS dans les pans coupes, hors boitier. Calques drapeaux et annonces masques par defaut.</desc>
+<defs><linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#737c86"/><stop offset="1" stop-color="#565e66"/></linearGradient></defs>
+<g id="fond" inkscape:groupmode="layer" inkscape:label="fond">
+<path d="M 12.6,0 L 114.4,0 L 127,12.6 L 127,120.4 L 114.4,133 L 12.6,133 L 0,120.4 L 0,12.6 Z" fill="url(#gb)"/>
+<circle cx="3.9" cy="3.9" r="3.4" fill="#55514e" stroke="#2c2927" stroke-width="0.45"/>
+<line x1="1.9" y1="1.9" x2="5.9" y2="5.9" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<line x1="5.9" y1="1.9" x2="1.9" y2="5.9" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<circle cx="123.1" cy="3.9" r="3.4" fill="#55514e" stroke="#2c2927" stroke-width="0.45"/>
+<line x1="121.1" y1="1.9" x2="125.1" y2="5.9" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<line x1="125.1" y1="1.9" x2="121.1" y2="5.9" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<circle cx="3.9" cy="129.1" r="3.4" fill="#55514e" stroke="#2c2927" stroke-width="0.45"/>
+<line x1="1.9" y1="127.1" x2="5.9" y2="131.1" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<line x1="5.9" y1="127.1" x2="1.9" y2="131.1" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<circle cx="123.1" cy="129.1" r="3.4" fill="#55514e" stroke="#2c2927" stroke-width="0.45"/>
+<line x1="121.1" y1="127.1" x2="125.1" y2="131.1" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<line x1="125.1" y1="127.1" x2="121.1" y2="131.1" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<circle cx="47" cy="5.6" r="1.5" fill="#4b5158" stroke="#32373c" stroke-width=".25"/>
+<circle cx="80" cy="5.6" r="1.5" fill="#4b5158" stroke="#32373c" stroke-width=".25"/>
+<circle cx="6.8" cy="24" r="1.5" fill="#4b5158" stroke="#32373c" stroke-width=".25"/>
+<circle cx="120.2" cy="24" r="1.5" fill="#4b5158" stroke="#32373c" stroke-width=".25"/>
+<circle cx="47" cy="127.4" r="1.5" fill="#4b5158" stroke="#32373c" stroke-width=".25"/>
+<circle cx="80" cy="127.4" r="1.5" fill="#4b5158" stroke="#32373c" stroke-width=".25"/>
+<path d="M 10.8,31 L 43.5,31 L 50.5,25.5 L 50.5,15.8 A 3,3 0 0 1 53.5,12.8 L 73.5,12.8 A 3,3 0 0 1 76.5,15.8 L 76.5,25.5 L 83.5,31 L 116.2,31 L 119.8,35 L 119.8,103.5 L 82,121.4 L 45,121.4 L 6.4,103.5 L 6.4,35 Z" fill="#111112"/>
+<rect x="10.7" y="10" width="34.1" height="12.8" rx="3" fill="#040404" stroke="#2b2f33" stroke-width="0.45"/>
+<rect x="82.2" y="10" width="34.1" height="12.8" rx="3" fill="#040404" stroke="#2b2f33" stroke-width="0.45"/>
+</g>
+<g id="rose" inkscape:groupmode="layer" inkscape:label="rose des caps">
+<desc>pivot (63.5 ; 75). Rotation pure, 1 degre de cap pour 1 degre. Au repos cap 0 en haut.</desc>
+<circle cx="63.5" cy="75.0" r="25.5" fill="#1c1c1d"/>
+<g id="rose_graduations" inkscape:label="graduations de la rose">
+<line x1="63.5" y1="37" x2="63.5" y2="41.9" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="66.812" y1="37.145" x2="66.585" y2="39.735" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="70.099" y1="37.577" x2="69.248" y2="42.403" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="73.335" y1="38.295" x2="72.662" y2="40.806" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="76.497" y1="39.292" x2="74.821" y2="43.896" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="79.559" y1="40.56" x2="78.461" y2="42.917" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="82.5" y1="42.091" x2="80.05" y2="46.335" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="85.296" y1="43.872" x2="83.805" y2="46.002" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="87.926" y1="45.89" x2="84.776" y2="49.644" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="90.37" y1="48.13" x2="88.532" y2="49.968" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="92.61" y1="50.574" x2="88.856" y2="53.724" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="94.628" y1="53.204" x2="92.498" y2="54.695" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="96.409" y1="56" x2="92.165" y2="58.45" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="97.94" y1="58.941" x2="95.583" y2="60.039" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="99.208" y1="62.003" x2="94.604" y2="63.679" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="100.205" y1="65.165" x2="97.694" y2="65.838" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="100.923" y1="68.401" x2="96.097" y2="69.252" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="101.355" y1="71.688" x2="98.765" y2="71.915" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="101.5" y1="75" x2="96.6" y2="75" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="101.355" y1="78.312" x2="98.765" y2="78.085" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="100.923" y1="81.599" x2="96.097" y2="80.748" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="100.205" y1="84.835" x2="97.694" y2="84.162" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="99.208" y1="87.997" x2="94.604" y2="86.321" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="97.94" y1="91.059" x2="95.583" y2="89.961" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="96.409" y1="94" x2="92.165" y2="91.55" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="94.628" y1="96.796" x2="92.498" y2="95.305" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="92.61" y1="99.426" x2="88.856" y2="96.276" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="90.37" y1="101.87" x2="88.532" y2="100.032" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="87.926" y1="104.11" x2="84.776" y2="100.356" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="85.296" y1="106.128" x2="83.805" y2="103.998" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="82.5" y1="107.909" x2="80.05" y2="103.665" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="79.559" y1="109.44" x2="78.461" y2="107.083" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="76.497" y1="110.708" x2="74.821" y2="106.104" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="73.335" y1="111.705" x2="72.662" y2="109.194" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="70.099" y1="112.423" x2="69.248" y2="107.597" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="66.812" y1="112.855" x2="66.585" y2="110.265" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="63.5" y1="113" x2="63.5" y2="108.1" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="60.188" y1="112.855" x2="60.415" y2="110.265" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="56.901" y1="112.423" x2="57.752" y2="107.597" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="53.665" y1="111.705" x2="54.338" y2="109.194" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="50.503" y1="110.708" x2="52.179" y2="106.104" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="47.441" y1="109.44" x2="48.539" y2="107.083" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="44.5" y1="107.909" x2="46.95" y2="103.665" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="41.704" y1="106.128" x2="43.195" y2="103.998" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="39.074" y1="104.11" x2="42.224" y2="100.356" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="36.63" y1="101.87" x2="38.468" y2="100.032" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="34.39" y1="99.426" x2="38.144" y2="96.276" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="32.372" y1="96.796" x2="34.502" y2="95.305" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="30.591" y1="94" x2="34.835" y2="91.55" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="29.06" y1="91.059" x2="31.417" y2="89.961" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="27.792" y1="87.997" x2="32.396" y2="86.321" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="26.795" y1="84.835" x2="29.306" y2="84.162" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="26.077" y1="81.599" x2="30.903" y2="80.748" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="25.645" y1="78.312" x2="28.235" y2="78.085" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="25.5" y1="75" x2="30.4" y2="75" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="25.645" y1="71.688" x2="28.235" y2="71.915" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="26.077" y1="68.401" x2="30.903" y2="69.252" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="26.795" y1="65.165" x2="29.306" y2="65.838" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="27.792" y1="62.003" x2="32.396" y2="63.679" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="29.06" y1="58.941" x2="31.417" y2="60.039" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="30.591" y1="56" x2="34.835" y2="58.45" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="32.372" y1="53.204" x2="34.502" y2="54.695" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="34.39" y1="50.574" x2="38.144" y2="53.724" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="36.63" y1="48.13" x2="38.468" y2="49.968" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="39.074" y1="45.89" x2="42.224" y2="49.644" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="41.704" y1="43.872" x2="43.195" y2="46.002" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="44.5" y1="42.091" x2="46.95" y2="46.335" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="47.441" y1="40.56" x2="48.539" y2="42.917" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="50.503" y1="39.292" x2="52.179" y2="43.896" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="53.665" y1="38.295" x2="54.338" y2="40.806" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="56.901" y1="37.577" x2="57.752" y2="42.403" stroke="#ecece6" stroke-width="0.7"/>
+<line x1="60.188" y1="37.145" x2="60.415" y2="39.735" stroke="#ecece6" stroke-width="0.45"/>
+<text x="63.5" y="47.49" font-size="5.6" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(0 63.5 45.5)">0</text>
+<text x="78.25" y="51.442" font-size="5.6" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(30 78.25 49.452)">3</text>
+<text x="89.048" y="62.24" font-size="5.6" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(60 89.048 60.25)">6</text>
+<text x="93" y="76.99" font-size="5.6" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(90 93 75)">9</text>
+<text x="89.048" y="91.74" font-size="5.6" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(120 89.048 89.75)">12</text>
+<text x="78.25" y="102.538" font-size="5.6" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(150 78.25 100.548)">15</text>
+<text x="63.5" y="106.49" font-size="5.6" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(180 63.5 104.5)">18</text>
+<text x="48.75" y="102.538" font-size="5.6" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(210 48.75 100.548)">21</text>
+<text x="37.952" y="91.74" font-size="5.6" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(240 37.952 89.75)">24</text>
+<text x="34" y="76.99" font-size="5.6" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(270 34 75)">27</text>
+<text x="37.952" y="62.24" font-size="5.6" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(300 37.952 60.25)">30</text>
+<text x="48.75" y="51.442" font-size="5.6" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(330 48.75 49.452)">33</text>
+</g></g>
+<g id="reperes" inkscape:groupmode="layer" inkscape:label="reperes fixes">
+<line x1="63.5" y1="20.5" x2="63.5" y2="32" stroke="#ecece6" stroke-width="0.75"/>
+<polygon points="102.3,75 105.3,76.8 105.3,73.2" fill="#ecece6"/>
+<polygon points="24.7,75 21.7,73.2 21.7,76.8" fill="#ecece6"/>
+<line x1="63.5" y1="113.8" x2="63.5" y2="117.3" stroke="#ecece6" stroke-width="0.7"/>
+<text x="57.0" y="28.2" font-size="3.3" fill="#6b6f73" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">TRUE</text>
+<text x="71.5" y="28.2" font-size="3.3" fill="#6b6f73" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">MAG</text>
+<text x="27.75" y="28.4" font-size="3.4" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">MILES</text>
+<text x="99.25" y="28.4" font-size="3.4" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">GND SPEED</text>
+<text x="9.3" y="45.4" font-size="4.2" font-weight="bold" fill="#6b6f73" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">I</text><text x="9.3" y="50.25" font-size="4.2" font-weight="bold" fill="#6b6f73" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">L</text><text x="9.3" y="55.1" font-size="4.2" font-weight="bold" fill="#6b6f73" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">S</text>
+<text x="18.4" y="44.6" font-size="4.2" font-weight="bold" fill="#6b6f73" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">R</text><text x="18.4" y="49" font-size="4.2" font-weight="bold" fill="#6b6f73" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">N</text><text x="18.4" y="53.4" font-size="4.2" font-weight="bold" fill="#6b6f73" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">A</text><text x="18.4" y="57.8" font-size="4.2" font-weight="bold" fill="#6b6f73" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">V</text>
+<circle cx="114.5" cy="62" r="0.9" fill="#ecece6"/>
+<circle cx="114.5" cy="68.5" r="0.9" fill="#ecece6"/>
+<circle cx="114.5" cy="81.5" r="0.9" fill="#ecece6"/>
+<circle cx="114.5" cy="88" r="0.9" fill="#ecece6"/>
+<line x1="112.5" y1="75" x2="116.5" y2="75" stroke="#ecece6" stroke-width="0.6"/>
+</g>
+<g id="index_cap" inkscape:groupmode="layer" inkscape:label="index de cap selectionne"><desc>pivot (63.5 ; 75). Rotation pure, cap selectionne. Au repos en haut.</desc><polygon points="63.5,41 61.2,35.9 65.8,35.9" fill="#ecece6"/></g>
+<g id="aiguille_rnav" inkscape:groupmode="layer" inkscape:label="aiguille de relevement RNAV"><desc>pivot (63.5 ; 75). Rotation pure, relevement RNAV. Au repos en haut.</desc><polygon points="63.5,39 60.5,44.8 62.65,44.8 62.65,48 64.35,48 64.35,44.8 66.5,44.8" fill="none" stroke="#ecece6" stroke-width="0.55"/><rect x="62.65" y="102" width="1.7" height="9" fill="none" stroke="#ecece6" stroke-width="0.55"/></g>
+<g id="fleche_route" inkscape:groupmode="layer" inkscape:label="fleche de route selectionnee"><desc>pivot (63.5 ; 75). Rotation pure, route selectionnee. Pointe en haut au repos. Les quatre points d ecart tournent avec elle.</desc><polygon points="63.5,37 60.6,43.8 62.7,43.8 62.7,54.7 64.3,54.7 64.3,43.8 66.4,43.8" fill="#f2a81c"/><rect x="62.7" y="95.3" width="1.6" height="17.7" fill="#f2a81c"/><circle cx="50.5" cy="75.0" r="0.85" fill="#ecece6"/><circle cx="57" cy="75.0" r="0.85" fill="#ecece6"/><circle cx="70" cy="75.0" r="0.85" fill="#ecece6"/><circle cx="76.5" cy="75.0" r="0.85" fill="#ecece6"/></g>
+<g id="barre_ecart" inkscape:groupmode="layer" inkscape:label="barre d ecart de route"><desc>pivot (63.5 ; 75). Tourne avec la fleche de route, puis translation perpendiculaire : 1 point = 6.5 mm. Au repos centree.</desc><rect x="62.7" y="55.2" width="1.6" height="39.6" fill="#f2a81c"/></g>
+<g id="indicateur_to_from" inkscape:groupmode="layer" inkscape:label="indicateur TO / FROM"><desc>pivot (63.5 ; 75). Tourne avec la fleche de route. Pointe vers la fleche en TO, a l oppose en FROM.</desc><polygon points="63.5,60.4 61,64.6 66,64.6" fill="#ecece6"/></g>
+<g id="aiguille_gs" inkscape:groupmode="layer" inkscape:label="aiguille d alignement de descente"><desc>translation verticale seule. Repos y = 75.</desc><polygon points="113,75 117,73 117,77" fill="#fad228"/></g>
+<g id="symbole_avion" inkscape:groupmode="layer" inkscape:label="symbole avion (fixe)"><polygon points="63.5,65.2 64.45,68.5 64.45,73.6 73.4,79.3 73.4,80.7 64.45,77.7 64.45,81.8 67.8,84.2 67.8,85.4 64.45,84 64.15,85.6 62.85,85.6 62.55,84 59.2,85.4 59.2,84.2 62.55,81.8 62.55,77.7 53.6,80.7 53.6,79.3 62.55,73.6 62.55,68.5 63.5,65.2" fill="none" stroke="#ecece6" stroke-width="0.45"/><circle cx="63.5" cy="77" r="0.85" fill="none" stroke="#ecece6" stroke-width="0.4"/></g>
+<g id="afficheurs" inkscape:groupmode="layer" inkscape:label="afficheurs numeriques"><text id="texte_distance" x="27.75" y="19.6" font-size="7.4" font-weight="bold" fill="#ff6028" text-anchor="middle" font-family="Liberation Mono, monospace">12.4</text><text id="texte_vitesse_sol" x="99.25" y="19.6" font-size="7.4" font-weight="bold" fill="#ff6028" text-anchor="middle" font-family="Liberation Mono, monospace">245</text></g>
+<g id="drapeaux" inkscape:groupmode="layer" inkscape:label="drapeaux" style="display:none">
+<g id="drapeau_hdg" inkscape:groupmode="layer" inkscape:label="drapeau HDG"><polygon points="56.357,28.62 65.284,17.194 70.643,21.38 61.716,32.806" fill="#e8431e"/><text x="63.5" y="26.584" font-size="4.4" font-weight="bold" fill="#f6f2ec" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(-52 63.5 25)">HDG</text></g>
+<g id="drapeau_vert" inkscape:groupmode="layer" inkscape:label="drapeau VERT"><polygon points="111.3,92 111.3,58 117.7,58 117.7,92" fill="#e8431e"/><text x="114.5" y="76.584" font-size="4.4" font-weight="bold" fill="#f6f2ec" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(-90 114.5 75)">VERT</text></g>
+<g id="drapeau_nav" inkscape:groupmode="layer" inkscape:label="drapeau NAV"><polygon points="57.9,62.4 69.1,62.4 69.1,66.4 57.9,66.4" fill="#f0efe9"/><polygon points="54.9,62.4 56.2,62.4 59.2,66.4 58,66.4" fill="#e8431e"/><polygon points="57.5,62.4 58.8,62.4 61.8,66.4 60.6,66.4" fill="#e8431e"/><polygon points="60.1,62.4 61.4,62.4 64.4,66.4 63.2,66.4" fill="#e8431e"/><polygon points="62.7,62.4 64,62.4 67,66.4 65.8,66.4" fill="#e8431e"/><polygon points="65.3,62.4 66.6,62.4 69.6,66.4 68.4,66.4" fill="#e8431e"/><rect x="57.9" y="62.4" width="11.2" height="4" fill="none" stroke="#2a2a2a" stroke-width="0.25"/></g>
+</g>
+<g id="annonces" inkscape:groupmode="layer" inkscape:label="annonces de mode" style="display:none">
+<g id="annonce_ils" inkscape:groupmode="layer" inkscape:label="annonce ILS"><text x="9.3" y="45.4" font-size="4.2" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">I</text><text x="9.3" y="50.25" font-size="4.2" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">L</text><text x="9.3" y="55.1" font-size="4.2" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">S</text></g>
+<g id="annonce_rnav" inkscape:groupmode="layer" inkscape:label="annonce RNAV"><text x="18.4" y="44.6" font-size="4.2" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">R</text><text x="18.4" y="49" font-size="4.2" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">N</text><text x="18.4" y="53.4" font-size="4.2" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">A</text><text x="18.4" y="57.8" font-size="4.2" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">V</text></g>
+<g id="annonce_true" inkscape:groupmode="layer" inkscape:label="annonce TRUE"><text x="57.0" y="28.2" font-size="3.3" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">TRUE</text></g>
+<g id="annonce_mag" inkscape:groupmode="layer" inkscape:label="annonce MAG"><text x="71.5" y="28.2" font-size="3.3" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">MAG</text></g>
+</g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToyYWFmYTc4Ni00OWRhLTQ4YTMtODY2Zi1jNTdjMGU3YTc5OTUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaHT1A+tEJMuEBwZZZMhdn2kAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo4MzAzZGZhNS1hMTZmLTRlZmItYTI4NC1mNzQ5MTY2NmE2ZDZscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoKEp9CQ+3E6I+aJIOeUehbAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggnkOQQvmhNPmbLGiMymWa6MCjT31i56yl6Ca2uB14ueqkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaN90o9p6ZXnkiP78if5NVLsAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIK1cFqMvFbAf62qPfN8ZxlVYDj63djJi2Kg/WpElxDilZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GVGUZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjJhYWZhNzg2LTQ5ZGEtNDhhMy04NjZmLWM1N2MwZTdhNzk5NS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjgwMDNlMTE5LWI4OWYtNGVhYy04MjYyLWQzNjRkYzZmZGI2MHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCeQ5BC+aE0+ZssaIzKZZrowKNPfWLnrKXoJra4HXi56qJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggWZUrcUHbyMiMO7N38U6yhQ93KMlwdwJw+715L/0vOKmiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggHd2Jnbg3W0kJG19ByJNql4KZvfEK9qsbev1wIRbsUUF0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQArzDESb9Bao9dAxiVsOCD8cT7/J9Xn4zBxclHVsakk/bvsKLXKTw1dZoNTA+iTDVZBfsTp/dPTRcSamaKyqqqU=</c2pa:manifest></metadata></svg>

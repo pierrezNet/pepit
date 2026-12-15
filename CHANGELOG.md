@@ -3,6 +3,36 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.6.6
+
+**Les instruments du 146 dessinés dans Inkscape, et la planche éclairée la nuit**
+
+- **Pression des freins, anémomètre, horizon et HSI du BAe 146 redessinés dans Inkscape**
+  (SVG), plus fidèles. L'anémomètre a son aiguille rayée de vitesse maximale, son index
+  de consigne et ses trois index réglables, branchés sur ceux de l'avion. L'horizon a sa
+  boule vue par la fenêtre, le directeur de vol, le glide, le localizer et les drapeaux.
+  Le HSI a sa rose, sa flèche de route, sa barre d'écart, le TO/FROM, l'aiguille RNAV et
+  les fenêtres MILES et GND SPEED. Les versions dessinées par Pepit restent au catalogue
+  (`exemple.*`).
+- **La nuit sur la planche** : de jour, les cadrans gardent leurs couleurs. La nuit, la
+  lampe des instruments fait luire les graduations et les aiguilles, selon le bouton de
+  rétroéclairage de l'avion, et s'éteint sans courant. Les projecteurs du poste éclairent
+  aussi faiblement le tableau : boîtiers et fixations restent visibles. Le passage du jour
+  à la nuit se fait en fondu.
+- **Réglage de la lumière de l'écran** dans l'onglet de la planche : selon X-Plane, jour
+  ou nuit forcés, et l'intensité de la lampe. Le réglage est gardé.
+- **Plus de possibilités pour un cadran SVG** :
+  - un texte du dessin peut afficher une valeur (`texte: "0.0"`) ;
+  - un élément qui bouge peut être vu par une fenêtre (`fenetres`) ;
+  - un drapeau peut n'apparaître que sans X-Plane (`visible: absent`) ;
+  - un élément peut avoir une position de repos (`repos`) ;
+  - la lampe peut éclairer une partie d'une pièce mobile, comme les graduations de la
+    boule sans le ciel ni la terre ;
+  - les projecteurs peuvent laisser le fond d'un instrument dans l'ombre (`ombre`) ;
+  - les calques se superposent dans l'ordre du document, comme dans Inkscape.
+- Corrigé : la page Simulateur débordait de la fenêtre avec une planche de nombreux
+  cadrans ; les images des cadrans manquaient dans la documentation en ligne.
+
 ## 0.6.5
 
 **Des instruments dessinés sur les écrans du cockpit : cadrans et planches de bord**

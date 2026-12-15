@@ -8,7 +8,7 @@ Comme le dictionnaire des fonctions, le catalogue a deux niveaux :
 
 Une entrée décrit un instrument seul, indépendant de toute planche :
 
-    bae146.frein:
+    exemple.frein:
       description: pression des freins, deux aiguilles de 0 à 4000 psi
       dessin: cadran                       # modèle de dessin (MODELES, plus bas)
       taille: [52, 52]                     # mm
@@ -522,6 +522,8 @@ def svg_retirer(racine, ids):
     """Retire de l'arbre les éléments dont l'id est dans `ids` (copie)."""
     racine = copy.deepcopy(racine)
 
+    ids = set(ids) - {None}               # un élément sans id n'est jamais retiré
+
     def visiter(el):
         for enfant in list(el):
             if enfant.get("id") in ids:
@@ -549,13 +551,84 @@ def svg_garder(racine, ids):
     return racine
 
 
+CONTENEURS = {"svg", "g", "a", "switch"}     # on descend dedans ; le reste est une « feuille »
+
+
+def svg_copier(racine, garder):
+    """Copie de l'arbre réduite aux feuilles (formes, textes) que `garder(feuille)` accepte,
+    avec les groupes qui les contiennent et les définitions ; None si rien n'est gardé."""
+    def copier(el):
+        neuf = ET.Element(el.tag, el.attrib)
+        neuf.text, neuf.tail = el.text, el.tail
+        garde = False
+        for enfant in el:
+            t = _local(enfant.tag)
+            if t in GARDES:
+                neuf.append(copy.deepcopy(enfant))
+            elif t in CONTENEURS:
+                sous = copier(enfant)
+                if sous is not None:
+                    neuf.append(sous)
+                    garde = True
+            elif garder(enfant):
+                neuf.append(copy.deepcopy(enfant))
+                garde = True
+        return neuf if garde else None
+    return copier(racine)
+
+
+def _montrer(racine, ident):
+    """Rend visible l'élément `ident` et les groupes qui le contiennent (un calque masqué
+    dans Inkscape, « display:none ») : c'est Pepit qui décide quand il apparaît."""
+    parents = {enfant: el for el in racine.iter() for enfant in el}
+    n = next((el for el in racine.iter() if el.get("id") == ident), None)
+    while n is not None:
+        if n.get("display") == "none":
+            del n.attrib["display"]
+        style = n.get("style")
+        if style and re.search(r"display\s*:\s*none", style):
+            n.set("style", re.sub(r"display\s*:\s*none\s*;?", "", style).strip())
+        n = parents.get(n)
+
+
 @dataclass(frozen=True)
 class Mouvement:
     element: str
     entree: str
-    sorte: str                    # rotation, translation, visible
+    sorte: str                    # rotation, translation, visible, texte
     points: tuple                 # rotation : ((v, angle)) ; translation : ((v, dx, dy)) ;
-    pivot: tuple = (0.0, 0.0)     # visible : (de, a)
+    pivot: tuple = (0.0, 0.0)     # visible : (de, a), ou None : visible si pas de valeur ;
+                                  # texte : (chiffres avant la virgule, après)
+    repos: float = None           # valeur prise quand l'entrée n'en a pas (X-Plane absent)
+
+
+def format_texte(spec, ou):
+    """« 0.0 » → (1, 1) : un 0 par chiffre, au moins tant avant la virgule (complété par
+    des 0), exactement tant après."""
+    m = re.fullmatch(r"(0+)(?:\.(0+))?", str(spec)) if isinstance(spec, str) else None
+    if not m:
+        raise CadranError(f'{ou} : texte: "0.0", un 0 par chiffre ("000" → 007, "0.0" → 12.4,'
+                          ' "0" → 245)')
+    return len(m.group(1)), len(m.group(2) or "")
+
+
+def ecrire_texte(x, chiffres):
+    """La valeur `x` écrite selon `chiffres` (format_texte) ; vide sans valeur."""
+    if x is None:
+        return ""
+    entier, decimales = chiffres
+    return f"{x:0{entier + (decimales + 1 if decimales else 0)}.{decimales}f}"
+
+
+def _remplacer_texte(el, s):
+    """Met `s` dans le premier texte de `el` (un <text>, ou son <tspan> comme Inkscape les
+    écrit) et vide les autres lignes."""
+    lignes = [n for n in el.iter() if _local(n.tag) in ("text", "tspan")]
+    pleines = [n for n in lignes if (n.text or "").strip()] or lignes
+    for n in lignes:
+        if n is not pleines[0]:
+            n.text = ""
+    pleines[0].text = s
 
 
 class Svg(Modele):
@@ -563,18 +636,30 @@ class Svg(Modele):
     fait bouger les éléments nommés (id) selon les entrées :
 
         svg: svg/frein.svg            # relatif au dossier du catalogue (ou de l'avion)
-        dessus: verre                 # facultatif : calque dessiné par-dessus ce qui bouge
         mouvements:                   # dans l'ordre où ils s'appliquent à l'élément
           - {element: aiguille_g, entree: gauche, rotation: [[0, 0], [4000, 110]], pivot: [26, 26]}
-          - {element: ciel, entree: assiette, translation: [[-20, [0, -15]], [20, [0, 15]]]}
+          - {element: ciel, entree: assiette, translation: [[-20, [0, -15]], [20, [0, 15]]],
+             repos: 0}                # sans valeur (X-Plane absent) : comme à 0
           - {element: drapeau, entree: panne, visible: [1, 1]}
+          - {element: drapeau_att, entree: assiette, visible: absent}   # sans valeur seulement
+          - {element: drapeau_nav, entree: signal, visible: [0, 0], repos: 0}
+          - {element: distance, entree: dme, texte: "0.0"}   # un <text> : 12.4
+        fenetres: {ciel: [63.5, 63.5, 40]}  # facultatif : ce qui bouge ne se voit que dans ce
+                                      # cercle [x, y, rayon] ou rectangle [x, y, largeur, hauteur]
+        eclaires: [graduations, textes, aiguilles]   # facultatif : ce que la lampe éclaire
+        ombre: [ciel]                 # facultatif : ce que les projecteurs du poste n'atteignent
+                                      # pas (le fond de l'instrument, derrière la vitre) ;
+                                      # {ciel: 0.2} : 20 % d'ombre, il en reçoit 80 %
+        dessus: verre                 # facultatif : calque remonté par-dessus tout le reste
 
     Angles en degrés, sens horaire, par rapport au dessin ; pivot et déplacements en mm
-    dans le document. Le reste du dessin est le fond, fixe. Ce module lit le fichier et
-    le découpe en calques (XML) ; panel/cadrans.py les dessine."""
+    dans le document. Le reste du dessin est fixe. Tout se superpose dans l'ordre du
+    document (le premier élément est dessous), comme dans Inkscape. Ce module lit le
+    fichier et le découpe en calques (XML) ; panel/cadrans.py les dessine."""
     dessin = "svg"
     resume = "dessin SVG (Inkscape…) : le fond est fixe, les éléments nommés tournent, glissent ou s'allument"
-    REGLAGES = {"svg": REQUIS, "mouvements": REQUIS, "dessus": None}
+    REGLAGES = {"svg": REQUIS, "mouvements": REQUIS, "dessus": None, "eclaires": [],
+                "ombre": [], "fenetres": {}}
 
     def preparer(self):
         ou = self.ou
@@ -612,7 +697,7 @@ class Svg(Modele):
         for i, m in enumerate(self.r["mouvements"]):
             o = f"{ou}.mouvements[{i}]"
             m = _dict(m, o, ("element", "entree", "rotation", "pivot", "translation", "visible",
-                             "cyclique"), "{element:, entree:, rotation: …}")
+                             "texte", "cyclique", "repos"), "{element:, entree:, rotation: …}")
             element, entree = m.get("element"), m.get("entree")
             if element not in ids:
                 proches = difflib.get_close_matches(str(element), sorted(ids), n=3)
@@ -622,9 +707,9 @@ class Svg(Modele):
                 raise CadranError(f"{o} : « {element} » est le calque du dessus, il ne bouge pas")
             if not isinstance(entree, str) or not entree:
                 raise CadranError(f"{o} : entree: <nom>, le nom de la valeur lue (voir entrees:)")
-            sortes = [k for k in ("rotation", "translation", "visible") if k in m]
+            sortes = [k for k in ("rotation", "translation", "visible", "texte") if k in m]
             if len(sortes) != 1:
-                raise CadranError(f"{o} : un seul de rotation, translation, visible")
+                raise CadranError(f"{o} : un seul de rotation, translation, visible, texte")
             sorte = sortes[0]
             if sorte == "rotation":
                 points = _points(m["rotation"], f"{o}.rotation")
@@ -639,46 +724,211 @@ class Svg(Modele):
                     raise CadranError(f"{o}.translation : [[valeur, [dx, dy]], …] en mm, au moins"
                                       " deux points, valeurs croissantes")
                 pivot = (0.0, 0.0)
+            elif sorte == "texte":
+                points, pivot = format_texte(m["texte"], f"{o}.texte"), (0.0, 0.0)
+                el = next(e for e in racine.iter() if e.get("id") == element)
+                if not any(_local(n.tag) == "text" for n in el.iter()):
+                    raise CadranError(f"{o} : texte: « {element} » ne contient pas de texte"
+                                      " (outil Texte d'Inkscape)")
+            elif m["visible"] == "absent":
+                points, pivot = None, (0.0, 0.0)
             else:
-                points = _nombres(m["visible"], 2, f"{o}.visible", "visible: [de, à]")
+                points = _nombres(m["visible"], 2, f"{o}.visible", "visible: [de, à] ou absent")
                 pivot = (0.0, 0.0)
+            repos = m.get("repos")
+            if repos is not None:
+                if sorte == "texte" or (sorte == "visible" and points is None):
+                    raise CadranError(f"{o} : repos: ne sert qu'à rotation, translation et"
+                                      " visible: [de, à]")
+                repos = _nombres([repos], 1, f"{o}.repos", "repos: <valeur sans X-Plane>")[0]
             if m.get("cyclique"):
                 cycliques.add(entree)
-            self.mouvements.append(Mouvement(element, entree, sorte, points, pivot))
+            self.mouvements.append(Mouvement(element, entree, sorte, points, pivot, repos))
         self.mobiles = list(dict.fromkeys(m.element for m in self.mouvements))
         self.dessus = dessus
-        # calques : le fond (sans ce qui bouge ni le dessus), chaque élément mobile, le dessus
+        self.elements = set(self.mobiles) | ({dessus} if dessus else set())
+        eclaires = self.r["eclaires"] or []
+        if not isinstance(eclaires, list) or not all(isinstance(e, str) for e in eclaires):
+            raise CadranError(f"{ou} : eclaires: [id, …], les éléments que la lampe éclaire")
+        absents = [e for e in eclaires if e not in ids]
+        if absents:
+            raise CadranError(f"{ou} : eclaires: aucun élément d'id {absents} dans {chemin.name}")
+        ombre = self.r["ombre"] or []
+        if isinstance(ombre, list):
+            ombre = dict.fromkeys(ombre, 1.0)
+        try:
+            ombre = {str(e): float(v) for e, v in ombre.items() if isinstance(e, str)
+                     and 0.0 <= float(v) <= 1.0} if isinstance(ombre, dict) else None
+        except (TypeError, ValueError):
+            ombre = None
+        if ombre is None or len(ombre) != len(self.r["ombre"]):
+            raise CadranError(f"{ou} : ombre: [id, …] (dans l'ombre) ou {{id: part d'ombre de 0"
+                              " à 1}, ce que les projecteurs n'atteignent pas")
+        absents = [e for e in ombre if e not in ids]
+        if absents:
+            raise CadranError(f"{ou} : ombre: aucun élément d'id {absents} dans {chemin.name}")
+        self.fenetres = {}
+        fenetres = self.r["fenetres"] or {}
+        if not isinstance(fenetres, dict):
+            raise CadranError(f"{ou} : fenetres: {{element: [x, y, rayon]}}")
+        for el, forme in fenetres.items():
+            if el not in self.mobiles:
+                raise CadranError(f"{ou} : fenetres: « {el} » n'est pas un élément qui bouge"
+                                  f" (connus : {', '.join(self.mobiles)})")
+            n = len(forme) if isinstance(forme, list) else 0
+            self.fenetres[el] = _nombres(forme, 4 if n == 4 else 3, f"{ou}.fenetres.{el}",
+                                         "[x, y, rayon] ou [x, y, largeur, hauteur] en mm")
+        # calques, dans l'ordre du document (le premier dessous) : les morceaux fixes
+        # (« #0 », « #1 »…) entre les éléments qui bougent ; le dessus en dernier
+        self.ordre, self.calques, self.lueurs = [], {}, {}
+        self.textes = {m.element: None for m in self.mouvements if m.sorte == "texte"}
+        morceau = {}                                # feuille fixe → n° de son morceau
+        eclaire = set()                             # feuilles fixes éclairées
+        n = 0
+
+        def parcourir(el, allume):
+            nonlocal n
+            for enfant in el:
+                ident, t = enfant.get("id"), _local(enfant.tag)
+                if ident in self.elements:
+                    if ident != dessus:
+                        self.ordre.append(ident)
+                    n += 1
+                elif t in GARDES:
+                    continue
+                elif t in CONTENEURS:
+                    parcourir(enfant, allume or ident in eclaires)
+                else:
+                    if f"#{n}" not in self.ordre:
+                        self.ordre.append(f"#{n}")
+                    morceau[enfant] = n
+                    if allume or ident in eclaires:
+                        eclaire.add(enfant)
+        parcourir(racine, False)
+        if dessus:
+            self.ordre.append(dessus)
         texte = ET.tostring
-        self.calques = {"": texte(svg_retirer(racine, set(self.mobiles) | {dessus}))}
-        for el in self.mobiles + ([dessus] if dessus else []):
-            self.calques[el] = texte(svg_garder(racine, {el}))
+        parents = {enfant: el for el in racine.iter() for enfant in el}
+        self.projetes = {}                          # calque → [(XML, part reçue)] (projecteurs)
+        for nom in self.ordre:
+            if nom.startswith("#"):
+                i = int(nom[1:])
+                self.calques[nom] = texte(svg_copier(racine, lambda f: morceau.get(f) == i))
+                lueur = svg_copier(racine, lambda f: morceau.get(f) == i and f in eclaire)
+                if lueur is not None:
+                    self.lueurs[nom] = texte(lueur)
+                self._projete(racine, nom, {f for f, j in morceau.items() if j == i},
+                              parents, ombre)
+            else:
+                garde = svg_garder(racine, {nom})
+                _montrer(garde, nom)
+                self.calques[nom] = texte(garde)
+                if nom in self.textes:
+                    self.textes[nom] = garde
+                el = next(e for e in racine.iter() if e.get("id") == nom)
+                feuilles = {f for f in el.iter() if _local(f.tag) not in CONTENEURS | GARDES}
+                self._projete(racine, nom, feuilles, parents, ombre)
+        # ce que la lampe éclaire dans un élément qui bouge : lui en entier s'il est dans
+        # la liste (ou un groupe qui le contient), sinon ses sous-groupes cités (les
+        # graduations d'une boule d'horizon, pas son ciel ni son sol)
+        for nom in self.ordre:
+            if nom.startswith("#"):
+                continue
+            el = next(e for e in racine.iter() if e.get("id") == nom)
+            a = el
+            while a is not None and a.get("id") not in eclaires:
+                a = parents.get(a)
+            if a is not None:
+                self.lueurs[nom] = self.calques[nom]
+                continue
+            dedans = set()
+
+            def allumees(n, allume):
+                for enfant in n:
+                    allume_e = allume or enfant.get("id") in eclaires
+                    if _local(enfant.tag) in CONTENEURS:
+                        allumees(enfant, allume_e)
+                    elif allume_e and _local(enfant.tag) not in GARDES:
+                        dedans.add(enfant)
+            allumees(el, False)
+            if dedans:
+                lueur = svg_copier(racine, lambda f: f in dedans)
+                _montrer(lueur, nom)
+                self.lueurs[nom] = texte(lueur)
+
         self.ENTREES = {}
         for m in self.mouvements:
-            lisse = m.sorte != "visible" or self.ENTREES.get(m.entree, B).lisse
+            lisse = m.sorte in ("rotation", "translation") or self.ENTREES.get(m.entree, B).lisse
             self.ENTREES[m.entree] = Entree(lisse=lisse, angle=m.entree in cycliques)
         self.ESSAI = {}
         for m in self.mouvements:
             if m.entree not in self.ESSAI:
-                bas, haut = (m.points[0], m.points[1]) if m.sorte == "visible" \
-                    else (m.points[0][0], m.points[-1][0])
-                self.ESSAI[m.entree] = haut if m.sorte == "visible" else bas + 0.6 * (haut - bas)
+                if m.sorte == "texte":
+                    self.ESSAI[m.entree] = 123.4
+                elif m.sorte == "visible":
+                    if m.points is not None:
+                        self.ESSAI[m.entree] = m.points[1]
+                else:
+                    bas, haut = m.points[0][0], m.points[-1][0]
+                    self.ESSAI[m.entree] = bas + 0.6 * (haut - bas)
 
     def etat(self, v, connecte):
         ops = {el: [] for el in self.mobiles}
-        caches = set()
+        caches, textes = set(), {}
         for m in self.mouvements:
             x = v.get(m.entree)
+            if m.sorte == "texte":
+                textes[m.element] = ecrire_texte(x, m.points)
+                continue
+            if x is None:
+                x = m.repos
             if m.sorte == "visible":
-                if x is None or not m.points[0] <= x <= m.points[1]:
+                if (x is not None) if m.points is None else \
+                        (x is None or not m.points[0] <= x <= m.points[1]):
                     caches.add(m.element)
-            elif m.sorte == "rotation":
+                continue
+            if m.sorte == "rotation":
                 ops[m.element].append(("rotation", angle_echelle(m.points, x)) + m.pivot)
             else:
                 dx = angle_echelle(tuple((p[0], p[1]) for p in m.points), x)
                 dy = angle_echelle(tuple((p[0], p[2]) for p in m.points), x)
                 ops[m.element].append(("translation", dx, dy))
         return {"modele": self, "mobiles": [(el, ops[el]) for el in self.mobiles
-                                             if el not in caches]}
+                                             if el not in caches], "textes": textes}
+
+    def _projete(self, racine, nom, feuilles, parents, ombre):
+        """Ce que les projecteurs éclairent d'un calque : ses feuilles regroupées selon la
+        part de lumière qu'elles reçoivent (1 moins l'ombre du groupe le plus proche qui en
+        a une) ; le calque entier s'il n'y a qu'une part."""
+        def part(f):
+            while f is not None:
+                if f.get("id") in ombre:
+                    return 1.0 - ombre[f.get("id")]
+                f = parents.get(f)
+            return 1.0
+        parts = {}
+        for f in feuilles:
+            parts.setdefault(part(f), set()).add(f)
+        if len(parts) == 1:
+            p = next(iter(parts))
+            if p > 0:
+                self.projetes[nom] = [(self.calques[nom], p)]
+            return
+        self.projetes[nom] = []
+        for p, groupe in sorted(parts.items()):
+            copie = svg_copier(racine, lambda f: f in groupe) if p > 0 else None
+            if copie is not None:
+                if not nom.startswith("#"):
+                    _montrer(copie, nom)
+                self.projetes[nom].append((ET.tostring(copie), p))
+        if not self.projetes[nom]:
+            del self.projetes[nom]
+
+    def calque_texte(self, nom, s):
+        """Le calque de l'élément `nom` (XML) avec `s` à la place de son texte."""
+        arbre = copy.deepcopy(self.textes[nom])
+        _remplacer_texte(next(e for e in arbre.iter() if e.get("id") == nom), s)
+        return ET.tostring(arbre)
 
 
 MODELES = {m.dessin: m for m in (Horizon, Anemometre, Hsi, Rmi, Radioaltimetre, Cadran, Colonnes,
@@ -821,7 +1071,7 @@ class Catalogue:
             raise CadranError(f"{ou} : entrees: {{entrée: fonction}}, entrées parmi"
                               f" {', '.join(modele.entrees())}")
         branchements.update(autres)
-        refs = {e: self._brancher(branchements.get(e), dictionary, f"{ou}.entrees.{e}")
+        refs = {e: self.brancher(branchements.get(e), dictionary, f"{ou}.entrees.{e}")
                 for e in modele.entrees()}
         x, y = _nombres(spec.get("position"), 2, ou, "position: [x, y] en mm (coin haut gauche)")
         if "taille" in spec:
@@ -833,7 +1083,7 @@ class Catalogue:
         return Pose(str(nom), str(spec["cadran"]), modele, x, y, largeur, hauteur, refs)
 
     @staticmethod
-    def _brancher(nom, dictionary, ou):
+    def brancher(nom, dictionary, ou):
         """Fonction du dictionnaire ou dataref → (dataref, échelle) ; None : non branchée."""
         if nom is None:
             return None

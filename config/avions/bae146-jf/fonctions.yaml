@@ -136,6 +136,12 @@ fonctions:
     unite: 0 à 1
     dataref: sim/cockpit2/switches/instrument_brightness_ratio[3]
     verifie: "2026-11-30, BAe 146 Just Flight (0 sur OFF, 1 au maximum, de jour comme de nuit)"
+  eclairage.planche:
+    description: >-
+      éclairage des instruments de la planche du commandant (lueur des cadrans dessinés par
+      Pepit) : le même bouton de rétroéclairage que le compas, à confirmer sur la planche
+    unite: 0 à 1
+    dataref: sim/cockpit2/switches/instrument_brightness_ratio[3]
 
   # --- Radar météo (Sperry) : relevé en lecture seule le 2026-12-01
   radar.mode:
@@ -187,3 +193,23 @@ fonctions:
     description: vibration du moteur 4
     unite: 0 à 3
     dataref: thranda/engine/vibration[3]
+
+  # --- Index de l'anémomètre du commandant : relevés dans les animations du cockpit
+  # Thranda (objects/I1.obj) le 2026-12-13. ASIbug4 est en nœuds (même loi que l'aiguille) ;
+  # ASIbug1 à 3 vont de 0 à 1 pour 330° de tour. Couleur de chacun : à vérifier en vol.
+  anemometre.consigne:
+    description: index de consigne de l'anémomètre du commandant (Thranda ASIbug4_pilot)
+    unite: kt
+    dataref: thranda/anim/ASIbug4_pilot
+  anemometre.index.1:
+    description: index réglable n° 1 de l'anémomètre (Thranda ASIbug1_pilot), 0 à 1 pour 330°
+    unite: 0 à 1
+    dataref: thranda/anim/ASIbug1_pilot
+  anemometre.index.2:
+    description: index réglable n° 2 de l'anémomètre (Thranda ASIbug2_pilot), 0 à 1 pour 330°
+    unite: 0 à 1
+    dataref: thranda/anim/ASIbug2_pilot
+  anemometre.index.3:
+    description: index réglable n° 3 de l'anémomètre (Thranda ASIbug3_pilot), 0 à 1 pour 330°
+    unite: 0 à 1
+    dataref: thranda/anim/ASIbug3_pilot
