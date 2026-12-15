@@ -87,3 +87,19 @@ cadrans:
       miles: hsi.dme
       miles_recu: hsi.dme.recu
       vitesse_sol: vitesse.sol
+
+  exemple.rmi:
+    description: >-
+      RMI dessiné par Pepit (modèle « rmi »), compteurs DME-1 et DME-2 ; aiguille simple sur
+      NAV1, double sur NAV2. Le 146 dessiné dans Inkscape : bae146.rmi
+    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
+    dessin: rmi
+    libelles: [NAV, NAV]
+    entrees:
+      cap: cap.magnetique
+      aiguille1: nav1.gisement
+      aiguille2: nav2.gisement
+      dme1: nav1.dme
+      dme1_recu: nav1.dme.recu
+      dme2: nav2.dme
+      dme2_recu: nav2.dme.recu

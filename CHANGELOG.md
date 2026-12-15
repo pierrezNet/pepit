@@ -3,6 +3,30 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.6.7
+
+**Le RMI du 146 dessiné dans Inkscape, et un bloc de voyants sur la planche**
+
+- **RMI du BAe 146 redessiné dans Inkscape** : rose, aiguille simple et aiguille double,
+  compteurs DME-1 et DME-2 à tambours, obturateur sans DME, drapeaux sans X-Plane, source
+  VOR ou ADF de chaque aiguille. La version dessinée par Pepit reste au catalogue
+  (`exemple.rmi`).
+- **Des voyants d'annonce sur la planche** (nouveau modèle `voyants`), dessinés comme le
+  panneau d'annonces. Un voyant peut être entier ou partagé en deux moitiés, chacune avec
+  sa légende et son entrée, et a son cadre métallique s'il le faut. La nuit, un voyant
+  allumé garde son éclat.
+- **Profil du 146** : un bloc de 2 rangées de 10 voyants en haut de la planche. On y
+  trouve ATT/HDG, CAT 2/3, YD, AP engagé et l'alarme AP, les spoilers et les aérofreins,
+  GSL/LOC DEV, ainsi que les voyants du FMA que le MCP ne montre pas : GA, PITCH, ROLL,
+  SYNC, défauts de trim, RNAV, NAV 1/2 couplée, captures armées et radiobalises. Ils
+  sont branchés sur les voyants de Thranda, relevés dans le cockpit 3D (à confirmer en
+  vol).
+- **Cadran SVG** : un texte peut n'afficher qu'un chiffre d'une valeur, comme le tambour
+  d'un compteur (`chiffre:`), ou un mot selon la valeur (`texte: {0: VOR, 1: ADF}`) ; la
+  part d'ombre des projecteurs se règle (`ombre: {boule: 0.5}`).
+- **Planche** : chaque cadran posé peut avoir ses propres valeurs de mire (`essai:`),
+  par exemple un seul circuit de freins en pression.
+
 ## 0.6.6
 
 **Les instruments du 146 dessinés dans Inkscape, et la planche éclairée la nuit**

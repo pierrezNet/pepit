@@ -2,8 +2,8 @@
 # ecran_planche de materiel.yaml). Chaque cadran vient du catalogue
 # (config/cadrans/bae146.yaml) ; ici, seulement où il se pose : position du coin haut
 # gauche en mm sur la planche (270 × 322 mm, en portrait). L'IVSI et le N2 sont
-# physiques, les annonces du PA sur le MCP ; le coin haut gauche reste libre pour les
-# voyants hors PA (CAT 2/3, SPLR, AIR BRK…), à venir.
+# physiques, les annonces du PA sur le MCP ; les voyants hors PA (CAT 2/3, SPLR, AIR
+# BRK…) sont en haut, à gauche des vibrations.
 # Sortie vidéo, rotation et cadrage : onglet « Planche du commandant » de la page
 # Simulateur (config/ecrans.yaml).
 instruments:
@@ -20,16 +20,56 @@ instruments:
           alimentation: electricite.barre # lampe éteinte tant que la barre est sous 18 V
           seuil: 18
         cadrans:
-          vibrations: {cadran: bae146.vibrations, position: [115, 4]}
+          vibrations: {cadran: bae146.vibrations, position: [165, 1]}
+          voyants:
+            cadran: bae146.voyants
+            position: [1, 11]
+            # 0 éteint, 1 allumé ; null : pas encore branché. AnnLtA[81…90] : le bloc de
+            # voyants à gauche de l'anémomètre dans le cockpit 3D de Thranda (objects/I5.obj,
+            # relevé par la position le 2026-12-15, à confirmer en vol)
+            entrees:
+              att: thranda/TCAS/AnnLtA[81]
+              hdg: thranda/TCAS/AnnLtA[82]
+              cat2: thranda/TCAS/AnnLtA[83]
+              cat3: thranda/TCAS/AnnLtA[84]
+              yd1: amortisseur_lacet.engage.voyant   # témoins YD 1 et YD 2 de Thranda
+              yd2: thranda/TCAS/AnnLtA[352]
+              pain: pa.engage.voyant               # PA engagé (triangle AP, AnnLtA[326])
+              ap_deconnecte: thranda/TCAS/AnnLtA[101]   # AP rouge du FMA : PA déconnecté
+              spoiler_y: thranda/TCAS/AnnLtA[85]
+              spoiler_g: thranda/TCAS/AnnLtA[86]
+              aerofreins: thranda/TCAS/AnnLtA[87]
+              ecart_glide: thranda/TCAS/AnnLtA[89]
+              ecart_loc: thranda/TCAS/AnnLtA[90]
+              # voyants du FMA du commandant (AnnLtA[91…121, 343, 347], même relevé)
+              ga: thranda/TCAS/AnnLtA[93]
+              pitch: thranda/TCAS/AnnLtA[100]
+              sync: thranda/TCAS/AnnLtA[115]
+              roll: thranda/TCAS/AnnLtA[116]
+              ail_trim: thranda/TCAS/AnnLtA[117]
+              el_trim: thranda/TCAS/AnnLtA[102]
+              msg_or: thranda/TCAS/AnnLtA[98]
+              nav1_couple: thranda/TCAS/AnnLtA[120]
+              nav2_couple: thranda/TCAS/AnnLtA[121]
+              rnav: thranda/TCAS/AnnLtA[105]
+              wpt_xtk: thranda/TCAS/AnnLtA[113]
+              gsl_arme: thranda/TCAS/AnnLtA[91]
+              alt_arme: thranda/TCAS/AnnLtA[343]
+              loc_arme: thranda/TCAS/AnnLtA[107]
+              vor_arme: thranda/TCAS/AnnLtA[347]
+              bck_loc_arme: thranda/TCAS/AnnLtA[109]
+              airway: thranda/TCAS/AnnLtA[103]
+              middle: thranda/TCAS/AnnLtA[104]
+              outer: thranda/TCAS/AnnLtA[119]
           anemometre:
             cadran: bae146.anemometre
-            position: [1, 78]
+            position: [1, 102]
             entrees:
               consigne: anemometre.consigne
               index1: anemometre.index.1
               index2: anemometre.index.2
               index3: anemometre.index.3
-          horizon: {cadran: bae146.horizon, position: [86.5, 56]}
+          horizon: {cadran: bae146.horizon, position: [86.5, 50]}
           radioaltimetre: {cadran: bae146.radioaltimetre, position: [217, 159]}
           rmi: {cadran: bae146.rmi, position: [1, 197]}
           hsi: {cadran: bae146.hsi, position: [86.5, 189]}
@@ -41,3 +81,4 @@ instruments:
             cadran: bae146.frein
             position: [216.5, 246]
             entrees: {gauche: freins.pression.droite.1, droite: freins.pression.droite.2}
+            essai: {gauche: 0, droite: 0}   # mire : un seul circuit (Green ou Yellow) en pression

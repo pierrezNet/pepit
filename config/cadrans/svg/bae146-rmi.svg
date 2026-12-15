@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="83mm" height="100mm" viewBox="0 0 83 100" xmlns:c2pa="http://c2pa.org/manifest">
+<title>BAe 146 - DBI (indicateur de distance et de relevement)</title>
+<desc>1 unite = 1 mm. Centre de la rose (41.5 ; 56), graduations jusqu au rayon 30 mm. Rose et les deux aiguilles de relevement : rotation autour du centre, 1 degre pour 1 degre, cap 0 en haut au repos. Pieces mobiles sans transform. Ce qui doit se lire la nuit est peint en clair : les graduations de la rose sont dans le sous-groupe rose_graduations, a cote du fond. Fixations DZUS dans les pans coupes, hors boitier. Calques drapeaux et obturateurs masques par defaut.</desc>
+<defs><linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#737c86"/><stop offset="1" stop-color="#565e66"/></linearGradient></defs>
+<g id="fond" inkscape:groupmode="layer" inkscape:label="fond">
+<path d="M 12.6,0 L 70.4,0 L 83,12.6 L 83,87.4 L 70.4,100 L 12.6,100 L 0,87.4 L 0,12.6 Z" fill="url(#gb)"/>
+<circle cx="3.9" cy="3.9" r="3.4" fill="#55514e" stroke="#2c2927" stroke-width="0.45"/>
+<line x1="1.9" y1="1.9" x2="5.9" y2="5.9" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<line x1="5.9" y1="1.9" x2="1.9" y2="5.9" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<circle cx="79.1" cy="3.9" r="3.4" fill="#55514e" stroke="#2c2927" stroke-width="0.45"/>
+<line x1="77.1" y1="1.9" x2="81.1" y2="5.9" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<line x1="81.1" y1="1.9" x2="77.1" y2="5.9" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<circle cx="3.9" cy="96.1" r="3.4" fill="#55514e" stroke="#2c2927" stroke-width="0.45"/>
+<line x1="1.9" y1="94.1" x2="5.9" y2="98.1" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<line x1="5.9" y1="94.1" x2="1.9" y2="98.1" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<circle cx="79.1" cy="96.1" r="3.4" fill="#55514e" stroke="#2c2927" stroke-width="0.45"/>
+<line x1="77.1" y1="94.1" x2="81.1" y2="98.1" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<line x1="81.1" y1="94.1" x2="77.1" y2="98.1" stroke="#302d2b" stroke-width="1" stroke-linecap="round"/>
+<polygon points="10.016,81.891 19.209,91.084 12.491,97.801 3.299,88.609" fill="#242729" stroke="#3c4044" stroke-width="0.3"/>
+<polygon points="63.791,91.084 72.984,81.891 79.701,88.609 70.509,97.801" fill="#242729" stroke="#3c4044" stroke-width="0.3"/>
+<path d="M 9.6,7.7 L 72.6,7.7 L 78.1,13.2 L 78.1,73 L 56.2,95.8 L 26.8,95.8 L 4.1,73 L 4.1,13.2 Z" fill="#101012"/>
+<rect x="9.4" y="11.3" width="64.2" height="13.4" rx="2" fill="#17181b" stroke="#2a2c30" stroke-width="0.3"/>
+</g>
+<g id="afficheurs" inkscape:groupmode="layer" inkscape:label="afficheurs DME">
+<rect x="11.6" y="15.5" width="6" height="7.4" fill="#1c1c1c"/>
+<text id="dme1_chiffre1" x="14.6" y="21.6" font-size="6.2" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Mono, monospace">0</text>
+<rect x="18.2" y="15.5" width="6" height="7.4" fill="#1c1c1c"/>
+<text id="dme1_chiffre2" x="21.2" y="21.6" font-size="6.2" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Mono, monospace">1</text>
+<rect x="24.8" y="15.5" width="6" height="7.4" fill="#1c1c1c"/>
+<text id="dme1_chiffre3" x="27.8" y="21.6" font-size="6.2" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Mono, monospace">2</text>
+<rect x="31.4" y="15.5" width="6" height="7.4" fill="#c8c8c2"/>
+<text id="dme1_chiffre4" x="34.4" y="21.6" font-size="6.2" font-weight="bold" fill="#101012" text-anchor="middle" font-family="Liberation Mono, monospace">4</text>
+<rect x="45.6" y="15.5" width="6" height="7.4" fill="#1c1c1c"/>
+<text id="dme2_chiffre1" x="48.6" y="21.6" font-size="6.2" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Mono, monospace">0</text>
+<rect x="52.2" y="15.5" width="6" height="7.4" fill="#1c1c1c"/>
+<text id="dme2_chiffre2" x="55.2" y="21.6" font-size="6.2" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Mono, monospace">3</text>
+<rect x="58.8" y="15.5" width="6" height="7.4" fill="#1c1c1c"/>
+<text id="dme2_chiffre3" x="61.8" y="21.6" font-size="6.2" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Mono, monospace">3</text>
+<rect x="65.4" y="15.5" width="6" height="7.4" fill="#c8c8c2"/>
+<text id="dme2_chiffre4" x="68.4" y="21.6" font-size="6.2" font-weight="bold" fill="#101012" text-anchor="middle" font-family="Liberation Mono, monospace">0</text>
+<text x="22" y="29.6" font-size="4.4" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">DME-1</text>
+<text x="61" y="29.6" font-size="4.4" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">DME-2</text>
+</g>
+<g id="rose" inkscape:groupmode="layer" inkscape:label="rose des caps">
+<desc>pivot (41.5 ; 56). Rotation pure, 1 degre de cap pour 1 degre. Au repos cap 0 en haut.</desc>
+<g id="rose_graduations" inkscape:label="graduations de la rose">
+<line x1="41.5" y1="26" x2="41.5" y2="30.2" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="44.115" y1="26.114" x2="43.897" y2="28.605" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="46.709" y1="26.456" x2="45.98" y2="30.592" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="49.265" y1="27.022" x2="48.618" y2="29.437" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="51.761" y1="27.809" x2="50.324" y2="31.756" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="54.179" y1="28.811" x2="53.122" y2="31.077" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="56.5" y1="30.019" x2="54.4" y2="33.657" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="58.707" y1="31.425" x2="57.273" y2="33.473" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="60.784" y1="33.019" x2="58.084" y2="36.236" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="62.713" y1="34.787" x2="60.945" y2="36.555" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="64.481" y1="36.716" x2="61.264" y2="39.416" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="66.075" y1="38.793" x2="64.027" y2="40.227" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="67.481" y1="41" x2="63.843" y2="43.1" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="68.689" y1="43.321" x2="66.423" y2="44.378" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="69.691" y1="45.739" x2="65.744" y2="47.176" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="70.478" y1="48.235" x2="68.063" y2="48.882" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="71.044" y1="50.791" x2="66.908" y2="51.52" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="71.386" y1="53.385" x2="68.895" y2="53.603" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="71.5" y1="56" x2="67.3" y2="56" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="71.386" y1="58.615" x2="68.895" y2="58.397" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="71.044" y1="61.209" x2="66.908" y2="60.48" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="70.478" y1="63.765" x2="68.063" y2="63.118" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="69.691" y1="66.261" x2="65.744" y2="64.824" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="68.689" y1="68.679" x2="66.423" y2="67.622" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="67.481" y1="71" x2="63.843" y2="68.9" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="66.075" y1="73.207" x2="64.027" y2="71.773" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="64.481" y1="75.284" x2="61.264" y2="72.584" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="62.713" y1="77.213" x2="60.945" y2="75.445" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="60.784" y1="78.981" x2="58.084" y2="75.764" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="58.707" y1="80.575" x2="57.273" y2="78.527" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="56.5" y1="81.981" x2="54.4" y2="78.343" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="54.179" y1="83.189" x2="53.122" y2="80.923" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="51.761" y1="84.191" x2="50.324" y2="80.244" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="49.265" y1="84.978" x2="48.618" y2="82.563" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="46.709" y1="85.544" x2="45.98" y2="81.408" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="44.115" y1="85.886" x2="43.897" y2="83.395" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="41.5" y1="86" x2="41.5" y2="81.8" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="38.885" y1="85.886" x2="39.103" y2="83.395" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="36.291" y1="85.544" x2="37.02" y2="81.408" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="33.735" y1="84.978" x2="34.382" y2="82.563" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="31.239" y1="84.191" x2="32.676" y2="80.244" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="28.821" y1="83.189" x2="29.878" y2="80.923" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="26.5" y1="81.981" x2="28.6" y2="78.343" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="24.293" y1="80.575" x2="25.727" y2="78.527" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="22.216" y1="78.981" x2="24.916" y2="75.764" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="20.287" y1="77.213" x2="22.055" y2="75.445" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="18.519" y1="75.284" x2="21.736" y2="72.584" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="16.925" y1="73.207" x2="18.973" y2="71.773" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="15.519" y1="71" x2="19.157" y2="68.9" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="14.311" y1="68.679" x2="16.577" y2="67.622" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="13.309" y1="66.261" x2="17.256" y2="64.824" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="12.522" y1="63.765" x2="14.937" y2="63.118" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="11.956" y1="61.209" x2="16.092" y2="60.48" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="11.614" y1="58.615" x2="14.105" y2="58.397" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="11.5" y1="56" x2="15.7" y2="56" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="11.614" y1="53.385" x2="14.105" y2="53.603" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="11.956" y1="50.791" x2="16.092" y2="51.52" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="12.522" y1="48.235" x2="14.937" y2="48.882" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="13.309" y1="45.739" x2="17.256" y2="47.176" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="14.311" y1="43.321" x2="16.577" y2="44.378" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="15.519" y1="41" x2="19.157" y2="43.1" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="16.925" y1="38.793" x2="18.973" y2="40.227" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="18.519" y1="36.716" x2="21.736" y2="39.416" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="20.287" y1="34.787" x2="22.055" y2="36.555" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="22.216" y1="33.019" x2="24.916" y2="36.236" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="24.293" y1="31.425" x2="25.727" y2="33.473" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="26.5" y1="30.019" x2="28.6" y2="33.657" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="28.821" y1="28.811" x2="29.878" y2="31.077" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="31.239" y1="27.809" x2="32.676" y2="31.756" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="33.735" y1="27.022" x2="34.382" y2="29.437" stroke="#ecece6" stroke-width="0.45"/>
+<line x1="36.291" y1="26.456" x2="37.02" y2="30.592" stroke="#ecece6" stroke-width="0.8"/>
+<line x1="38.885" y1="26.114" x2="39.103" y2="28.605" stroke="#ecece6" stroke-width="0.45"/>
+<text x="41.5" y="37.82" font-size="5.7" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(0 41.5 35.8)">0</text>
+<text x="51.6" y="40.526" font-size="5.7" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(30 51.6 38.506)">3</text>
+<text x="58.994" y="47.92" font-size="5.7" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(60 58.994 45.9)">6</text>
+<text x="61.7" y="58.02" font-size="5.7" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(90 61.7 56)">9</text>
+<text x="58.994" y="68.12" font-size="5.7" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(120 58.994 66.1)">12</text>
+<text x="51.6" y="75.514" font-size="5.7" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(150 51.6 73.494)">15</text>
+<text x="41.5" y="78.22" font-size="5.7" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(180 41.5 76.2)">18</text>
+<text x="31.4" y="75.514" font-size="5.7" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(210 31.4 73.494)">21</text>
+<text x="24.006" y="68.12" font-size="5.7" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(240 24.006 66.1)">24</text>
+<text x="21.3" y="58.02" font-size="5.7" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(270 21.3 56)">27</text>
+<text x="24.006" y="47.92" font-size="5.7" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(300 24.006 45.9)">30</text>
+<text x="31.4" y="40.526" font-size="5.7" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(330 31.4 38.506)">33</text>
+</g></g>
+<g id="reperes" inkscape:groupmode="layer" inkscape:label="reperes fixes">
+<rect x="39.4" y="11.5" width="4.2" height="13.5" rx="1.6" fill="#3b3f44"/>
+<polygon points="41.5,26.2 39.6,23 43.4,23" fill="#ecece6"/>
+<rect x="40.75" y="87.0" width="1.5" height="3.1" rx="0.6" fill="#ecece6"/>
+<text id="mode_1" x="22.1" y="86.8" font-size="3.8" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(45 22.1 86.8)">ADF</text>
+<text id="mode_2" x="60.9" y="86.8" font-size="3.8" font-weight="bold" fill="#ecece6" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(-45 60.9 86.8)">ADF</text>
+</g>
+<g id="aiguille_1" inkscape:groupmode="layer" inkscape:label="aiguille de relevement 1"><desc>pivot (41.5 ; 56). Rotation pure, relevement 1. Pointe vers le haut au repos. Hampe en pointilles, pointe pleine.</desc><line x1="41.5" y1="82.5" x2="41.5" y2="33" stroke="#ecece6" stroke-width="0.85" stroke-dasharray="2.6 1.9"/><polygon points="41.5,27.2 39.3,33.2 43.7,33.2" fill="#ecece6"/><polygon points="41.5,80.2 40.2,84.5 42.8,84.5" fill="#ecece6"/></g>
+<g id="aiguille_2" inkscape:groupmode="layer" inkscape:label="aiguille de relevement 2"><desc>pivot (41.5 ; 56). Rotation pure, relevement 2. Pointe vers le haut au repos. Silhouette evidee a double trait.</desc><polygon points="41.5,27.2 38.5,33.4 40.3,33.4 40.3,81 41.5,84.5 42.7,81 42.7,33.4 44.5,33.4" fill="none" stroke="#ecece6" stroke-width="0.6"/></g>
+<g id="moyeu" inkscape:groupmode="layer" inkscape:label="moyeu (fixe)"><circle cx="41.5" cy="56.0" r="3" fill="#282828"/></g>
+<g id="legendes" inkscape:groupmode="layer" inkscape:label="legendes des aiguilles">
+<g transform="rotate(45 17.8 79.8)"><line x1="12.8" y1="79.8" x2="20.4" y2="79.8" stroke="#ecece6" stroke-width="0.7" stroke-dasharray="1.8 1.3"/><polygon points="23,79.8 20.2,78.3 20.2,81.3" fill="#ecece6"/></g>
+<g transform="rotate(-45 65.2 79.8)"><polygon points="70.4,79.8 67.6,78 67.6,79.05 60.2,79.05 60.2,80.55 67.6,80.55 67.6,81.6" fill="none" stroke="#ecece6" stroke-width="0.5"/></g>
+<g transform="rotate(45 10.9 90.2)"><line x1="5.9" y1="90.2" x2="13.5" y2="90.2" stroke="#aeb3b8" stroke-width="0.7" stroke-dasharray="1.8 1.3"/><polygon points="16.1,90.2 13.3,88.7 13.3,91.7" fill="#aeb3b8"/></g>
+<g transform="rotate(-45 72.1 90.2)"><polygon points="77.3,90.2 74.5,88.4 74.5,89.45 67.1,89.45 67.1,90.95 74.5,90.95 74.5,92" fill="none" stroke="#aeb3b8" stroke-width="0.5"/></g>
+</g>
+<g id="drapeaux" inkscape:groupmode="layer" inkscape:label="drapeaux" style="display:none">
+<g id="drapeau_hdg" inkscape:groupmode="layer" inkscape:label="drapeau HDG"><polygon points="34.727,32.612 42.676,19.891 48.273,23.388 40.324,36.109" fill="#f2581e"/><text x="41.5" y="29.7" font-size="4.6" font-weight="bold" fill="#f6f2ec" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" transform="rotate(-58 41.5 28)">HDG</text></g>
+<g id="drapeau_nav1" inkscape:groupmode="layer" inkscape:label="drapeau NAV 1"><polygon points="10.423,42.25 22.637,32.707 26.577,37.75 14.363,47.293" fill="#f2581e"/><g transform="rotate(-38 18.5 40)"><line x1="13.5" y1="40" x2="21.1" y2="40" stroke="#ecece6" stroke-width="0.7" stroke-dasharray="1.8 1.3"/><polygon points="23.7,40 20.9,38.5 20.9,41.5" fill="#ecece6"/></g></g>
+<g id="drapeau_nav2" inkscape:groupmode="layer" inkscape:label="drapeau NAV 2"><polygon points="60.363,32.707 72.577,42.25 68.637,47.293 56.423,37.75" fill="#f2581e"/><g transform="rotate(38 64.5 40)"><polygon points="69.7,40 66.9,38.2 66.9,39.25 59.5,39.25 59.5,40.75 66.9,40.75 66.9,41.8" fill="none" stroke="#ecece6" stroke-width="0.5"/></g></g>
+<g id="obturateur_dme1" inkscape:groupmode="layer" inkscape:label="obturateur DME-1"><rect x="10.6" y="15.5" width="27.5" height="7.4" fill="#f0efe9"/><polygon points="11.6,15.5 13.2,15.5 9.2,22.9 7.6,22.9" fill="#f2581e"/><polygon points="14.8,15.5 16.4,15.5 12.4,22.9 10.8,22.9" fill="#f2581e"/><polygon points="18,15.5 19.6,15.5 15.6,22.9 14,22.9" fill="#f2581e"/><polygon points="21.2,15.5 22.8,15.5 18.8,22.9 17.2,22.9" fill="#f2581e"/><polygon points="24.4,15.5 26,15.5 22,22.9 20.4,22.9" fill="#f2581e"/><polygon points="27.6,15.5 29.2,15.5 25.2,22.9 23.6,22.9" fill="#f2581e"/><polygon points="30.8,15.5 32.4,15.5 28.4,22.9 26.8,22.9" fill="#f2581e"/><polygon points="34,15.5 35.6,15.5 31.6,22.9 30,22.9" fill="#f2581e"/><polygon points="37.2,15.5 38.8,15.5 34.8,22.9 33.2,22.9" fill="#f2581e"/><rect x="10.6" y="15.5" width="27.5" height="7.4" fill="none" stroke="#24262a" stroke-width="0.3"/></g>
+<g id="obturateur_dme2" inkscape:groupmode="layer" inkscape:label="obturateur DME-2"><rect x="44.6" y="15.5" width="27.5" height="7.4" fill="#f0efe9"/><polygon points="45.6,15.5 47.2,15.5 43.2,22.9 41.6,22.9" fill="#f2581e"/><polygon points="48.8,15.5 50.4,15.5 46.4,22.9 44.8,22.9" fill="#f2581e"/><polygon points="52,15.5 53.6,15.5 49.6,22.9 48,22.9" fill="#f2581e"/><polygon points="55.2,15.5 56.8,15.5 52.8,22.9 51.2,22.9" fill="#f2581e"/><polygon points="58.4,15.5 60,15.5 56,22.9 54.4,22.9" fill="#f2581e"/><polygon points="61.6,15.5 63.2,15.5 59.2,22.9 57.6,22.9" fill="#f2581e"/><polygon points="64.8,15.5 66.4,15.5 62.4,22.9 60.8,22.9" fill="#f2581e"/><polygon points="68,15.5 69.6,15.5 65.6,22.9 64,22.9" fill="#f2581e"/><polygon points="71.2,15.5 72.8,15.5 68.8,22.9 67.2,22.9" fill="#f2581e"/><rect x="44.6" y="15.5" width="27.5" height="7.4" fill="none" stroke="#24262a" stroke-width="0.3"/></g>
+</g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpkM2M1YmFjZC01ODYzLTRjNmYtYjE0Zi1jYjZkYmUzY2M4NDAAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaImZ7GFEogxqIRxTjMDDgDcAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo0YjMyNjA4Ni00Y2MwLTQ2ZTItODM5ZC1iOGExOWY1NDViZTNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNocD4aw66pS7AdszRi1zEPGAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggGw5bvD8mJZzjru8m52i1e8YNupb2bAwY4P7Yzl/qcfikZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaKwMeDdqH8aIT6h25VZZ93IAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIO+f07xtAoxZSaQpkTHEXVKTaRQbSh52ijgleTp6irpxZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GUysZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmQzYzViYWNkLTU4NjMtNGM2Zi1iMTRmLWNiNmRiZTNjYzg0MC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmE5YmNlOGJmLWZhNjktNGNiOC05OGYyLWRlOWMxZTdmNGI0OHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAbDlu8PyYlnOOu7ybnaLV7xg26lvZsDBjg/tjOX+px+KJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggGMLOPFgiEwHZj6mkKKaTDY0qRiZCaOtj5kWzDjh0mXWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggGGhZEQ7a5vPEo5okfGbDfJAsLGXp23p5vGOQYAPlE190Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQA2Neix/UxWQua9KGCWs7BC9RV9wiM0MoTAbDq9gPzvAcjTJeKOap7a0dRL4kKoYmPfI1C6sMoN/qcGvveFjikw=</c2pa:manifest></metadata></svg>

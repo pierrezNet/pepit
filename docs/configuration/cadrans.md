@@ -31,12 +31,14 @@ python -m pepit cadrans --images dossier/     # une image PNG de chaque cadran (
 | `bae146.anemometre` | ![anémomètre](../assets/images/cadrans/bae146-anemometre.png){ width="160" } | `svg` : dessiné dans Inkscape, aiguille rayée de la vitesse maximale, index de consigne et trois index réglables |
 | `bae146.horizon` | ![horizon](../assets/images/cadrans/bae146-horizon.png){ width="200" } | `svg` : dessiné dans Inkscape, boule vue par la fenêtre, directeur de vol, glide, localizer, bille, drapeaux |
 | `bae146.hsi` | ![HSI](../assets/images/cadrans/bae146-hsi.png){ width="200" } | `svg` : dessiné dans Inkscape, rose, route, écart, TO/FROM, index de cap, aiguille RNAV, glide, MILES, GND SPEED, drapeaux, annonces |
-| `bae146.rmi` | ![RMI](../assets/images/cadrans/bae146-rmi.png){ width="160" } | `rmi` : deux aiguilles, compteurs DME-1 et DME-2 |
+| `bae146.rmi` | ![RMI](../assets/images/cadrans/bae146-rmi.png){ width="160" } | `svg` : dessiné dans Inkscape, deux aiguilles, compteurs DME-1 et DME-2 à tambours, sources VOR ou ADF, drapeaux, obturateurs |
 | `bae146.radioaltimetre` | ![radioaltimètre](../assets/images/cadrans/bae146-radioaltimetre.png){ width="120" } | `radioaltimetre` : hauteur, DH, voyant DH |
 | `bae146.frein` | ![frein](../assets/images/cadrans/bae146-frein.png){ width="110" } | `svg` : dessiné dans Inkscape, deux aiguilles sur leur axe, éclairé la nuit |
 | `bae146.vibrations` | ![vibrations](../assets/images/cadrans/bae146-vibrations.png){ width="200" } | `colonnes` : décrit entièrement en YAML |
+| `bae146.voyants` | ![voyants](../assets/images/cadrans/bae146-voyants.png){ width="240" } | `voyants` : 2 rangées de 10 voyants carrés, entiers ou partagés en deux, comme le panneau d'annonces |
 | `exemple.horizon` | ![horizon dessiné par Pepit](../assets/images/cadrans/exemple-horizon.png){ width="200" } | `horizon` : assiette, inclinaison, directeur de vol, glide, localizer, bille |
 | `exemple.hsi` | ![HSI dessiné par Pepit](../assets/images/cadrans/exemple-hsi.png){ width="200" } | `hsi` : rose, route, écart, TO/FROM, index de cap, MILES, GND SPEED |
+| `exemple.rmi` | ![RMI dessiné par Pepit](../assets/images/cadrans/exemple-rmi.png){ width="160" } | `rmi` : deux aiguilles, compteurs DME-1 et DME-2 |
 | `exemple.anemometre` | ![anémomètre dessiné par Pepit](../assets/images/cadrans/exemple-anemometre.png){ width="160" } | `anemometre` : deux échelles, anneau Mach qui suit l'altitude, index de consigne |
 | `exemple.frein` | ![frein en YAML](../assets/images/cadrans/exemple-frein.png){ width="110" } | `cadran` : le même frein, décrit entièrement en YAML |
 
@@ -78,9 +80,10 @@ Le nom suit la forme `<famille>.<instrument>` : `bae146.hsi`, `c172.anemometre`�
 | `radioaltimetre` | `hauteur`, `dh` | `maximum` |
 | `cadran` | une par aiguille | `echelles`, `aiguilles`, `textes` |
 | `colonnes` | une par colonne | `echelle`, `colonnes`, `titre` |
+| `voyants` | une par voyant (ou moitié de voyant) | `colonnes`, `pas`, `voyants` |
 | `svg` | une par mouvement | `svg`, `mouvements`, `eclaires`, `ombre`, `fenetres`, `dessus` |
 
-Les trois derniers ne demandent **pas une ligne de code** : tout l'instrument est dans le YAML ou dans le dessin.
+Les quatre derniers ne demandent **pas une ligne de code** : tout l'instrument est dans le YAML ou dans le dessin.
 
 ### Un cadran rond, en YAML
 
@@ -104,6 +107,26 @@ Les trois derniers ne demandent **pas une ligne de code** : tout l'instrument es
 ```
 
 Une échelle peut avoir plus de deux points (`[[60, 5], [80, 33], [100, 61]…]`) pour suivre un cadran non linéaire, comme l'anémomètre du 146. Une aiguille peut prendre une couleur : `{echelle: gauche, couleur: rouge}` (blanc, jaune, orange, rouge, vert).
+
+### Des voyants d'annonce
+
+Un bloc de voyants se décrit comme le [panneau d'annonces](types.md), et se dessine pareil. Chaque voyant s'allume selon son entrée (0 éteint, 1 plein feu) ; il peut être partagé en deux moitiés, chacune avec sa légende et son entrée, comme ATT / HDG sur le 146 :
+
+```yaml
+  bae146.voyants:
+    dessin: voyants
+    colonnes: 5
+    pas: [12.5, 12.5]             # mm d'un voyant au suivant : des voyants carrés
+    entourage: 0.7                # facultatif : cadre métallique autour de chaque voyant (mm)
+    voyants:                      # rangée par rangée, de gauche à droite
+      - haut: {texte: ATT, couleur: ambre, barres: 2, entree: att}
+        bas: {texte: HDG, couleur: ambre, barres: 2, entree: hdg}
+      - {texte: AIR BRK, couleur: blanc, entree: aerofreins}
+      - ~                         # case sans voyant
+    entrees: {att: null, hdg: null, aerofreins: null}
+```
+
+Couleurs, `barres` et `fleche` : comme le panneau d'annonces ; `|` passe à la ligne. La nuit, le boîtier et les faces s'assombrissent, mais un voyant allumé garde son éclat.
 
 ### Un cadran dessiné dans Inkscape (SVG)
 
@@ -134,7 +157,8 @@ Quatre sortes de mouvements :
 | `translation: [[valeur, [dx, dy]], …]` | l'élément glisse (mm) : index d'une échelle droite, sphère d'un horizon |
 | `visible: [de, à]` | l'élément n'apparaît que si la valeur est dans l'intervalle : voyant, drapeau de panne |
 | `visible: absent` | l'élément n'apparaît que sans valeur, X-Plane absent : drapeau ATT d'un horizon |
-| `texte: "0.0"` | un texte du dessin affiche la valeur : un `0` par chiffre (`"0.0"` → 12.4, `"000"` → 007, `"0"` → 245). Sans valeur, il est vide. Fenêtres MILES et GND SPEED d'un HSI |
+| `texte: "0.0"` | un texte du dessin affiche la valeur : un `0` par chiffre (`"0.0"` → 12.4, `"000"` → 007, `"0"` → 245). Sans valeur, il est vide. Fenêtres MILES et GND SPEED d'un HSI. Avec `chiffre: 2`, il n'affiche que le 2e chiffre : un texte par tambour d'un compteur (DME du RMI) |
+| `texte: {0: VOR, 1: ADF}` | un texte du dessin affiche un mot selon la valeur : celui de la plus grande valeur atteinte |
 
 Un élément peut avoir plusieurs mouvements, appliqués dans l'ordre. Pour un horizon, par exemple, la sphère glisse avec l'assiette puis tourne avec l'inclinaison. Deux rotations autour du même pivot s'ajoutent : sur un HSI, la flèche de route tourne de la route, puis de moins le cap avec la rose. Sans valeur, X-Plane absent, une rotation ou une translation prend son premier point, ou la valeur `repos:` si on la donne (`repos: 0` : l'horizon à plat). Un `visible: [de, à]` sans valeur cache l'élément, sauf s'il a un `repos:` : le drapeau NAV d'un HSI (`visible: [0, 0], repos: 0`) se montre sans signal comme sans X-Plane.
 
@@ -145,7 +169,7 @@ Le dessin se superpose dans l'ordre du document, comme dans Inkscape : la boule 
 | `fenetres: {boule: [63.5, 63.5, 39.5]}` | l'élément ne se voit que dans ce cercle `[x, y, rayon]` ou ce rectangle `[x, y, largeur, hauteur]` (mm) : la boule ne déborde pas du cadran quand elle glisse |
 | `dessus: verre` | remonte un élément par-dessus tout le reste, où qu'il soit dans le document |
 
-L'horizon du 146, `bae146.horizon` dans `config/cadrans/bae146.yaml`, montre tout cela : boule, fenêtre, barres du directeur de vol, drapeaux. Le HSI, `bae146.hsi`, montre les rotations ajoutées, les textes et les annonces.
+L'horizon du 146, `bae146.horizon` dans `config/cadrans/bae146.yaml`, montre tout cela : boule, fenêtre, barres du directeur de vol, drapeaux. Le HSI, `bae146.hsi`, montre les rotations ajoutées, les textes et les annonces ; le RMI, `bae146.rmi`, les compteurs à tambours et les mots.
 
 **Dans Inkscape :**
 
@@ -177,7 +201,7 @@ instruments:
         cadrans:
           horizon: {cadran: bae146.horizon, position: [86.5, 56]}     # coin haut gauche, mm
           rmi:
-            cadran: bae146.rmi
+            cadran: exemple.rmi
             position: [1, 197]
             libelles: [VOR, ADF]          # un réglage du modèle, changé pour cette planche
             entrees: {aiguille2: adf1.gisement}
@@ -185,7 +209,14 @@ instruments:
             cadran: bae146.frein
             position: [216.5, 192]
             entrees: {gauche: freins.pression.gauche.1, droite: freins.pression.gauche.2}
+          frein_bas:
+            cadran: bae146.frein
+            position: [216.5, 246]
+            entrees: {gauche: freins.pression.droite.1, droite: freins.pression.droite.2}
+            essai: {gauche: 0, droite: 0}   # mire : ce cadran-ci à 0, le catalogue intact
 ```
+
+Les valeurs de la mire (`essai:`) viennent du catalogue. La planche peut en changer pour un cadran posé, sans toucher aux autres : deux cadrans de freins identiques, dont un seul est en pression.
 
 Pepit vérifie la planche au chargement :
 - un cadran qui déborde de la planche ou en chevauche un autre est refusé, avec le nom des deux ;
@@ -206,7 +237,7 @@ Comme le compas du 146 : de jour, les cadrans gardent leurs couleurs ; la nuit, 
           seuil: 18
 ```
 
-Sans section `eclairage`, la planche reste de jour. Chaque calque d'un cadran SVG s'assombrit puis s'éclaire avant que le suivant ne le recouvre : le cadre d'un horizon cache aussi la lueur de ce qui est dessous. Les cadrans dessinés par Pepit (RMI, radioaltimètre…) s'assombrissent la nuit et reçoivent les projecteurs, sans lueur propre : elle viendra avec leur version SVG.
+Sans section `eclairage`, la planche reste de jour. Chaque calque d'un cadran SVG s'assombrit puis s'éclaire avant que le suivant ne le recouvre : le cadre d'un horizon cache aussi la lueur de ce qui est dessous. Les cadrans dessinés par Pepit (radioaltimètre, vibrations…) s'assombrissent la nuit et reçoivent les projecteurs, sans lueur propre : elle viendra avec leur version SVG.
 
 Dans l'onglet de la planche, page Simulateur, le cadre **Éclairage** règle la lumière de l'écran :
 

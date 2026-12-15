@@ -41,16 +41,17 @@ def dessiner(p, ctrl, zone):
     # les cadrans dessinés par Pepit, puis la nuit tombe sur eux et sur la planche, que
     # les projecteurs du poste éclairent un peu…
     for pose, e, rect in etats:
-        if pose.modele.dessin != "svg":
+        if not pose.modele.NUIT:
             dessiner_cadran(p, pose.modele, rect, e, k)
     if reste < 0.999:                               # la nuit, et les projecteurs
         p.setCompositionMode(QPainter.CompositionMode_Multiply)
         p.fillRect(planche, voile(reste, lampe))
         p.setCompositionMode(QPainter.CompositionMode_SourceOver)
-    # … les cadrans SVG s'assombrissent et s'éclairent calque par calque (le verre, le
-    # cache d'un axe couvrent aussi la lueur de ce qui est dessous)
+    # … les cadrans SVG et les voyants s'assombrissent et s'éclairent eux-mêmes : un SVG
+    # calque par calque (le verre, le cache d'un axe couvrent aussi la lueur de ce qui
+    # est dessous), un voyant allumé sans perdre son éclat
     for pose, e, rect in etats:
-        if pose.modele.dessin == "svg":
+        if pose.modele.NUIT:
             dessiner_cadran(p, pose.modele, rect, e, k, reste, lampe)
 
 

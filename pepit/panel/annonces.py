@@ -58,6 +58,59 @@ def _fleche(p, cx, y, h, l):
                              QPointF(cx - l / 2, y + h * 0.4)]))
 
 
+def police_voyant(fh):
+    """La police des légendes pour une face de `fh` pixels de haut : (police, métriques,
+    interligne)."""
+    police = QFont(POLICE)
+    police.setBold(True)
+    police.setPixelSize(max(4, round(fh * HAUTEUR_LIGNE / 0.72)))   # capitales ≈ 72 % du corps
+    return police, QFontMetricsF(police), fh * HAUTEUR_LIGNE * 1.22
+
+
+def face_voyant(p, rect, k, sombre=1.0):
+    """La face d'un voyant (éteinte) ; `sombre` : ce qu'il reste de ses couleurs la nuit."""
+    degrade = QLinearGradient(0, rect.top(), 0, rect.bottom())
+    degrade.setColorAt(0, melange((0, 0, 0), FACE_HAUT.getRgb()[:3], sombre))
+    degrade.setColorAt(1, melange((0, 0, 0), FACE_BAS.getRgb()[:3], sombre))
+    p.setPen(Qt.NoPen)
+    p.setBrush(QBrush(degrade))
+    p.drawRoundedRect(rect, 0.6 * k, 0.6 * k)
+
+
+def legende(p, rect, lignes, couleur, barres, fleche, k, police):
+    """La légende d'un voyant dans `rect` (la face, ou sa moitié) : repères, flèche et
+    texte centré, dans la couleur `couleur` (gravée ou allumée). `police` : police_voyant."""
+    fonte, fm, interligne = police
+    x, y, fl, fh = rect.x(), rect.y(), rect.width(), rect.height()
+    p.setFont(fonte)
+    p.setPen(Qt.NoPen)
+    p.setBrush(couleur)
+    gauche, droite = MARGE * k, MARGE * k
+    hb = fh * BARRE[1]
+    if barres >= 1:
+        _barre(p, x + MARGE * k, y + (fh - hb) / 2, BARRE[0] * k, hb, True)
+        gauche += (BARRE[0] + 0.4) * k
+    if barres == 2:
+        _barre(p, x + fl - (MARGE + BARRE[0]) * k, y + (fh - hb) / 2, BARRE[0] * k, hb, False)
+        droite += (BARRE[0] + 0.4) * k
+    if fleche:
+        lf = 2.0 * k
+        _fleche(p, x + fl - droite - lf / 2, y + fh * 0.2, fh * 0.6, lf)
+        droite += lf + 0.3 * k
+    p.setPen(couleur)
+    place = fl - gauche - droite
+    haut = y + fh / 2 - interligne * (len(lignes) - 1) / 2
+    for i, ligne in enumerate(lignes):
+        larg = fm.horizontalAdvance(ligne)
+        base = haut + i * interligne + fm.capHeight() / 2
+        p.save()
+        p.translate(x + gauche + place / 2, base)
+        if larg > place:                     # trop long : on serre, comme la gravure
+            p.scale(place / larg, 1)
+        p.drawText(QPointF(-larg / 2, 0), ligne)
+        p.restore()
+
+
 def dessiner(p, ctrl, zone):
     """Dessine le panneau `ctrl` dans `zone` (QRectF, pixels), proportions gardées."""
     p.fillRect(zone, FOND)
@@ -66,50 +119,15 @@ def dessiner(p, ctrl, zone):
     ox = zone.x() + (zone.width() - lmm * k) / 2
     oy = zone.y() + (zone.height() - hmm * k) / 2
     fl, fh = ctrl.case[0] * k, ctrl.case[1] * k
-    police = QFont(POLICE)
-    police.setBold(True)
-    police.setPixelSize(max(4, round(fh * HAUTEUR_LIGNE / 0.72)))   # capitales ≈ 72 % du corps
-    p.setFont(police)
-    fm = QFontMetricsF(police)
-    interligne = fh * HAUTEUR_LIGNE * 1.22
+    police = police_voyant(fh)
     p.setRenderHint(QPainter.Antialiasing)
     for n, (v, lumiere) in enumerate(zip(ctrl.cases, ctrl.etat())):
         x, y = ctrl.position(n)
-        x, y = ox + x * k, oy + y * k
-        degrade = QLinearGradient(0, y, 0, y + fh)
-        degrade.setColorAt(0, FACE_HAUT)
-        degrade.setColorAt(1, FACE_BAS)
-        p.setPen(Qt.NoPen)
-        p.setBrush(QBrush(degrade))
-        p.drawRoundedRect(QRectF(x, y, fl, fh), 0.6 * k, 0.6 * k)
-        if v is None:
-            continue
-        couleur = melange(GRAVURE, v.rvb, lumiere or 0.0)
-        p.setBrush(couleur)
-        gauche, droite = MARGE * k, MARGE * k
-        hb = fh * BARRE[1]
-        if v.barres >= 1:
-            _barre(p, x + MARGE * k, y + (fh - hb) / 2, BARRE[0] * k, hb, True)
-            gauche += (BARRE[0] + 0.4) * k
-        if v.barres == 2:
-            _barre(p, x + fl - (MARGE + BARRE[0]) * k, y + (fh - hb) / 2, BARRE[0] * k, hb, False)
-            droite += (BARRE[0] + 0.4) * k
-        if v.fleche:
-            lf = 2.0 * k
-            _fleche(p, x + fl - droite - lf / 2, y + fh * 0.2, fh * 0.6, lf)
-            droite += lf + 0.3 * k
-        p.setPen(couleur)
-        place = fl - gauche - droite
-        haut = y + fh / 2 - interligne * (len(v.lignes) - 1) / 2
-        for i, ligne in enumerate(v.lignes):
-            larg = fm.horizontalAdvance(ligne)
-            base = haut + i * interligne + fm.capHeight() / 2
-            p.save()
-            p.translate(x + gauche + place / 2, base)
-            if larg > place:                     # trop long : on serre, comme la gravure
-                p.scale(place / larg, 1)
-            p.drawText(QPointF(-larg / 2, 0), ligne)
-            p.restore()
+        rect = QRectF(ox + x * k, oy + y * k, fl, fh)
+        face_voyant(p, rect, k)
+        if v is not None:
+            legende(p, rect, v.lignes, melange(GRAVURE, v.rvb, lumiere or 0.0), v.barres,
+                    v.fleche, k, police)
 
 
 class Panneau(QWidget):

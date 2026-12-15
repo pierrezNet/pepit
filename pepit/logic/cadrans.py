@@ -48,7 +48,7 @@ CADRANS_DIR = FOURNI / "cadrans"            # fourni avec le programme
 LISSAGE = 0.06                               # s : constante de temps des aiguilles
 COULEURS = ("blanc", "jaune", "orange", "rouge", "vert")
 CHAMPS = {"description", "avion", "auteur", "verifie", "dessin", "taille", "entrees", "essai"}
-CHAMPS_POSE = {"cadran", "position", "taille", "entrees"}
+CHAMPS_POSE = {"cadran", "position", "taille", "entrees", "essai"}
 REQUIS = object()                            # réglage sans valeur par défaut
 
 
@@ -224,6 +224,7 @@ class Modele:
     dessin = None
     resume = ""
     TAILLE = None                 # mm, taille propre du dessin (None : celle du YAML)
+    NUIT = False                  # le modèle s'assombrit et s'éclaire lui-même la nuit
     PROPRE = True                 # le dessin a sa taille : « taille » du YAML l'agrandit
     ENTREES = {}
     REGLAGES = {}
@@ -495,6 +496,105 @@ class Colonnes(Modele):
                 "colonnes": [(t, fraction(v[e])) for e, t in self.colonnes.items()]}
 
 
+@dataclass(frozen=True)
+class Legende:
+    """Un voyant, ou une moitié de voyant partagé : sa légende et l'entrée qui l'allume."""
+    lignes: tuple
+    couleur: tuple                # rvb allumé
+    barres: int
+    fleche: bool
+    entree: str
+
+
+class Voyants(Modele):
+    """Un bloc de voyants d'annonce, dessinés comme ceux du panneau d'annonces ; chacun
+    s'allume selon son entrée (0 éteint, 1 plein feu). Un voyant peut être partagé en
+    deux moitiés, chacune avec sa légende et son entrée :
+
+        colonnes: 5
+        pas: [11, 11]                 # mm d'un voyant au suivant (largeur, hauteur)
+        entourage: 0.7                # facultatif : cadre métallique autour de chaque voyant (mm)
+        voyants:                      # rangée par rangée, de gauche à droite
+          - {texte: "AIR BRK", couleur: blanc, barres: 2, entree: aerofreins}
+          - haut: {texte: ATT, couleur: ambre, barres: 2, entree: att}
+            bas: {texte: HDG, couleur: ambre, barres: 2, entree: hdg}
+          - ~                         # case sans voyant
+    """
+    dessin = "voyants"
+    NUIT = True                   # un voyant allumé brille autant la nuit
+    resume = "voyants d'annonce, entiers ou partagés en deux, comme le panneau d'annonces"
+    REGLAGES = {"colonnes": REQUIS, "pas": [11.0, 11.0], "entourage": 0.0, "voyants": REQUIS}
+    CADRE = 2.0                   # mm de boîtier autour des voyants
+    JOINT = (1.5, 1.3)            # mm entre deux faces (comme le panneau d'annonces)
+    SEUIL = 0.05                  # en dessous : éteint
+
+    def preparer(self):
+        from .annunciator_panel import COULEURS
+        ou = self.ou
+        colonnes = self.r["colonnes"]
+        if not isinstance(colonnes, int) or isinstance(colonnes, bool) or colonnes < 1:
+            raise CadranError(f"{ou} : colonnes: <nombre de voyants par rangée>")
+        pas = _nombres(self.r["pas"], 2, f"{ou}.pas", "pas: [largeur, hauteur] en mm")
+        voyants = self.r["voyants"]
+        if not isinstance(voyants, list) or not voyants:
+            raise CadranError(f"{ou} : voyants: [{{texte:, couleur:, entree:}}, …]")
+
+        def legende(spec, o):
+            spec = _dict(spec, o, ("texte", "couleur", "barres", "fleche", "entree"),
+                         "{texte:, couleur:, entree:}")
+            texte, entree = str(spec.get("texte") or "").strip(), spec.get("entree")
+            if not texte or not isinstance(entree, str) or not entree:
+                raise CadranError(f"{o} : texte: et entree: (le nom de la valeur qui"
+                                  " l'allume, voir entrees:)")
+            couleur = str(spec.get("couleur", "blanc"))
+            if couleur not in COULEURS:
+                raise CadranError(f"{o} : couleur {couleur!r} inconnue ({', '.join(COULEURS)})")
+            barres = spec.get("barres", 0)
+            if barres not in (0, 1, 2):
+                raise CadranError(f"{o} : barres: 0, 1 (à gauche) ou 2")
+            return Legende(tuple(l.strip() for l in texte.split("|")), COULEURS[couleur],
+                           barres, bool(spec.get("fleche", False)), entree)
+
+        self.cases = []
+        for n, spec in enumerate(voyants):
+            o = f"{ou}.voyants[{n}]"
+            if spec is None:
+                self.cases.append(None)
+            elif isinstance(spec, dict) and ("haut" in spec or "bas" in spec):
+                _dict(spec, o, ("haut", "bas"), "{haut: {…}, bas: {…}}")
+                self.cases.append(tuple(legende(spec[m], f"{o}.{m}") if spec.get(m) else None
+                                        for m in ("haut", "bas")))
+            else:
+                self.cases.append((legende(spec, o),))
+        rangees = -(-len(self.cases) // colonnes)
+        self.colonnes, self.pas = colonnes, pas
+        self.taille = (colonnes * pas[0] + 2 * self.CADRE, rangees * pas[1] + 2 * self.CADRE)
+        e = _nombres([self.r["entourage"] or 0], 1, f"{ou}.entourage",
+                     "entourage: <épaisseur du cadre en mm>")[0]
+        self.face = (pas[0] - self.JOINT[0] - 2 * e, pas[1] - self.JOINT[1] - 2 * e)
+        if e < 0 or min(self.face) < 3:
+            raise CadranError(f"{ou} : entourage: trop épais pour un pas de {pas[0]} × {pas[1]} mm")
+        self.entourage = e
+        noms = [l.entree for c in self.cases if c for l in c if l]
+        self.ENTREES = {e: B for e in noms}
+        self.ESSAI = {e: 1.0 for e in noms}
+
+    def position(self, n):
+        """Coin haut gauche (mm) de la face du voyant n, dans le cadran."""
+        rangee, colonne = divmod(n, self.colonnes)
+        return (self.CADRE + colonne * self.pas[0] + self.JOINT[0] / 2 + self.entourage,
+                self.CADRE + rangee * self.pas[1] + self.JOINT[1] / 2 + self.entourage)
+
+    def etat(self, v, connecte):
+        def lumiere(e):
+            x = v.get(e) if connecte else None
+            return 0.0 if x is None or x < self.SEUIL else min(1.0, float(x))
+        return {"face": self.face, "entourage": self.entourage,
+                "cases": [(self.position(n), None if c is None else
+                           [None if l is None else (l, lumiere(l.entree)) for l in c])
+                          for n, c in enumerate(self.cases)]}
+
+
 # ---------------------------------------------------------------- dessin SVG (Inkscape…)
 SVG_NS = "http://www.w3.org/2000/svg"
 GARDES = {"defs", "style", "namedview", "metadata", "title", "desc"}
@@ -598,13 +698,24 @@ class Mouvement:
     sorte: str                    # rotation, translation, visible, texte
     points: tuple                 # rotation : ((v, angle)) ; translation : ((v, dx, dy)) ;
     pivot: tuple = (0.0, 0.0)     # visible : (de, a), ou None : visible si pas de valeur ;
-                                  # texte : (chiffres avant la virgule, après)
+                                  # texte : (chiffres avant la virgule, après), ou
+                                  # ((valeur, mot), …) pour des mots
     repos: float = None           # valeur prise quand l'entrée n'en a pas (X-Plane absent)
+    chiffre: int = None           # texte : un seul chiffre (1 : le premier à gauche)
 
 
 def format_texte(spec, ou):
     """« 0.0 » → (1, 1) : un 0 par chiffre, au moins tant avant la virgule (complété par
-    des 0), exactement tant après."""
+    des 0), exactement tant après. {0: VOR, 1: ADF} → ((0, "VOR"), (1, "ADF")) : un mot
+    selon la valeur."""
+    if isinstance(spec, dict) and spec:
+        try:
+            mots = tuple(sorted((float(v), str(t)) for v, t in spec.items()))
+        except (TypeError, ValueError):
+            mots = ()
+        if mots:
+            return mots
+        raise CadranError(f"{ou} : texte: {{valeur: mot, …}}, par exemple {{0: VOR, 1: ADF}}")
     m = re.fullmatch(r"(0+)(?:\.(0+))?", str(spec)) if isinstance(spec, str) else None
     if not m:
         raise CadranError(f'{ou} : texte: "0.0", un 0 par chiffre ("000" → 007, "0.0" → 12.4,'
@@ -612,12 +723,21 @@ def format_texte(spec, ou):
     return len(m.group(1)), len(m.group(2) or "")
 
 
-def ecrire_texte(x, chiffres):
-    """La valeur `x` écrite selon `chiffres` (format_texte) ; vide sans valeur."""
+def ecrire_texte(x, chiffres, chiffre=None):
+    """La valeur `x` écrite selon `chiffres` (format_texte) ; vide sans valeur. Des mots :
+    celui de la plus grande valeur atteinte (le premier en dessous). `chiffre` : seulement
+    ce chiffre-là (1 : le premier), comme le tambour d'un compteur ; un compteur qui
+    déborde ne garde que ses derniers chiffres."""
     if x is None:
         return ""
+    if isinstance(chiffres[0], tuple):
+        return next((t for v, t in reversed(chiffres) if x >= v), chiffres[0][1])
     entier, decimales = chiffres
-    return f"{x:0{entier + (decimales + 1 if decimales else 0)}.{decimales}f}"
+    s = f"{x:0{entier + (decimales + 1 if decimales else 0)}.{decimales}f}"
+    if chiffre is None:
+        return s
+    n = entier + decimales
+    return "".join(c for c in s if c.isdigit())[-n:].zfill(n)[chiffre - 1]
 
 
 def _remplacer_texte(el, s):
@@ -657,6 +777,7 @@ class Svg(Modele):
     document (le premier élément est dessous), comme dans Inkscape. Ce module lit le
     fichier et le découpe en calques (XML) ; panel/cadrans.py les dessine."""
     dessin = "svg"
+    NUIT = True
     resume = "dessin SVG (Inkscape…) : le fond est fixe, les éléments nommés tournent, glissent ou s'allument"
     REGLAGES = {"svg": REQUIS, "mouvements": REQUIS, "dessus": None, "eclaires": [],
                 "ombre": [], "fenetres": {}}
@@ -697,7 +818,8 @@ class Svg(Modele):
         for i, m in enumerate(self.r["mouvements"]):
             o = f"{ou}.mouvements[{i}]"
             m = _dict(m, o, ("element", "entree", "rotation", "pivot", "translation", "visible",
-                             "texte", "cyclique", "repos"), "{element:, entree:, rotation: …}")
+                             "texte", "chiffre", "cyclique", "repos"),
+                      "{element:, entree:, rotation: …}")
             element, entree = m.get("element"), m.get("entree")
             if element not in ids:
                 proches = difflib.get_close_matches(str(element), sorted(ids), n=3)
@@ -735,15 +857,22 @@ class Svg(Modele):
             else:
                 points = _nombres(m["visible"], 2, f"{o}.visible", "visible: [de, à] ou absent")
                 pivot = (0.0, 0.0)
+            chiffre = m.get("chiffre")
+            if chiffre is not None:
+                n = sum(points) if sorte == "texte" and not isinstance(points[0], tuple) else 0
+                if not isinstance(chiffre, int) or isinstance(chiffre, bool) \
+                        or not 1 <= chiffre <= n:
+                    raise CadranError(f'{o} : chiffre: 1 à {n}, avec texte: "000.0"' if n else
+                                      f'{o} : chiffre: va avec texte: "000.0"')
             repos = m.get("repos")
             if repos is not None:
-                if sorte == "texte" or (sorte == "visible" and points is None):
-                    raise CadranError(f"{o} : repos: ne sert qu'à rotation, translation et"
-                                      " visible: [de, à]")
+                if sorte == "visible" and points is None:
+                    raise CadranError(f"{o} : repos: ne sert pas avec visible: absent")
                 repos = _nombres([repos], 1, f"{o}.repos", "repos: <valeur sans X-Plane>")[0]
             if m.get("cyclique"):
                 cycliques.add(entree)
-            self.mouvements.append(Mouvement(element, entree, sorte, points, pivot, repos))
+            self.mouvements.append(Mouvement(element, entree, sorte, points, pivot, repos,
+                                             chiffre))
         self.mobiles = list(dict.fromkeys(m.element for m in self.mouvements))
         self.dessus = dessus
         self.elements = set(self.mobiles) | ({dessus} if dessus else set())
@@ -864,7 +993,8 @@ class Svg(Modele):
         for m in self.mouvements:
             if m.entree not in self.ESSAI:
                 if m.sorte == "texte":
-                    self.ESSAI[m.entree] = 123.4
+                    mots = isinstance(m.points[0], tuple)
+                    self.ESSAI[m.entree] = m.points[-1][0] if mots else 123.4
                 elif m.sorte == "visible":
                     if m.points is not None:
                         self.ESSAI[m.entree] = m.points[1]
@@ -877,11 +1007,11 @@ class Svg(Modele):
         caches, textes = set(), {}
         for m in self.mouvements:
             x = v.get(m.entree)
-            if m.sorte == "texte":
-                textes[m.element] = ecrire_texte(x, m.points)
-                continue
             if x is None:
                 x = m.repos
+            if m.sorte == "texte":
+                textes[m.element] = ecrire_texte(x, m.points, m.chiffre)
+                continue
             if m.sorte == "visible":
                 if (x is not None) if m.points is None else \
                         (x is None or not m.points[0] <= x <= m.points[1]):
@@ -932,7 +1062,7 @@ class Svg(Modele):
 
 
 MODELES = {m.dessin: m for m in (Horizon, Anemometre, Hsi, Rmi, Radioaltimetre, Cadran, Colonnes,
-                                 Svg)}
+                                 Voyants, Svg)}
 
 
 # ---------------------------------------------------------------- un cadran posé
@@ -948,6 +1078,7 @@ class Pose:
     hauteur: float
     refs: dict                    # entrée → (dataref, échelle) ou None (non branchée)
     affiche: dict = field(default_factory=dict)    # entrée → valeur lissée
+    essai: dict = field(default_factory=dict)      # valeurs de la mire propres à la planche
 
     def datarefs(self):
         return [r[0] for r in self.refs.values() if r]
@@ -955,7 +1086,7 @@ class Pose:
     def valeurs(self, brut, dt, essai=False):
         """Les entrées à l'instant présent : cible reçue (ou d'essai), lissée s'il le faut."""
         if essai:
-            cibles = dict(self.modele.essai())
+            cibles = {**self.modele.essai(), **self.essai}
         else:
             cibles = {e: None if r is None or brut.get(r[0]) is None else brut[r[0]] * r[1]
                       for e, r in self.refs.items()}
@@ -1071,6 +1202,10 @@ class Catalogue:
             raise CadranError(f"{ou} : entrees: {{entrée: fonction}}, entrées parmi"
                               f" {', '.join(modele.entrees())}")
         branchements.update(autres)
+        essai = spec.get("essai") or {}
+        if not isinstance(essai, dict) or set(essai) - set(modele.entrees()):
+            raise CadranError(f"{ou} : essai: {{entrée: valeur}}, entrées parmi"
+                              f" {', '.join(modele.entrees())}")
         refs = {e: self.brancher(branchements.get(e), dictionary, f"{ou}.entrees.{e}")
                 for e in modele.entrees()}
         x, y = _nombres(spec.get("position"), 2, ou, "position: [x, y] en mm (coin haut gauche)")
@@ -1080,7 +1215,8 @@ class Catalogue:
             largeur, hauteur = _taille(entree["taille"], ou)
         else:
             largeur, hauteur = modele.taille
-        return Pose(str(nom), str(spec["cadran"]), modele, x, y, largeur, hauteur, refs)
+        return Pose(str(nom), str(spec["cadran"]), modele, x, y, largeur, hauteur, refs,
+                    essai=dict(essai))
 
     @staticmethod
     def brancher(nom, dictionary, ou):

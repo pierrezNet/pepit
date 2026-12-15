@@ -11,8 +11,8 @@ images d'aucun add-on. Unité de dessin : `k` pixels par mm.
 import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QImage, QPainter, QPainterPath,
-                           QPen, QPolygonF, QRadialGradient)
+from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QImage, QLinearGradient, QPainter,
+                           QPainterPath, QPen, QPolygonF, QRadialGradient)
 
 PANNEAU = QColor(74, 79, 84)           # gris du tableau de bord
 CADRE = QColor(96, 104, 112)           # boîtier d'instrument
@@ -509,6 +509,50 @@ def colonnes(p, r, e, k):
         texte(p, r.right() - 10 * k, r.bottom() - 3 * k, e["titre"], 3.2 * k, BLANC)
 
 
+def voyants(p, r, e, k, reste=1.0, lampe=0.0):
+    """Bloc de voyants d'annonce, dessinés comme le panneau d'annonces. La nuit, le
+    boîtier et les faces s'assombrissent (et reçoivent les projecteurs) ; un voyant
+    allumé brille autant."""
+    from .annonces import GRAVURE, face_voyant, legende, melange, police_voyant
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(28, 30, 32))
+    p.drawRoundedRect(r, 1.5 * k, 1.5 * k)
+    fl, fh = e["face"][0] * k, e["face"][1] * k
+    police = police_voyant(fh)
+    allumes = []
+    ep = e.get("entourage", 0.0) * k
+    for (x, y), parts in e["cases"]:
+        face = QRectF(r.left() + x * k, r.top() + y * k, fl, fh)
+        if ep:                                      # cadre métallique du voyant
+            bord = face.adjusted(-ep, -ep, ep, ep)
+            metal = QLinearGradient(0, bord.top(), 0, bord.bottom())
+            metal.setColorAt(0, QColor(214, 214, 210))
+            metal.setColorAt(0.5, QColor(170, 170, 168))
+            metal.setColorAt(1, QColor(120, 120, 120))
+            p.setPen(QPen(QColor(60, 60, 62), 0.12 * k))
+            p.setBrush(QBrush(metal))
+            p.drawRoundedRect(bord, 1.0 * k, 1.0 * k)
+        face_voyant(p, face, k)
+        if parts is None:
+            continue
+        h = fh / len(parts)
+        for i, part in enumerate(parts):
+            if part is None:
+                continue
+            l, lumiere = part
+            rect = QRectF(face.left(), face.top() + i * h, fl, h)
+            if lumiere:
+                allumes.append((rect, l, melange(GRAVURE, l.couleur, lumiere)))
+            else:
+                legende(p, rect, l.lignes, QColor(*GRAVURE), l.barres, l.fleche, k, police)
+    if reste < 0.999:                               # la nuit, sauf ce qui est allumé
+        p.setCompositionMode(QPainter.CompositionMode_Multiply)
+        p.fillRect(r, voile(reste, lampe))
+        p.setCompositionMode(QPainter.CompositionMode_SourceOver)
+    for rect, l, couleur in allumes:
+        legende(p, rect, l.lignes, couleur, l.barres, l.fleche, k, police)
+
+
 # ---------------------------------------------------------------- dessin SVG
 _CALQUES = {}                           # (fichier, calque, k, sorte) → (QImage, décalage en px)
 _TEXTES = {}                            # pareil pour les textes qui changent (texte: "0.0")
@@ -658,7 +702,8 @@ def svg(p, r, e, k, reste=1.0, lampe=0.0):
 
 
 DESSINS = {"horizon": horizon, "anemometre": anemometre, "hsi": hsi, "rmi": rmi,
-           "radioaltimetre": radioaltimetre, "cadran": cadran, "colonnes": colonnes, "svg": svg}
+           "radioaltimetre": radioaltimetre, "cadran": cadran, "colonnes": colonnes,
+           "voyants": voyants, "svg": svg}
 
 
 def cadre(modele, rect, k):
@@ -672,11 +717,11 @@ def cadre(modele, rect, k):
 
 def dessiner_cadran(p, modele, rect, e, k, reste=1.0, lampe=0.0):
     """Dessine un cadran dans `rect` (pixels), centré, proportions gardées. `reste` et
-    `lampe` : l'éclairage (voir svg) ; les autres modèles ne le gèrent pas eux-mêmes,
-    la planche les assombrit d'un voile."""
+    `lampe` : l'éclairage (voir svg), pour les modèles qui le gèrent eux-mêmes
+    (modele.NUIT : svg, voyants) ; la planche assombrit les autres d'un voile."""
     r, kk = cadre(modele, rect, k)
-    if modele.dessin == "svg":
-        svg(p, r, e, kk, reste, lampe)
+    if modele.NUIT:
+        DESSINS[modele.dessin](p, r, e, kk, reste, lampe)
     else:
         DESSINS[modele.dessin](p, r, e, kk)
 

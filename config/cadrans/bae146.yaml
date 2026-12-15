@@ -182,10 +182,39 @@ cadrans:
             vert_panne: 0, ils: 1, rnav_mode: 0, vrai: 0, magnetique: 1}
 
   bae146.rmi:
-    description: RMI à compteurs DME-1 et DME-2 ; aiguille simple sur NAV1, double sur NAV2
-    avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
-    dessin: rmi
-    libelles: [NAV, NAV]
+    description: >-
+      RMI (DBI) du commandant : rose, aiguille simple et aiguille double, compteurs DME-1
+      et DME-2 à tambours, sources des aiguilles (VOR ou ADF), drapeaux et obturateurs
+    avion: BAe 146-200
+    dessin: svg
+    svg: svg/bae146-rmi.svg          # 83 × 100 mm, centre de la rose (41,5 ; 56)
+    eclaires: [rose_graduations, reperes, aiguille_1, aiguille_2, legendes, afficheurs]
+    mouvements:
+      - {element: rose, entree: cap, rotation: [[0, 0], [360, -360]], pivot: &centre_rmi [41.5, 56],
+         cyclique: true, repos: 0}
+      # gisements : relatifs au nez de l'avion ; sans X-Plane, les aiguilles à 3 heures
+      - {element: aiguille_1, entree: aiguille1, rotation: &gisement [[-360, -360], [360, 360]],
+         pivot: *centre_rmi, cyclique: true, repos: 90}
+      - {element: aiguille_2, entree: aiguille2, rotation: *gisement, pivot: *centre_rmi,
+         cyclique: true, repos: 90}
+      # compteurs : un tambour par chiffre, le dernier en dixièmes ; obturateur sans DME
+      - {element: dme1_chiffre1, entree: dme1, texte: "000.0", chiffre: 1}
+      - {element: dme1_chiffre2, entree: dme1, texte: "000.0", chiffre: 2}
+      - {element: dme1_chiffre3, entree: dme1, texte: "000.0", chiffre: 3}
+      - {element: dme1_chiffre4, entree: dme1, texte: "000.0", chiffre: 4}
+      - {element: dme2_chiffre1, entree: dme2, texte: "000.0", chiffre: 1}
+      - {element: dme2_chiffre2, entree: dme2, texte: "000.0", chiffre: 2}
+      - {element: dme2_chiffre3, entree: dme2, texte: "000.0", chiffre: 3}
+      - {element: dme2_chiffre4, entree: dme2, texte: "000.0", chiffre: 4}
+      - {element: obturateur_dme1, entree: dme1_recu, visible: [0, 0], repos: 0}
+      - {element: obturateur_dme2, entree: dme2_recu, visible: [0, 0], repos: 0}
+      # source de chaque aiguille : VOR (0) ou ADF (1), à brancher sur l'avion
+      - {element: mode_1, entree: source1, texte: &source {0: VOR, 1: ADF}, repos: 0}
+      - {element: mode_2, entree: source2, texte: *source, repos: 0}
+      # drapeaux : sans X-Plane
+      - {element: drapeau_hdg, entree: cap, visible: absent}
+      - {element: drapeau_nav1, entree: aiguille1, visible: absent}
+      - {element: drapeau_nav2, entree: aiguille2, visible: absent}
     entrees:
       cap: cap.magnetique
       aiguille1: nav1.gisement
@@ -194,6 +223,10 @@ cadrans:
       dme1_recu: nav1.dme.recu
       dme2: nav2.dme
       dme2_recu: nav2.dme.recu
+      source1: null
+      source2: null
+    essai: {cap: 45, aiguille1: 30, aiguille2: -60, dme1: 12.4, dme1_recu: 1, dme2: 33.0,
+            dme2_recu: 1, source1: 0, source2: 0}
 
   bae146.radioaltimetre:
     description: radioaltimètre à chiffres (éteint au-dessus de 2500 ft), DH et son voyant
@@ -227,6 +260,88 @@ cadrans:
       gauche: null
       droite: null
     essai: {gauche: 3000, droite: 2500}
+
+  bae146.voyants:
+    description: >-
+      bloc de voyants de la planche du commandant (2 rangées de 10), carrés, à la hauteur
+      de ceux du panneau d'annonces : voyants hors PA, et ceux du FMA que le MCP ne montre
+      pas (modes de base, alarmes, couplage, armements, radiobalises)
+    avion: BAe 146-200
+    dessin: voyants
+    colonnes: 10
+    pas: [12.5, 12.5]                # mm : la face garde la hauteur d'un voyant du panneau
+    entourage: 0.7                   # d'annonces, dans son cadre métallique
+    voyants:
+      # rangée 1
+      - haut: {texte: ATT, couleur: ambre, barres: 2, entree: att}
+        bas: {texte: HDG, couleur: ambre, barres: 2, entree: hdg}
+      - haut: {texte: CAT 2, couleur: vert, entree: cat2}
+        bas: {texte: CAT 3, couleur: ambre, entree: cat3}
+      - haut: {texte: YD 1, couleur: vert, entree: yd1}
+        bas: {texte: YD 2, couleur: vert, entree: yd2}
+      - {texte: AP IN, couleur: vert, entree: pain}
+      - {texte: AP, couleur: rouge, barres: 2, entree: ap_deconnecte}   # alarme de déconnexion
+      # FMA : modes de base, alarmes de trim, message, couplage
+      - haut: {texte: GA, couleur: vert, barres: 2, entree: ga}
+        bas: {texte: PITCH, couleur: vert, entree: pitch}
+      - haut: {texte: SYNC, couleur: blanc, entree: sync}
+        bas: {texte: ROLL, couleur: vert, entree: roll}
+      - haut: {texte: AIL, couleur: ambre, barres: 2, entree: ail_trim}
+        bas: {texte: EL TRIM, couleur: ambre, entree: el_trim}
+      - {texte: MSG OR, couleur: ambre, entree: msg_or}
+      - haut: {texte: NAV 1, couleur: vert, entree: nav1_couple}
+        bas: {texte: NAV 2, couleur: vert, entree: nav2_couple}
+      # rangée 2
+      - haut: {texte: SPLR Y, couleur: vert, entree: spoiler_y}
+        bas: {texte: SPLR G, couleur: vert, entree: spoiler_g}
+      - {texte: AIR BRK, couleur: blanc, entree: aerofreins}
+      - haut: {texte: GSL DEV, couleur: ambre, entree: ecart_glide}
+        bas: {texte: LOC DEV, couleur: ambre, entree: ecart_loc}
+      # FMA : RNAV, captures armées (en blanc), radiobalises
+      - haut: {texte: R NAV, couleur: vert, entree: rnav}
+        bas: {texte: WPT XTK, couleur: vert, entree: wpt_xtk}
+      - haut: {texte: GSL, couleur: blanc, entree: gsl_arme}
+        bas: {texte: ALT, couleur: blanc, entree: alt_arme}
+      - haut: {texte: LOC, couleur: blanc, entree: loc_arme}
+        bas: {texte: VOR, couleur: blanc, entree: vor_arme}
+      - {texte: BCK LOC, couleur: blanc, entree: bck_loc_arme}
+      - haut: {texte: AIRWAY, couleur: blanc, entree: airway}
+        bas: {texte: MIDDLE, couleur: ambre, entree: middle}
+      - {texte: OUTER, couleur: blanc, entree: outer}
+      - ~
+    entrees:                         # chaque voyant : 0 éteint, 1 allumé (fonction ou dataref)
+      att: null
+      hdg: null
+      cat2: null
+      cat3: null
+      yd1: null
+      yd2: null
+      pain: null
+      ap_deconnecte: null
+      ga: null
+      pitch: null
+      sync: null
+      roll: null
+      ail_trim: null
+      el_trim: null
+      msg_or: null
+      nav1_couple: null
+      nav2_couple: null
+      spoiler_y: null
+      spoiler_g: null
+      aerofreins: null
+      ecart_glide: null
+      ecart_loc: null
+      rnav: null
+      wpt_xtk: null
+      gsl_arme: null
+      alt_arme: null
+      loc_arme: null
+      vor_arme: null
+      bck_loc_arme: null
+      airway: null
+      middle: null
+      outer: null
 
   bae146.vibrations:
     description: indicateur de vibration des 4 moteurs (VIBN), 0 à 3 unités

@@ -150,11 +150,22 @@ class TestCatalogue(unittest.TestCase):
         from pepit.logic import config
         dico = config.load("config/avions/bae146-jf").dictionary
         c = Catalogue.fourni()
-        p = c.poser("rmi", {"cadran": "bae146.rmi", "position": [0, 0], "libelles": ["VOR", "ADF"],
+        p = c.poser("rmi", {"cadran": "exemple.rmi", "position": [0, 0], "libelles": ["VOR", "ADF"],
                             "entrees": {"aiguille2": None}}, dico, "planche.rmi")
         self.assertEqual(p.modele.libelles, ("VOR", "ADF"))
-        self.assertEqual(c.modeles["bae146.rmi"].libelles, ("NAV", "NAV"))   # intact
+        self.assertEqual(c.modeles["exemple.rmi"].libelles, ("NAV", "NAV"))   # intact
         self.assertIsNone(p.refs["aiguille2"])
+
+    def test_essai_par_la_planche(self):
+        """La planche change les valeurs de mire d'un cadran posé, pas celles du catalogue."""
+        c = Catalogue.fourni()
+        p = c.poser("frein", {"cadran": "bae146.frein", "position": [0, 0],
+                              "essai": {"gauche": 0}}, None, "planche.frein")
+        self.assertEqual(p.valeurs({}, 0.0, essai=True)["gauche"], 0.0)
+        self.assertEqual(c.modeles["bae146.frein"].essai()["gauche"], 3000)
+        with self.assertRaises(CadranError):
+            c.poser("frein", {"cadran": "bae146.frein", "position": [0, 0],
+                              "essai": {"gauce": 0}}, None, "planche.frein")
 
     def test_valeurs_lissees_et_essai(self):
         c = Catalogue()
@@ -203,7 +214,7 @@ class TestModeles(unittest.TestCase):
         e = hsi.etat(v, True)
         self.assertEqual((e["ecart"], e["miles"], e["vitesse_sol"]), (2.5, "7.3", "245"))
         self.assertEqual(hsi.etat(v, False)["vitesse_sol"], "")
-        rmi = self.c.modeles["bae146.rmi"]
+        rmi = self.c.modeles["exemple.rmi"]
         v = dict.fromkeys(rmi.entrees())
         v.update(dme1=7.3, dme1_recu=1)
         self.assertEqual(rmi.etat(v, True)["dme"], ("0073", "----"))
@@ -211,6 +222,40 @@ class TestModeles(unittest.TestCase):
         e = ra.etat({"hauteur": 180.0, "dh": 200.0}, True)
         self.assertEqual((e["hauteur"], e["dh"], e["minimum"]), ("180", "200", True))
         self.assertEqual(ra.etat({"hauteur": 180.0, "dh": 200.0}, False)["hauteur"], "")
+
+    def test_voyants(self):
+        """Un bloc de voyants : entiers ou partagés, allumés selon leur entrée, éteints
+        sans X-Plane ; la taille suit les colonnes et le pas."""
+        c = Catalogue()
+        c.extend({"x.voyants": {
+            "dessin": "voyants", "colonnes": 2, "pas": [11, 11],
+            "voyants": [{"haut": {"texte": "ATT", "couleur": "ambre", "entree": "att"},
+                         "bas": {"texte": "HDG", "entree": "hdg"}},
+                        None, {"texte": "AIR|BRK", "barres": 2, "entree": "ab"}],
+            "entrees": {"att": None, "hdg": None, "ab": None}}}, "essai.yaml")
+        m = c.modeles["x.voyants"]
+        self.assertEqual(m.taille, (26.0, 26.0))                  # 2 × 2 voyants + boîtier
+        self.assertEqual(set(m.entrees()), {"att", "hdg", "ab"})
+        e = m.etat({"att": 1.0, "hdg": 0.02, "ab": 0.5}, True)
+        (pos, (att, hdg)), (_, vide), (pos3, (ab,)) = e["cases"]
+        self.assertEqual((att[1], hdg[1], vide, ab[1]), (1.0, 0.0, None, 0.5))
+        self.assertEqual(ab[0].lignes, ("AIR", "BRK"))
+        self.assertEqual(pos3[1] - pos[1], 11.0)                   # rangée suivante
+        e = m.etat({"att": 1.0, "hdg": 1.0, "ab": 1.0}, False)
+        self.assertFalse(any(l[1] for _, c in e["cases"] if c for l in c))
+        # un cadre métallique : la face rétrécit, le pas et la taille ne changent pas
+        c.extend({"y.voyants": {"dessin": "voyants", "colonnes": 1, "pas": [12.5, 12.5],
+                                "entourage": 0.7, "voyants": [{"texte": "X", "entree": "x"}],
+                                "entrees": {"x": None}}}, "essai.yaml")
+        m = c.modeles["y.voyants"]
+        self.assertEqual((m.taille, tuple(round(f, 2) for f in m.face)), ((16.5, 16.5), (9.6, 9.8)))
+        self.assertEqual(m.etat({"x": 1}, True)["cases"][0][0], (2.0 + 0.75 + 0.7, 2.0 + 0.65 + 0.7))
+        for voyant, attendu in (({"texte": "X"}, "entree"), ({"texte": "X", "entree": "x",
+                                                               "couleur": "rose"}, "couleur")):
+            with self.subTest(attendu=attendu), self.assertRaises(CadranError) as err:
+                Catalogue().extend({"x": {"dessin": "voyants", "colonnes": 1, "voyants": [voyant],
+                                          "entrees": {"x": None}}}, "essai.yaml")
+            self.assertIn(attendu, str(err.exception))
 
     def test_colonnes(self):
         m = self.c.modeles["bae146.vibrations"]
@@ -386,6 +431,14 @@ class TestSvg(unittest.TestCase):
         self.assertEqual(cadrans.ecrire_texte(7.26, (2, 1)), "07.3")
         self.assertEqual(cadrans.ecrire_texte(245.4, (1, 0)), "245")
         self.assertEqual(cadrans.ecrire_texte(None, (1, 0)), "")
+        # un chiffre seul (tambour d'un compteur) ; un compteur qui déborde roule
+        self.assertEqual([cadrans.ecrire_texte(12.4, (3, 1), i) for i in (1, 2, 3, 4)],
+                         ["0", "1", "2", "4"])
+        self.assertEqual(cadrans.ecrire_texte(1234.5, (3, 1), 1), "2")
+        # des mots selon la valeur
+        mots = cadrans.format_texte({0: "VOR", 1: "ADF"}, "o")
+        self.assertEqual([cadrans.ecrire_texte(x, mots) for x in (0, 1, 0.4, -3)],
+                         ["VOR", "ADF", "VOR", "VOR"])
         svg = SVG.replace('<circle id="verre"', '<text id="miles" x="5" y="18"><tspan>88.8</tspan>'
                           '</text><circle id="verre"')
         Path(self.dossier.name, "t.svg").write_text(svg, encoding="utf-8")
@@ -407,7 +460,11 @@ class TestSvg(unittest.TestCase):
                                    ({"element": "miles", "entree": "dme", "texte": "#.#"},
                                     "un 0 par chiffre"),
                                    ({"element": "miles", "entree": "dme", "visible": "absent",
-                                     "repos": 0}, "repos")):
+                                     "repos": 0}, "repos"),
+                                   ({"element": "miles", "entree": "dme", "texte": "0.0",
+                                     "chiffre": 3}, "chiffre: 1 à 2"),
+                                   ({"element": "miles", "entree": "dme", "texte": {}},
+                                    "un 0 par chiffre")):
             with self.subTest(attendu=attendu), self.assertRaises(CadranError) as err:
                 Catalogue().extend({"t.svg": self.entree(svg="t.svg", entrees={"dme": None},
                                                          mouvements=[mouvement])},
@@ -434,6 +491,20 @@ class TestSvg(unittest.TestCase):
         self.assertEqual(mobiles["barre_ecart"][0], ("translation", -6.5, 0.0))
         self.assertEqual(sum(op[1] for op in mobiles["indicateur_to_from"]), 180.0 + 25.0)
         self.assertEqual(e["textes"], {"texte_distance": "7.3", "texte_vitesse_sol": "245"})
+
+    def test_rmi_svg(self):
+        """Le RMI du 146 : compteurs à tambours, obturateur sans DME, VOR par défaut."""
+        m = Catalogue.fourni().modeles["bae146.rmi"]
+        v = dict.fromkeys(m.entrees())
+        e = m.etat(v, False)
+        self.assertIn("obturateur_dme1", dict(e["mobiles"]))
+        self.assertEqual((e["textes"]["mode_1"], e["textes"]["dme1_chiffre1"]), ("VOR", ""))
+        self.assertEqual(dict(e["mobiles"])["aiguille_1"], [("rotation", 90.0, 41.5, 56.0)])
+        v.update(dme1=12.4, dme1_recu=1, source2=1, aiguille1=30.0)
+        e = m.etat(v, True)
+        self.assertNotIn("obturateur_dme1", dict(e["mobiles"]))
+        self.assertEqual("".join(e["textes"][f"dme1_chiffre{i}"] for i in range(1, 5)), "0124")
+        self.assertEqual(e["textes"]["mode_2"], "ADF")
 
     def test_erreurs(self):
         mouvement = {"element": "aiguille", "entree": "cap", "rotation": [[0, 0], [1, 1]]}
