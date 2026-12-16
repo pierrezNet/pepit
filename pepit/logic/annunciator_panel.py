@@ -26,7 +26,7 @@ l'écran (gui/annonces.py) ne fait que les afficher.
 
 from dataclasses import dataclass
 
-from ..langues import tr
+from ..langues import N_, tr
 from .controls import Control
 
 COULEURS = {                        # couleur du texte allumé (relevée sur le 146 de Thranda)
@@ -75,6 +75,7 @@ def lire_voyant(spec, indice, ou):
 
 
 class AnnunciatorPanel(Control):
+    ESSAI = N_("Allumer tous les voyants (réglage)")
     type = "annunciator_panel"
     quiet = True                    # pas de journal à chaque voyant
     ecran = True                    # dessiné sur un écran du PC (carte ECRAN)

@@ -1,82 +1,31 @@
 """Liste des instruments de la page Simulateur : un titre par groupe, puis une ligne par
 instrument avec la pastille de sa carte, son nom, et en dessous, plus petit, le matériel.
 
-Les lignes viennent de logic/sommaire.py ; ici on ne fait que les dessiner.
+Les lignes viennent de logic/sommaire.py ; le dessin est celui de gui/briques
+(DelegueLigneInstrument).
 """
 
-from PySide6.QtCore import QRect, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QPalette
-from PySide6.QtWidgets import (QApplication, QListWidget, QListWidgetItem, QStyle,
-                               QStyledItemDelegate, QStyleOptionViewItem)
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import QListWidget, QListWidgetItem
 
 from .. import langues
 from ..langues import N_
+from ..gui import briques
 from ..logic import sommaire
 
-COULEURS = {sommaire.OK: "#2e9e44", sommaire.ATTENTE: "#e0a030", sommaire.ABSENTE: "#e05555"}
+# état d'une ligne (logic/sommaire) → état des pastilles (gui/briques.ETATS)
+ETAT_BRIQUE = {sommaire.OK: "ok", sommaire.ATTENTE: "attente", sommaire.ABSENTE: "erreur"}
 LEGENDE = {sommaire.OK: N_("carte connectée"), sommaire.ATTENTE: N_("en attente"),
            sommaire.ABSENTE: N_("non trouvée ou en erreur")}
 
 ROLE_ID = Qt.UserRole            # instrument de la ligne (None : titre de groupe)
-ROLE_DETAIL = Qt.UserRole + 1
-ROLE_ETAT = Qt.UserRole + 2
+ROLE_DETAIL = briques.ROLE_DETAIL
+ROLE_ETAT = briques.ROLE_ETAT
 
 
-class _Dessin(QStyledItemDelegate):
-    MARGE = 6
-
-    def _petite(self, font):
-        f = QFont(font)
-        f.setPointSizeF(font.pointSizeF() * 0.86)
-        return f
-
-    def sizeHint(self, option, index):
-        h = option.fontMetrics.height()
-        if index.data(ROLE_ID) is None:
-            return QSize(0, h + 14)                  # titre : un peu d'air au-dessus
-        return QSize(0, 2 * h + 2 * self.MARGE)
-
-    def paint(self, p, option, index):
-        opt = QStyleOptionViewItem(option)
-        self.initStyleOption(opt, index)
-        opt.text = ""
-        style = opt.widget.style() if opt.widget else QApplication.style()
-        style.drawControl(QStyle.CE_ItemViewItem, opt, p, opt.widget)   # fond, sélection
-        r, fm = option.rect, option.fontMetrics
-        p.save()
-        p.setRenderHint(p.RenderHint.Antialiasing)
-        nom = index.data(Qt.DisplayRole) or ""
-        if index.data(ROLE_ID) is None:
-            f = self._petite(option.font)
-            f.setBold(True)
-            f.setLetterSpacing(QFont.PercentageSpacing, 110)
-            p.setFont(f)
-            p.setPen(option.palette.color(QPalette.PlaceholderText))
-            p.drawText(r.adjusted(8, 0, -4, -3), Qt.AlignLeft | Qt.AlignBottom, nom.upper())
-            p.restore()
-            return
-        choisi = bool(option.state & QStyle.State_Selected)
-        texte = option.palette.color(QPalette.HighlightedText if choisi else QPalette.Text)
-        h = fm.height()
-        d = 10                                                   # pastille
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor(COULEURS.get(index.data(ROLE_ETAT), "#888")))
-        p.drawEllipse(QRectF(r.left() + 9, r.top() + self.MARGE + (h - d) / 2, d, d))
-        x = r.left() + 28
-        largeur = r.right() - x - 4
-        p.setFont(option.font)
-        p.setPen(texte)
-        p.drawText(QRect(x, r.top() + self.MARGE, largeur, h), Qt.AlignLeft | Qt.AlignVCenter,
-                   fm.elidedText(nom, Qt.ElideRight, largeur))
-        petite = self._petite(option.font)
-        p.setFont(petite)
-        gris = QColor(texte)
-        gris.setAlphaF(0.62)
-        p.setPen(gris)
-        detail = index.data(ROLE_DETAIL) or ""
-        p.drawText(QRect(x, r.top() + self.MARGE + h, largeur, h), Qt.AlignLeft | Qt.AlignVCenter,
-                   p.fontMetrics().elidedText(detail, Qt.ElideRight, largeur))
-        p.restore()
+def couleur(etat):
+    """Couleur « #rrggbb » de la pastille d'un état de logic/sommaire (texte riche)."""
+    return briques.couleur_etat(ETAT_BRIQUE.get(etat, "debranche")).name()
 
 
 class Sommaire(QListWidget):
@@ -84,7 +33,7 @@ class Sommaire(QListWidget):
 
     def __init__(self):
         super().__init__()
-        self.setItemDelegate(_Dessin(self))
+        self.setItemDelegate(briques.DelegueLigneInstrument(self))
         self.setMinimumWidth(180)
         self.setUniformItemSizes(False)
         self.currentItemChanged.connect(self._choix)
@@ -120,8 +69,16 @@ class Sommaire(QListWidget):
             if l is None:
                 continue
             item.setData(ROLE_DETAIL, l.detail)
-            item.setData(ROLE_ETAT, l.etat)
+            item.setData(ROLE_ETAT, ETAT_BRIQUE.get(l.etat))
             item.setToolTip(l.infobulle)
+
+    def choisir(self, inst_id):
+        """Sélectionne l'instrument (signal choisi émis) ; faux s'il n'est pas dans la liste."""
+        for r in range(self.count()):
+            if self.item(r).data(ROLE_ID) == inst_id:
+                self.setCurrentRow(r)
+                return True
+        return False
 
     def choix(self):
         item = self.currentItem()
@@ -133,5 +90,5 @@ class Sommaire(QListWidget):
 
 
 def legende():
-    return "<br>".join(f"<span style='color:{COULEURS[k]}'>●</span> {langues.tr(t)}"
+    return "<br>".join(f"<span style='color:{couleur(k)}'>●</span> {langues.tr(t)}"
                            for k, t in LEGENDE.items())

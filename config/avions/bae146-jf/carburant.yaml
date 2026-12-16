@@ -14,3 +14,4 @@ instruments:
           201: carburant.aile_gauche    # LFT
           202: carburant.aile_droite    # RGT
           203: carburant.central        # CTR (le total est calculé par la carte)
+        essai: {201: 4200, 202: 4150, 203: 1500}   # mire de la page Simulateur (kg)

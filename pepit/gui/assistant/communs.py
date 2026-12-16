@@ -8,14 +8,14 @@ from ...logic.catalogue import AVION, COMMANDE, DATAREF, FONCTION, PEPIT, XPLANE
 
 REPERAGE_MAX = 60        # datarefs suivis au plus pendant un repérage (jamais tout l'avion)
 
-CONSIGNES = {
-    None: N_("Actionnez la commande du cockpit à assigner."),
-    "interrupteur": N_("Interrupteur : basculez-le, puis dites dans quelle position il est"
-                       " (ON ou OFF)."),
-    "poussoir": N_("Poussoir : un appui bref suffit."),
-    "encodeur": N_("Encodeur : tournez de quelques crans vers la droite (sens horaire)."),
-    "selecteur": N_("Sélecteur : passez par toutes ses positions, dans l'ordre."),
-}
+CONSIGNE = N_("Actionnez la commande du cockpit à assigner.")
+# les quatre sortes de commandes reconnues (logic/learn) et le geste qui les fait reconnaître
+REGLES = (
+    (N_("Interrupteur"), N_("basculez-le, puis indiquez ON ou OFF")),
+    (N_("Poussoir"), N_("un appui bref suffit")),
+    (N_("Encodeur"), N_("tournez de quelques crans vers la droite")),
+    (N_("Sélecteur"), N_("passez par toutes ses positions, dans l'ordre")),
+)
 ETIQUETTES = {FONCTION: N_("fonction"), COMMANDE: N_("commande"), DATAREF: N_("dataref")}
 FILTRES = {PEPIT: N_("Pepit (dictionnaire, vérifié)"), AVION: N_("Avion"),
            XPLANE: N_("X-Plane (sim/…)")}

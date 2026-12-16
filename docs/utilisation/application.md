@@ -1,6 +1,6 @@
 # L'application Pepit
 
-Pepit est **une seule application**, qui tourne en fond, avec trois pages. Dans le menu d'Ubuntu, une seule icône, **« Pepit »** : elle ouvre la dernière page affichée, et un **clic droit** sur l'icône propose les trois pages.
+Pepit est **une seule application**, qui tourne en fond, avec trois pages dans une seule fenêtre. Dans le menu d'Ubuntu, une seule icône, **« Pepit »** : elle ouvre la dernière page affichée, et un **clic droit** sur l'icône propose les trois pages.
 
 En ligne de commande, chaque lanceur ouvre une page :
 
@@ -19,33 +19,67 @@ Les trois pages se partagent **une seule fenêtre**. Si Pepit tourne déjà, le 
 | **Cartes** | chaque carte telle qu'elle est : entrées, axes, sorties, jauges | [La page Cartes](banc.md) |
 | **Périphériques** | tout ce qui est branché en USB, l'accès de Pepit, l'historique, le bouton « Autoriser » | [La page Périphériques](peripheriques.md) |
 
-## Changer de page
+## La fenêtre
 
-Pepit pose une icône dans la barre du haut de l'écran. Son menu liste les trois pages ; une **coche** marque celle qui est affichée, et un clic en change. Au clavier, dans la fenêtre : **Ctrl+1** (Simulateur), **Ctrl+2** (Cartes), **Ctrl+3** (Périphériques). Un clic sur l'icône rouvre la fenêtre sur la dernière page.
+```
+┌───────┬──────────────────────────────────────────────────────────────┐
+│ rail  │ barre du haut : profil · X-Plane · Cartes   Relire  Lancer  ⋯ │
+│       ├──────────────────────────────────────────────────┬───────────┤
+│ Simu  │ barre de la page                                 │           │
+│ Cartes│ la page                                          │ assistant │
+│ Périph│                                                  │           │
+│       ├──────────────────────────────────────────────────┴───────────┤
+│       │ ▸ Journal (3)                      ● connecté ● piloté …      │
+└───────┴──────────────────────────────────────────────────────────────┘
+```
+
+- **À gauche, le rail** : Simulateur, Cartes, Périphériques. Un clic change de page ; au clavier, **Ctrl+1**, **Ctrl+2**, **Ctrl+3**. Pepit rouvre la dernière page affichée.
+- **La barre du haut**, la même sur les trois pages :
+    - le **profil** chargé, avec les avions qu'il déclare (« Profil bae146-jf (B461, B462, B463) ») : un clic ouvre la liste des profils, « Suivre l'avion d'X-Plane » et « Nouveau profil… » (voir [la page Simulateur](cockpit.md#le-profil-selon-lavion-charge)) ;
+    - l'état d'**X-Plane** (en attente, connecté) et des **Cartes** (connectées sur déclarées, « 9 / 11 ») ; le détail s'affiche au survol ;
+    - **« Relire le profil »**, **« Lancer X-Plane »** ;
+    - le menu **⋯** : mises à jour, thème, langue, assistant, rapport de diagnostic, « Quitter Pepit ».
+- **La barre de la page**, juste dessous, porte ce qui est propre à la page (« Réaligner le cockpit », « Assigner une commande… », « Colonnes »…).
+- **Le pied** : à gauche, **« Journal »**, le journal de Pepit, replié ; son titre compte les nouveaux messages, un clic le déplie. À droite, la légende des pastilles, la même partout :
+
+| Pastille | Sens |
+|---|---|
+| verte | connecté, accessible |
+| bleue | piloté par le cockpit (Pepit écrit à ses sorties) |
+| bleu clair | lu par le cockpit (rien ne lui est écrit : manettes des gaz) |
+| orange | en attente (carte wifi pas encore venue), accès partiel |
+| rouge | erreur, introuvable, accès refusé |
+| grise | débranché |
+
+- **À droite, l'assistant**, replié en un onglet vertical. Il arrive dans une prochaine version : il répondra aux questions sur le cockpit et proposera des corrections du profil, jamais écrites sans « Appliquer ». Pour le retirer tout à fait : menu ⋯ → décochez **« Assistant »** ; la fenêtre reste complète sans lui.
+
+Un bandeau en haut de la fenêtre annonce une nouvelle version (bleu) ou une erreur (rouge, avec « Détails… »), quelle que soit la page.
+
+L'écran de référence est 1280 × 800 : à cette taille, rien n'est coupé, en français comme en anglais, assistant ouvert ou replié. Sur un écran étroit, la page Cartes passe ses deux colonnes l'une sous l'autre.
 
 ## Fermer, ce n'est pas quitter
 
-La croix de la fenêtre la cache seulement : le cockpit continue de tourner, relié aux cartes et à X-Plane. Le menu de l'icône la rouvre, lance X-Plane, et « Quitter Pepit » arrête tout.
+Pepit pose aussi une icône dans la barre du haut de l'écran. La croix de la fenêtre la cache seulement : le cockpit continue de tourner, relié aux cartes et à X-Plane. Un clic sur l'icône rouvre la fenêtre ; son menu liste les trois pages, lance X-Plane, et reprend le menu ⋯. **« Quitter Pepit »** (menu ⋯ ou menu de l'icône) arrête tout.
 
-Sans barre d'icônes (certains bureaux), la fenêtre a son propre menu « Pages », et la fermer arrête Pepit.
+Sans barre d'icônes (certains bureaux), fermer la fenêtre arrête Pepit.
 
 ## Clair ou sombre
 
-Menu de l'icône Pepit → **« Thème »** :
+Menu ⋯ → **« Thème »** :
 
-- **Comme le système** (par défaut) : Pepit prend les couleurs du bureau, fond sombre si le bureau est en mode sombre, blanc sinon ;
+- **Comme le système** (par défaut) : Pepit prend les couleurs du bureau, fond sombre si le bureau est en mode sombre, clair sinon ;
 - **Clair** ou **Sombre** : le même aspect sur toutes les machines, quel que soit le bureau.
 
-Le changement s'applique tout de suite, sans relancer Pepit. Sans icône dans la barre du haut, le choix est dans le menu « Pages » de la fenêtre.
+Le changement s'applique tout de suite, sans relancer Pepit.
 
 ## Français ou anglais
 
-Menu de l'icône Pepit → **« Langue »** :
+Menu ⋯ → **« Langue »** :
 
 - **Comme le système** (par défaut) : Pepit est en français si le bureau est en français, en anglais pour toute autre langue ;
 - **Français** ou **English** : la langue choisie, quel que soit le bureau.
 
-Pepit propose de redémarrer pour appliquer le changement. Sans icône dans la barre du haut, le choix est dans le menu « Pages » de la fenêtre. La ligne de commande (`bin/pepit`) suit le même réglage.
+Pepit propose de redémarrer pour appliquer le changement. La ligne de commande (`bin/pepit`) suit le même réglage.
 
 Ce qui reste en français dans toutes les langues :
 
@@ -63,7 +97,7 @@ Chaque carte n'est ouverte qu'une fois, pour toutes les pages : on peut regarder
 pepit-simulateur --fond
 ```
 
-Pepit démarre alors avec la seule icône de la barre du haut : le cockpit tourne, les pages s'ouvrent à la demande. Pour qu'il démarre avec la session, créez le fichier `~/.config/autostart/pepit.desktop` (en remplaçant `vous` par votre nom d'utilisateur ; depuis un clone git, mettez le chemin de `bin/pepit-simulateur`) :
+Pepit démarre alors avec la seule icône de la barre du haut de l'écran : le cockpit tourne, les pages s'ouvrent à la demande. Pour qu'il démarre avec la session, créez le fichier `~/.config/autostart/pepit.desktop` (en remplaçant `vous` par votre nom d'utilisateur ; depuis un clone git, mettez le chemin de `bin/pepit-simulateur`) :
 
 ```ini
 [Desktop Entry]

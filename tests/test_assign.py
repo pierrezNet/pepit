@@ -333,6 +333,27 @@ class TestFichiers(unittest.TestCase):
         self.assertTrue(assign.supprimer(self.avion, "assignations_io32", "landing_on"))
         self.assertNotIn("assignations_io32", config.load(self.avion).instruments)
 
+    def test_avant_apres_sans_rien_ecrire(self):
+        """L'aperçu de l'étape 3 : exactement ce qu'enregistrer() écrira, sans écrire."""
+        chemin = os.path.join(self.avion, assign.FICHIER)
+        _n, spec = assign.construire(Detection("poussoir", [30]),
+                                     Element(COMMANDE, "sim/lights/landing_lights_toggle"))
+        avant, apres, nom, remplacees = assign.avant_apres(self.avion, "io32", "phares", spec)
+        self.assertIsNone(avant)                                  # pas encore de fichier
+        self.assertEqual((nom, remplacees), ("phares", []))
+        self.assertFalse(os.path.exists(chemin))
+        assign.enregistrer(self.avion, "io32", "phares", spec)
+        with open(chemin, encoding="utf-8") as f:
+            self.assertEqual(f.read(), apres)
+        # même entrée : la commande d'avant serait remplacée, le fichier ne bouge pas
+        _n, autre = assign.construire(Detection("poussoir", [30]),
+                                      Element(COMMANDE, "sim/lights/landing_lights_on"))
+        avant2, apres2, nom2, remplacees2 = assign.avant_apres(self.avion, "io32", "on", autre)
+        self.assertEqual((avant2, nom2, remplacees2), (apres, "on", ["phares"]))
+        self.assertNotIn("phares", apres2)
+        with open(chemin, encoding="utf-8") as f:
+            self.assertEqual(f.read(), apres)
+
     def test_carte_cherchee_dans_tout_le_materiel(self):
         materiel = os.path.join(self.tmp, "materiel.yaml")
         # la TCA n'est pas utilisée par le 737, mais elle est déclarée : pas de doublon

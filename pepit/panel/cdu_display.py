@@ -18,7 +18,8 @@ BACKGROUND = "#050505"
 
 class CduCanvas(QWidget):
     """Dessin de l'écran ; `margins` (gauche, haut, droite, bas) en pixels. Avec `test_card`,
-    une mire (cadre et grille) aide à caler l'image dans la découpe de la façade."""
+    une mire (cadre et grille) aide à caler l'image dans la découpe de la façade. La page
+    d'essai, elle, vient de la logique (ctrl.essai)."""
 
     def __init__(self, ctrl, margins=(10, 0, 10, 0), parent=None):
         super().__init__(parent)

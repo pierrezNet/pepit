@@ -114,6 +114,58 @@ def lignes(cockpit, statuts, affiche=None):
     return sorted(out, key=lambda l: rang[l.groupe])     # tri stable : l'ordre du profil reste
 
 
+@dataclass(frozen=True)
+class Entete:
+    """En-tête de la vue d'un instrument : l'état en mots n'est écrit qu'ici (la liste n'a
+    que la pastille)."""
+    titre: str
+    etat: str            # OK, ATTENTE ou ABSENTE
+    mot: str             # « connectée », « en attente », « non trouvée »… (traduit)
+    carte: str           # carte « tq » (Thrustmaster TCA Q-Eng 1&2)
+    details: str         # carte, produit, état complet : « Détails techniques », replié
+    probleme: tuple = None   # (titre court, détail) : l'encadré rouge ; None si rien
+
+
+# état du moteur (en français, logic/engine.py) d'un port réseau qu'on n'a pas pu ouvrir
+PORT_PRIS = re.compile(r"^erreur : port (\d+) indisponible \((.*)\)$", re.S)
+
+
+def entete(inst, cockpit, statut, affiche=None):
+    """L'en-tête de l'instrument `inst` dont la carte est dans l'état `statut` (moteur).
+    `affiche(statut)` : l'état dans la langue de l'interface (Engine.etat_affiche)."""
+    affiche = affiche or langues.tr
+    statut = statut or "non trouvée"
+    spec = cockpit.cards[inst.card]
+    e = etat(statut)
+    mot = tr("connectée") if e == OK else _raison(statut, e)
+    mat = materiel(spec.product)
+    carte = tr("carte « {carte} » ({materiel})").format(carte=inst.card, materiel=mat)
+    details = tr("carte « {carte} », produit {produit} : {etat}").format(
+        carte=inst.card, produit=spec.product, etat=affiche(statut))
+    return Entete(inst.label, e, mot, carte, details,
+                  probleme(statut, inst.card, mat, affiche) if e == ABSENTE else None)
+
+
+def probleme(statut, carte, mat, affiche=None):
+    """(titre court, détail) d'une carte qui ne marche pas, pour l'encadré rouge."""
+    affiche = affiche or langues.tr
+    m = PORT_PRIS.match(statut)
+    if m:
+        port, erreur = m.groups()
+        pris = "Errno 98" in erreur
+        titre = (tr("Port {port} déjà utilisé") if pris
+                 else tr("Port {port} indisponible")).format(port=port)
+        return titre, tr("La carte « {carte} » ({materiel}) ne peut pas se connecter."
+                         " Détails : {erreur}").format(carte=carte, materiel=mat, erreur=erreur)
+    if statut.startswith("non trouvée"):
+        return (tr("Carte non trouvée"),
+                tr("Branchez la carte « {carte} » ({materiel}) ; la page Périphériques montre"
+                   " ce qui est branché.").format(carte=carte, materiel=mat))
+    if statut.startswith("perdue"):
+        return tr("Carte perdue"), affiche(statut)
+    return tr("Carte en erreur"), affiche(statut)
+
+
 def resume_cartes(statuts):
     """(connectées, total) : les cartes du profil reliées."""
     return sum(1 for s in statuts.values() if etat(s) == OK), len(statuts)

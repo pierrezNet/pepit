@@ -16,7 +16,7 @@ du panneau virtuel, plus tard de X-Plane.
 """
 
 from ..hw import dme
-from ..langues import tr
+from ..langues import N_, tr
 from .controls import Control
 
 MODES = ("ID", "KT", "MIN")
@@ -25,6 +25,19 @@ MIN_GS_FOR_TIME = 30      # en dessous (nœuds), le temps jusqu'à la station n'
 
 class DmeIndicator(Control):
     type = "dme_indicator"
+    ESSAI = N_("Afficher 188.8 et 8888 (presque tous les segments)")
+    ESSAI_CHAMPS = (188.8, "8888")
+    _essai = False
+
+    @property
+    def essai(self):
+        return self._essai
+
+    @essai.setter
+    def essai(self, oui):
+        """Mire : ESSAI_CHAMPS à la place des données du simulateur."""
+        self._essai = bool(oui)
+        self._render()
 
     def __init__(self, name, sel=dme.BUTTONS[0x01], pwr=dme.BUTTONS[0x02], channel=1,
                  self_test=2.0, backlight=None, **kw):
@@ -115,6 +128,9 @@ class DmeIndicator(Control):
 
     def fields(self):
         """Ce que l'écran doit montrer : (gauche, droite, {groupe: voyant})."""
+        lit = {"canal": self.channel, "unite_gauche": "NM", "unite_droite": self.mode}
+        if self._essai:
+            return self.ESSAI_CHAMPS + (lit,)
         left = None if self.distance is None else round(self.distance, 1)
         if self.mode == "ID":
             right = self.ident if self.distance is not None else None

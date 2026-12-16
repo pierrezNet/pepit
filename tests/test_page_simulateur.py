@@ -111,5 +111,69 @@ class TestDialogue(unittest.TestCase):
         self.assertGreaterEqual(vus, 4)
 
 
+class TestVueInstrument(unittest.TestCase):
+    """En-tête, lignes d'éléments et repère de l'assistant (MCP du 737, aucune carte)."""
+
+    def setUp(self):
+        self.dossier = tempfile.TemporaryDirectory()
+        QSettings.setPath(QSettings.NativeFormat, QSettings.UserScope, self.dossier.name)
+        patch = mock.patch("pepit.panel.app.remember")
+        patch.start()
+        self.addCleanup(patch.stop)
+        from pepit.panel.app import PanelWindow
+        self.w = PanelWindow("config/avions/b738-laminar", hub=Concentrateur())
+        for minuterie in (self.w.watch, self.w.retry, self.w.tick):
+            minuterie.stop()
+        self.w.balise.close()
+
+    def tearDown(self):
+        self.w.close()
+        self.dossier.cleanup()
+
+    def test_entete_carte_non_trouvee(self):
+        self.w._show_status()
+        entete, _ = self.w._entetes["mcp"]
+        self.assertEqual(entete.titre.text(), "MCP 737 (X-Plane)")
+        self.assertFalse(entete.encadre.isHidden())
+        self.assertEqual(entete.probleme.text(), "Carte non trouvée")
+        self.assertIn("Branchez la carte « mcp »", entete.probleme_detail.text())
+        self.assertFalse(entete.repli.ouverte())           # détails techniques repliés
+
+    def test_entete_sans_probleme_cache_l_encadre(self):
+        from pepit.logic.sommaire import OK, Entete
+        entete, _ = self.w._entetes["mcp"]
+        entete.regler(Entete("MCP", OK, "connectée", "carte « mcp »", "détails"))
+        self.assertTrue(entete.encadre.isHidden())
+        self.assertEqual(entete.mot.text(), "connectée")
+
+    def test_un_element_par_ligne(self):
+        from pepit.gui.briques import FenetreAfficheur
+        from pepit.panel.outils import LigneElement
+        crs = self.w.widgets[("mcp", "crs1")]
+        self.assertIsInstance(crs, LigneElement)
+        self.assertEqual(crs.property("role"), "element")
+        self.assertTrue(crs.findChildren(FenetreAfficheur))
+        fd = self.w.widgets[("mcp", "fd_gauche")]
+        self.assertEqual(fd.ind.property("voyant"), "off")  # un voyant ON / OFF, éteint
+        fd.show_value(1)
+        self.assertEqual(fd.ind.property("voyant"), "on")
+
+    def test_surligner_puis_effacer(self):
+        self.assertTrue(self.w.surligner("mcp.fd_gauche"))
+        fd = self.w.widgets[("mcp", "fd_gauche")]
+        self.assertEqual(self.w.sommaire.choix(), "mcp")
+        self.assertIs(self.w.stack.currentWidget(), self.w.pages["mcp"])
+        self.assertEqual(fd.property("cible"), "true")
+        self.assertTrue(self.w.surligner("mcp.crs1"))      # un seul repère à la fois
+        self.assertEqual(fd.property("cible"), "false")
+        self.w.effacer_surlignage()
+        self.assertEqual(self.w.widgets[("mcp", "crs1")].property("cible"), "false")
+
+    def test_surligner_un_nom_inconnu(self):
+        self.assertFalse(self.w.surligner("inconnu"))
+        self.assertFalse(self.w.surligner("mcp.inconnu"))
+        self.assertTrue(self.w.surligner("mcp"))
+
+
 if __name__ == "__main__":
     unittest.main()

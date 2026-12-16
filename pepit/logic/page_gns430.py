@@ -21,7 +21,8 @@ le 2026-12-09. Vérifiés avec le C172 au sol : fréquences, mode du CDI, pleine
 
 from ..hw import radar_card as ecran
 from ..hw.radar_card import rgb
-from ..langues import tr
+from ..hw.radar_miroir import SurEcranRadar
+from ..langues import N_, tr
 from .controls import Control
 
 FOND = 0x1010                   # bleu du 430 (16, 0, 132) : ses deux octets sont égaux,
@@ -45,6 +46,15 @@ SENSIBILITES = ("OCN", "ENR", "TERM", "DPRT", "MAPR", "APR", "RNPAR", "LNAV", "L
                 "L/VNAV", "LP", "LPV", "LP+V", "GLS")
 COLONNES = (236, 332, 428)      # centres des colonnes DIS/DTK/BRG et GS/TRK/ETE
 LARGEUR_VALEUR = 5              # caractères d'une valeur (taille 3 : 18 pixels chacun)
+
+
+# Mire d'essai : une page remplie de valeurs fixes, comme en vol (unités d'X-Plane)
+ESSAI_VALEURS = {
+    "com": 118505, "com_att": 121500, "nav": 11030, "nav_att": 10990, "curseur": 0,
+    "source": 2, "dis": 12.4, "dtk": 270, "cap": 265, "rel": 10, "ete": 7.4, "cdi": 0.8,
+    "tofrom": 1, "echelle": 0.4, "mode": 1, "gs": 51.4, "trk": 268, "avionique": 1,
+    "com2": 122800, "com2_att": 119100, "nav2": 11360, "nav2_att": 11500, "xpdr": 7000,
+}
 
 
 # ---------------------------------------------------------------- textes des valeurs
@@ -105,9 +115,25 @@ def _x_rectangle(trame):
     return (trame[4] << 8) | trame[5]
 
 
-class Gns430Page(Control):
+class Gns430Page(SurEcranRadar, Control):
     type = "gns430"
     quiet = True
+    ESSAI = N_("Page d'essai (valeurs fixes)")
+    _essai = False
+
+    @property
+    def essai(self):
+        return self._essai
+
+    @essai.setter
+    def essai(self, oui):
+        """Mire : la page remplie de ESSAI_VALEURS, redessinée entière."""
+        self._essai = bool(oui)
+        self._envoye, self._allume, self._aiguille = {}, None, None
+        self._derniere = -1e9
+
+    def _valeurs(self):
+        return ESSAI_VALEURS if self._essai else self.v
 
     def __init__(self, name, gps=2, bandeau=True, **kw):
         super().__init__(name, [], **kw)
@@ -172,7 +198,7 @@ class Gns430Page(Control):
 
     def _valide(self):
         """Un point actif (TO ou FROM) : sinon DIS, DTK, BRG et ETE sont des tirets."""
-        return self.v.get("tofrom", 0) in (1, 2)
+        return self._valeurs().get("tofrom", 0) in (1, 2)
 
     def fixe(self):
         """Ce qui ne change jamais : cadres et légendes."""
@@ -218,7 +244,7 @@ class Gns430Page(Control):
     def zones(self):
         """Zone → trames qui la dessinent, d'après les valeurs reçues. Chaque zone efface
         ce qu'elle remplace (texte complété d'espaces, ou fond repeint)."""
-        v, z = self.v, {}
+        v, z = self._valeurs(), {}
         valide = self._valide()
 
         def txt(x, y, chaine, taille, couleur, fond=NOIR):
@@ -269,7 +295,7 @@ class Gns430Page(Control):
         # barre du bas : source du CDI, et X-Plane absent
         source = "GPS" if int(v.get("source", 2)) in (2, 3) else "VLOC"
         z["source"] = [txt(10, 256, source.ljust(4), 2, BLANC)]
-        z["liaison"] = [txt(470 - 9 * 12, 256, " " * 9 if self.sim_connected else "X-PLANE ?",
+        z["liaison"] = [txt(470 - 9 * 12, 256, " " * 9 if self.sim_connected or self._essai else "X-PLANE ?",
                             2, GRIS)]
 
         if self.bandeau:                                     # l'autre radio, le transpondeur
@@ -286,12 +312,12 @@ class Gns430Page(Control):
         if t - self._derniere < PERIODE:
             return None
         self._derniere = t
-        allume = int(self.v.get("avionique", 1)) != 0
+        allume = int(self._valeurs().get("avionique", 1)) != 0
         if allume != self._allume:                           # mise sous tension, ou coupure
             self._allume = allume
             self._envoye = {}
             self._aiguille = None
-            self._trames += self.fixe() if allume else [ecran.effacer_page(NOIR)]
+            self._poster(self.fixe() if allume else [ecran.effacer_page(NOIR)])
         if not allume:
             return self._valeur(tr("avionique coupée : écran noir"))
         for zone, trames in self.zones().items():
@@ -299,10 +325,10 @@ class Gns430Page(Control):
                 self._envoye[zone] = trames
                 if zone == "cdi":                            # l'aiguille a bougé
                     if self._aiguille is not None:
-                        self._trames += self._effacer_aiguille(self._aiguille)
+                        self._poster(self._effacer_aiguille(self._aiguille))
                     self._aiguille = _x_rectangle(trames[0]) + 3 if trames else None
-                self._trames += trames
-        v = self.v
+                self._poster(trames)
+        v = self._valeurs()
         return self._valeur(f"COM{self.gps} {frequence_com(v.get('com'))}/"
                             f"{frequence_com(v.get('com_att'))}, VLOC{self.gps} "
                             f"{frequence_nav(v.get('nav'))}/{frequence_nav(v.get('nav_att'))}")
@@ -317,6 +343,13 @@ class Gns430Page(Control):
         """Trames à envoyer à l'écran par le port série, dans l'ordre."""
         out, self._trames = self._trames, []
         return out
+
+    def ecran_actuel(self):
+        if self._allume is None:
+            return []
+        if not self._allume:
+            return [ecran.effacer_page(NOIR)]
+        return self.fixe() + [t for trames in self._envoye.values() for t in trames]
 
     def describe(self):
         return tr("page NAV du GNS 430 n° {gps} (écran série)").format(gps=self.gps)

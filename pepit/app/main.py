@@ -6,10 +6,12 @@
 - Périphériques : les périphériques USB, leur accès et leur historique. Le veilleur
   tourne dès le démarrage, pour que l'historique soit tenu même page fermée.
 
-Les pages se partagent une seule fenêtre : on passe de l'une à l'autre par le menu de
-l'icône de la barre du haut (une coche marque la page affichée), ou Ctrl+1, 2, 3. Fermer
-la fenêtre la cache ; seul « Quitter Pepit » arrête tout. Sans barre d'icônes, la fenêtre
-a son propre menu « Pages », et la fermer arrête Pepit.
+Les pages se partagent une seule fenêtre (gui/coque.py) : on passe de l'une à l'autre par
+le rail à gauche, le menu de l'icône de la barre du haut, ou Ctrl+1, 2, 3. La barre du
+haut de la fenêtre (profil, X-Plane, cartes) et son pied (journal) valent pour toutes les
+pages ; le menu ⋯ réunit mises à jour, thème, langue, assistant, diagnostic et « Quitter
+Pepit ». Fermer la fenêtre la cache ; seul « Quitter Pepit » arrête tout (sans barre
+d'icônes, fermer la fenêtre arrête Pepit).
 
 Lancement : python -m pepit.app [--page cartes|simulateur|peripheriques] [--fond] [profil]
 (sans --page : la dernière page affichée ; c'est l'icône « Pepit » du menu)
@@ -24,11 +26,11 @@ from pathlib import Path
 from PySide6.QtCore import (QEvent, QLibraryInfo, QLocale, QObject, QProcess, QSettings, Qt,
                             QTimer, QTranslator, QUrl, Signal)
 from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QIcon, QKeySequence, QShortcut
-from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMainWindow, QMenu,
-                               QMessageBox, QPushButton, QStackedWidget, QSystemTrayIcon,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QMainWindow, QMenu,
+                               QMessageBox, QPushButton, QSystemTrayIcon)
 
 from ..gui import erreurs, theme
+from ..gui.coque import Coque
 from ..gui.peripheriques import PeripheriquesPage, UsbWatcher
 from ..gui.qtenv import prepare
 from ..gui.winstate import forget, remember
@@ -36,6 +38,7 @@ from .. import devmode, journal, langues
 from ..langues import N_, tr, trn
 from ..chemins import PROGRAMME, REGLAGES, preparer
 from ..hw.hub import DeviceHub
+from ..logic import assistant
 from ..logic.profiles import same as same_profile
 from . import instance
 
@@ -167,25 +170,26 @@ class AssignContext:
     def reload(self):
         self._panel().load()
 
+    def fournisseur(self):
+        """Ce qui répond dans le volet de l'assistant (logic/assistant), ou None."""
+        return self.pepit.fournisseur
+
 
 class PepitWindow(QMainWindow):
-    """La fenêtre de Pepit : ses pages empilées, une seule visible à la fois."""
+    """La fenêtre de Pepit : la coque (rail, barre du haut, assistant, pied) et ses pages
+    empilées, une seule visible à la fois."""
 
     def __init__(self):
         super().__init__()
         self.setWindowIcon(QIcon(str(ICON)))
-        self.stack = QStackedWidget()
-        centre = QWidget()
-        lay = QVBoxLayout(centre)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(0)
+        self.coque = Coque(settings(), PAGES)
+        self.stack = self.coque.pages
         # bandeau « Pepit 0.4.0 est disponible » : visible sur toutes les pages
-        self.bandeau = QWidget()
-        self.bandeau.setStyleSheet("background:#3d8bfd; color:white;")
+        self.bandeau = QFrame()
+        self.bandeau.setObjectName("bandeau_info")
         bl = QHBoxLayout(self.bandeau)
-        bl.setContentsMargins(10, 4, 10, 4)
+        bl.setContentsMargins(16, 6, 12, 6)
         self.bandeau_texte = QLabel()
-        self.bandeau_texte.setStyleSheet("font-weight:bold;")
         bl.addWidget(self.bandeau_texte, 1)
         self.bandeau_voir = QPushButton(tr("Voir les nouveautés et mettre à jour"))
         self._maj_ouvrir = None
@@ -195,14 +199,13 @@ class PepitWindow(QMainWindow):
         plus_tard.clicked.connect(self.bandeau.hide)
         bl.addWidget(plus_tard)
         self.bandeau.hide()
-        lay.addWidget(self.bandeau)
+        self.coque.bandeaux.addWidget(self.bandeau)
         # bandeau rouge des erreurs (gui/erreurs.signaler) : la seule façon d'en montrer une
-        self.erreur = QWidget()
-        self.erreur.setStyleSheet("background:#c62828; color:white;")
+        self.erreur = QFrame()
+        self.erreur.setObjectName("bandeau_erreur")
         el = QHBoxLayout(self.erreur)
-        el.setContentsMargins(10, 4, 10, 4)
+        el.setContentsMargins(16, 6, 12, 6)
         self.erreur_texte = QLabel()
-        self.erreur_texte.setStyleSheet("font-weight:bold;")
         self.erreur_texte.setWordWrap(True)
         self.erreur_texte.setTextFormat(Qt.PlainText)
         el.addWidget(self.erreur_texte, 1)
@@ -217,9 +220,8 @@ class PepitWindow(QMainWindow):
         el.addWidget(fermer)
         self.erreur.hide()
         self.erreurs = []           # [titre, texte, détails, fois, fichier], la dernière à la fin
-        lay.addWidget(self.erreur)
-        lay.addWidget(self.stack, 1)
-        self.setCentralWidget(centre)
+        self.coque.bandeaux.addWidget(self.erreur)
+        self.setCentralWidget(self.coque)
         remember(self, "pepit", (1250, 760))          # position et taille mémorisées
         self.stack.currentChanged.connect(lambda _i: self._title())
 
@@ -335,21 +337,18 @@ class Pepit(QObject):
         self.window.installEventFilter(self._hide_filter)
         for i, name in enumerate(PAGES, 1):           # Ctrl+1, 2, 3 : changer de page
             QShortcut(QKeySequence(f"Ctrl+{i}"), self.window, lambda n=name: self.show(n))
-        if self.tray is None:                         # pas d'icône : menu dans la fenêtre
-            menu = self.window.menuBar().addMenu(tr("Pages"))
-            for action in self._actions.values():
-                menu.addAction(action)
-            menu.addSeparator()
-            menu.addAction(self._maj_action)
-            menu.addAction(self._maj_auto)
-            menu.addMenu(self._theme_menu)
-            menu.addMenu(self._langue_menu)
-            menu.addAction(self._diag_action)
+        self.window.coque.rail.choisi.connect(self.show)
+        self._menu_plus()
+        # le volet de l'assistant : rien derrière, sauf les exemples (PEPIT_ASSISTANT=factice)
+        self.fournisseur = assistant.depuis_l_environnement()
+        panneau = self.window.coque.panneau
+        panneau.brancher(self.fournisseur, self._contexte_assistant)
+        panneau.repere.connect(self._surligner)
         self.profile = profile or settings().value("profil", DEFAULT_PROFILE)
         if not profile and not os.path.isdir(os.path.join(ROOT, self.profile)):
             self.profile = DEFAULT_PROFILE           # profil retenu, puis supprimé ou renommé
         CHRONO.etape("fenêtre et icône")
-        self.page("simulateur")              # le cockpit tourne dès le démarrage
+        self._brancher_simulateur(self.page("simulateur"))   # le cockpit tourne dès le démarrage
         CHRONO.etape("page Simulateur (profil, cartes, X-Plane)")
         from ..gui.maj_dialog import Verifieur
         self.maj = Verifieur(settings(), self)
@@ -366,6 +365,18 @@ class Pepit(QObject):
         self._yaml_timer = QTimer(self, interval=500, timeout=self._poll_yaml)
         self._yaml_timer.start()
 
+    # ------------------------------------------------------------ assistant
+    def _contexte_assistant(self):
+        page = self.pages.get(self.current)
+        return assistant.Contexte(page=self.current, profil=self.profile,
+                                  selection=str(getattr(page, "selection", "") or ""))
+
+    def _surligner(self, cible):
+        """Un repère cliqué dans le volet : la page affichée le montre (page.surligner)."""
+        page = self.pages.get(self.current)
+        if page is not None and hasattr(page, "surligner") and not page.surligner(cible):
+            log.info("assistant : rien ne porte le nom %s dans la page %s", cible, self.current)
+
     # ------------------------------------------------------------ pages
     def page(self, name):
         window = self.pages.get(name)
@@ -378,9 +389,11 @@ class Pepit(QObject):
             elif name == "cartes":
                 from ..gui.app import MainWindow
                 window = MainWindow(self.hub, AssignContext(self))
+                window.dans_la_coque()
             else:
                 window = PeripheriquesPage(self.usb, self.hub, self.utilisation, self.carte_du_port)
                 window.renamed.connect(self._renamed)
+                window.dans_la_coque(self.page("simulateur")._log)    # le journal de Pepit
             self.window.add(window)
             self.pages[name] = window
         return window
@@ -393,11 +406,93 @@ class Pepit(QObject):
         settings().setValue("page", name)            # retrouvée au prochain lancement
         self.window.stack.setCurrentWidget(page)
         self._actions[name].setChecked(True)         # la coche du menu suit la page
+        self.window.coque.rail.cocher(name)
         w = self.window
         w.show()
         w.setWindowState(w.windowState() & ~Qt.WindowMinimized)
         w.raise_()
         w.activateWindow()
+
+    # ------------------------------------------------------------ coque
+    def _brancher_simulateur(self, panel):
+        """La barre du haut et le pied valent pour toutes les pages, mais c'est la page
+        Simulateur qui tient le profil, X-Plane, les cartes et le journal."""
+        coque = self.window.coque
+        coque.journal.addWidget(panel.dans_la_coque())
+        barre = coque.barre
+        menu = QMenu(barre.profil)
+        menu.setToolTipsVisible(True)
+        menu.aboutToShow.connect(lambda: self._menu_profils(menu, panel))
+        barre.profil.setMenu(menu)
+        barre.relire.setToolTip(panel.reload_btn.toolTip())
+        barre.relire.clicked.connect(panel.load)
+        barre.lancer.clicked.connect(panel.launch_xplane)
+        coque.pied.journal_bascule.connect(panel.log_btn.setChecked)
+        panel.barre_changee.connect(lambda: self._maj_barre(panel))
+        panel.journal_change.connect(lambda: coque.pied.regler_journal(*panel.journal_etat()))
+        self._maj_barre(panel)
+        coque.pied.regler_journal(*panel.journal_etat())
+
+    def _maj_barre(self, panel):
+        barre = self.window.coque.barre
+        barre.regler_profil(panel.profile_box.currentText().strip())
+        etat = panel.etat_barre()
+        barre.xplane.setVisible(etat["xplane"] is not None)     # profil sans X-Plane
+        if etat["xplane"] is not None:
+            barre.xplane.regler(*etat["xplane"])
+        barre.cartes.regler(*etat["cartes"])
+        bouton = panel.xplane_btn                   # lancé, introuvable, sur un autre PC…
+        barre.lancer.setText(bouton.text())
+        barre.lancer.setEnabled(bouton.isEnabled())
+        barre.lancer.setToolTip(bouton.toolTip())
+
+    def _menu_profils(self, menu, panel):
+        """Menu du profil, refait à chaque ouverture : les profils par rubrique (un dossier
+        créé à la main apparaît), « Suivre l'avion d'X-Plane », « Nouveau profil… »."""
+        menu.clear()
+        groupe = QActionGroup(menu)
+        groupe.setExclusive(True)
+        for texte, chemin, choisi in panel.liste_profils():
+            if chemin is None:                      # titre de rubrique
+                menu.addAction(texte).setEnabled(False)
+                continue
+            action = QAction(texte, groupe)
+            action.setCheckable(True)
+            action.setChecked(choisi)
+            action.triggered.connect(lambda _=False, c=chemin: panel.choisir_profil(c))
+            menu.addAction(action)
+        menu.addSeparator()
+        suivre = menu.addAction(tr("Suivre l'avion d'X-Plane"))
+        suivre.setCheckable(True)
+        suivre.setChecked(panel.auto.isChecked())
+        suivre.setToolTip(panel.auto.toolTip())
+        suivre.toggled.connect(panel.auto.setChecked)
+        nouveau = menu.addAction(panel.nouveau_btn.text())
+        nouveau.setToolTip(panel.nouveau_btn.toolTip())
+        nouveau.triggered.connect(panel.nouveau_profil)
+
+    def _menu_plus(self):
+        """Le menu ⋯ de la barre du haut : ce qui n'est propre à aucune page."""
+        coque = self.window.coque
+        menu = QMenu(coque.barre.plus)
+        menu.setToolTipsVisible(True)
+        menu.addAction(self._maj_action)
+        menu.addAction(self._maj_auto)
+        menu.addSeparator()
+        menu.addMenu(self._theme_menu)
+        menu.addMenu(self._langue_menu)
+        self._assistant_action = menu.addAction(tr("Assistant"))
+        self._assistant_action.setCheckable(True)
+        self._assistant_action.setChecked(coque.assistant_actif())
+        self._assistant_action.setToolTip(tr("Le panneau de l'assistant, à droite. Décoché :"
+                                             " il disparaît, Pepit reste complet."))
+        self._assistant_action.toggled.connect(coque.activer_assistant)
+        menu.addSeparator()
+        menu.addAction(self._diag_action)
+        menu.addSeparator()
+        menu.addAction(self._quit_action)
+        coque.barre.plus.setMenu(menu)
+        self._menu_plus_ref = menu
 
     def _poll_yaml(self):
         changes = self._yaml.changes()
@@ -498,6 +593,8 @@ class Pepit(QObject):
         self._diag_action.triggered.connect(self.diagnostic)
         self._theme_menu = self._menu_theme()
         self._langue_menu = self._menu_langue()
+        self._quit_action = QAction(tr("Quitter Pepit"), self)
+        self._quit_action.triggered.connect(self.quit)
         if not QSystemTrayIcon.isSystemTrayAvailable():
             return None
         tray = QSystemTrayIcon(QIcon(str(ICON)), self)
@@ -516,9 +613,7 @@ class Pepit(QObject):
         menu.addMenu(self._langue_menu)
         menu.addAction(self._diag_action)
         menu.addSeparator()
-        quit_action = QAction(tr("Quitter Pepit"), menu)
-        quit_action.triggered.connect(self.quit)
-        menu.addAction(quit_action)
+        menu.addAction(self._quit_action)
         tray.setContextMenu(menu)
         self._menu = menu                    # garder une référence
         tray.activated.connect(lambda reason: self.show(self.current)
@@ -609,7 +704,7 @@ class Pepit(QObject):
         texte = maj.nouveautes(vue, __version__)
         if not texte:
             return
-        from PySide6.QtWidgets import QDialog, QDialogButtonBox, QTextBrowser
+        from PySide6.QtWidgets import QDialog, QDialogButtonBox, QTextBrowser, QVBoxLayout
         d = QDialog(self.window if self.window.isVisible() else None)
         d.setWindowTitle(tr("Quoi de neuf dans Pepit {version}").format(version=__version__))
         d.resize(640, 520)

@@ -1,6 +1,7 @@
 """Étape 2 de l'assistant : ce qui bouge dans le cockpit 3D (valeurs écoutées,
 commandes cliquées), le choix d'une cible et sa valeur en direct."""
 
+import html
 import logging
 import threading
 import time
@@ -13,6 +14,7 @@ from ...sim import xplane_catalog
 from ...sim.xplane_web import XPlaneCommandes, XPlaneWeb
 
 from .communs import ETIQUETTES, ORIGINES_AFFICHEES, REPERAGE_MAX, _affiche
+from .vues import dire
 
 log = logging.getLogger(__name__)
 
@@ -127,12 +129,12 @@ class Ecoute:
         self._construire_options()
         self._maj_plus()
         if e is None:
-            self.detail.clear()
+            dire(self.detail, "")
             self._valeur_timer.stop()
             return
-        self.detail.setText(f"<b>{e.name}</b> ({_affiche(ORIGINES_AFFICHEES, e.origine)},"
-                            f" {_affiche(ETIQUETTES, e.kind)})"
-                            + (f"<br>{e.description}" if e.description else ""))
+        dire(self.detail, f"<b>{html.escape(e.name)}</b> ({_affiche(ORIGINES_AFFICHEES, e.origine)},"
+                          f" {_affiche(ETIQUETTES, e.kind)})"
+                          + (f"<br>{html.escape(e.description)}" if e.description else ""))
         self._valeur_dataref = self._dataref_de(e)
         if self._valeur_dataref:
             self._lire_valeur()

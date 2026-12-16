@@ -17,6 +17,9 @@ Le journal technique (pepit.log) reste en français : c'est ce que lit le mainte
 """
 
 import os
+import re
+import string
+from contextlib import contextmanager
 from pathlib import Path
 
 DOSSIER = Path(__file__).resolve().parent
@@ -42,6 +45,39 @@ def trn(singulier, pluriel, n):
     if traduits and all(traduits):
         return traduits[0] if n == 1 else traduits[1]
     return singulier if abs(n) < 2 else pluriel
+
+
+@contextmanager
+def en_francais():
+    """Le temps du bloc, tr() et trn() rendent le français : pour ce qui est gardé dans un
+    fichier (l'historique des périphériques), puis retraduit à l'affichage (retraduire)."""
+    global _textes, _pluriels
+    textes, pluriels = _textes, _pluriels
+    _textes, _pluriels = {}, {}
+    try:
+        yield
+    finally:
+        _textes, _pluriels = textes, pluriels
+
+
+def retraduire(texte, modeles=()):
+    """Un texte gardé en français dans la langue choisie : traduit tel quel s'il est connu,
+    sinon selon le premier modèle à champs qu'il suit (« {debut} à {fin} »), ses champs
+    retraduits eux aussi. Un texte qui ne suit rien reste tel quel."""
+    if not texte or texte in _textes:
+        return _textes.get(texte) or texte
+    for modele in modeles:
+        motif, noms = "", []
+        for avant, champ, _spec, _conv in string.Formatter().parse(modele):
+            motif += re.escape(avant)
+            if champ is not None:
+                motif += f"(?P<{champ}>.+?)"
+                noms.append(champ)
+        m = re.fullmatch(motif, texte, re.S)
+        if m and noms:
+            traduit = _textes.get(modele) or modele
+            return traduit.format(**{k: retraduire(v, modeles) for k, v in m.groupdict().items()})
+    return texte
 
 
 def N_(texte):

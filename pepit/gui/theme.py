@@ -1,55 +1,39 @@
-"""Thème de l'interface : comme le système, clair ou sombre.
+"""Thème de l'interface : comme le système, clair ou sombre (direction A de la 0.9).
 
-Par défaut, Pepit prend les couleurs du bureau (le portail du bureau les transmet à Qt) :
-fond sombre si le bureau est en mode sombre, blanc sinon. « Clair » et « Sombre » forcent
-le style Fusion de Qt et une palette fixe, pour un aspect identique sur toutes les
-machines, quel que soit le bureau.
+Les couleurs viennent des jetons (jetons.py) : une QPalette pour les couleurs de base, puis
+la feuille de style (qss.py) par-dessus, toujours avec le style Fusion de Qt. « Comme le
+système » prend le thème sombre ou clair de Pepit selon le mode du bureau, et le suit
+quand il change ; « Clair » et « Sombre » le fixent.
 """
 
-from PySide6.QtGui import QColor, QPalette
+import os
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QFont, QGuiApplication, QPalette
 
 from ..langues import N_
+from . import jetons, qss
 
 CLE = "apparence/theme"
-SYSTEME, CLAIR, SOMBRE = "systeme", "clair", "sombre"
+SYSTEME, CLAIR, SOMBRE = "systeme", jetons.CLAIR, jetons.SOMBRE
 CHOIX = {SYSTEME: N_("Comme le système"), CLAIR: N_("Clair"), SOMBRE: N_("Sombre")}  # tr() affiché
 
-# palette sombre : gris neutres, accent bleu (lisible sur les deux fonds)
-SOMBRE_COULEURS = {
-    QPalette.Window: "#2b2b2b", QPalette.WindowText: "#e6e6e6",
-    QPalette.Base: "#1f1f1f", QPalette.AlternateBase: "#262626",
-    QPalette.Text: "#e6e6e6", QPalette.PlaceholderText: "#8a8a8a",
-    QPalette.Button: "#3a3a3a", QPalette.ButtonText: "#e6e6e6",
-    QPalette.BrightText: "#ff5c5c",
-    QPalette.Highlight: "#3584e4", QPalette.HighlightedText: "#ffffff",
-    QPalette.ToolTipBase: "#3a3a3a", QPalette.ToolTipText: "#e6e6e6",
-    QPalette.Link: "#78aeed", QPalette.LinkVisited: "#b59ae6",
-    QPalette.Light: "#4a4a4a", QPalette.Midlight: "#404040", QPalette.Mid: "#333333",
-    QPalette.Dark: "#1a1a1a", QPalette.Shadow: "#000000",
+# rôle de la palette Qt → jeton
+ROLES = {
+    QPalette.Window: "fond", QPalette.WindowText: "texte",
+    QPalette.Base: "fond_panneau", QPalette.AlternateBase: "fond_survol",
+    QPalette.Text: "texte", QPalette.PlaceholderText: "texte_discret",
+    QPalette.Button: "fond_bouton", QPalette.ButtonText: "texte",
+    QPalette.BrightText: "etat_erreur",
+    QPalette.Highlight: "fond_selection", QPalette.HighlightedText: "texte",
+    QPalette.ToolTipBase: "fond_bouton", QPalette.ToolTipText: "texte",
+    QPalette.Link: "accent", QPalette.LinkVisited: "accent",
+    QPalette.Light: "bordure_forte", QPalette.Midlight: "bordure",
+    QPalette.Mid: "bordure", QPalette.Dark: "fond_rail", QPalette.Shadow: "fond_rail",
 }
-SOMBRE_GRISE = {                     # éléments désactivés
-    QPalette.WindowText: "#7a7a7a", QPalette.Text: "#7a7a7a",
-    QPalette.ButtonText: "#7a7a7a", QPalette.Highlight: "#4a4a4a",
-    QPalette.HighlightedText: "#9a9a9a",
-}
-# palette claire : écrite aussi, car celle de Qt suit le bureau (sombre s'il l'est)
-CLAIR_COULEURS = {
-    QPalette.Window: "#efefef", QPalette.WindowText: "#1e1e1e",
-    QPalette.Base: "#ffffff", QPalette.AlternateBase: "#f5f5f5",
-    QPalette.Text: "#1e1e1e", QPalette.PlaceholderText: "#7a7a7a",
-    QPalette.Button: "#e6e6e6", QPalette.ButtonText: "#1e1e1e",
-    QPalette.BrightText: "#c01c28",
-    QPalette.Highlight: "#3584e4", QPalette.HighlightedText: "#ffffff",
-    QPalette.ToolTipBase: "#ffffdc", QPalette.ToolTipText: "#1e1e1e",
-    QPalette.Link: "#1a5fb4", QPalette.LinkVisited: "#613583",
-    QPalette.Light: "#ffffff", QPalette.Midlight: "#f2f2f2", QPalette.Mid: "#b8b8b8",
-    QPalette.Dark: "#9e9e9e", QPalette.Shadow: "#5a5a5a",
-}
-CLAIR_GRISE = {
-    QPalette.WindowText: "#9a9a9a", QPalette.Text: "#9a9a9a",
-    QPalette.ButtonText: "#9a9a9a", QPalette.Highlight: "#c8c8c8",
-    QPalette.HighlightedText: "#ffffff",
-}
+GRISES = {QPalette.WindowText: "texte_discret", QPalette.Text: "texte_discret",
+          QPalette.ButtonText: "texte_discret"}
 
 
 def lire(settings):
@@ -58,30 +42,98 @@ def lire(settings):
     return valeur if valeur in CHOIX else SYSTEME
 
 
+def resolu(nom):
+    """Le thème réellement dessiné, « clair » ou « sombre » : celui du bureau pour
+    « comme le système » (clair s'il ne dit rien)."""
+    if nom in (CLAIR, SOMBRE):
+        return nom
+    hints = QGuiApplication.styleHints()
+    return SOMBRE if hints.colorScheme() == Qt.ColorScheme.Dark else CLAIR
+
+
 def palette(nom):
-    """La palette fixe du thème « clair » ou « sombre »."""
-    couleurs, grise = (SOMBRE_COULEURS, SOMBRE_GRISE) if nom == SOMBRE else \
-        (CLAIR_COULEURS, CLAIR_GRISE)
+    """La palette Qt du thème « clair » ou « sombre »."""
+    couleurs = jetons.COULEURS[nom]
     p = QPalette()
-    for role, couleur in couleurs.items():
-        p.setColor(QPalette.All, role, QColor(couleur))
-    for role, couleur in grise.items():
-        p.setColor(QPalette.Disabled, role, QColor(couleur))
+    for role, jeton in ROLES.items():
+        p.setColor(QPalette.All, role, QColor(couleurs[jeton]))
+    for role, jeton in GRISES.items():
+        p.setColor(QPalette.Disabled, role, QColor(couleurs[jeton]))
     return p
+
+
+def dossier_icones():
+    base = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+    return Path(base) / "pepit" / "theme"
+
+
+def police(nom="texte", mono=False):
+    """La police d'un rôle de texte des jetons (« texte », « secondaire », « groupe »…)."""
+    taille, graisse = jetons.TEXTES[nom]
+    f = QFont(jetons.POLICE_MONO if mono else jetons.POLICE)
+    f.setPixelSize(taille)
+    f.setWeight(QFont.Weight(graisse))
+    return f
+
+
+def couleur(nom, app=None):
+    """La couleur du jeton `nom` dans le thème dessiné (sombre avant appliquer()), pour les
+    widgets qui se peignent eux-mêmes : à lire au moment de peindre, pas à garder."""
+    app = app or QGuiApplication.instance()
+    return QColor(jetons.COULEURS[dessine(app) or SOMBRE][nom])
+
+
+def taille_relative(font, facteur=1.0, points=0):
+    """Copie de `font` agrandie ou réduite (`points` : 1 pt = 4/3 px), que sa taille soit en
+    points ou en pixels : la police de l'application est en pixels, pointSize() y vaut -1."""
+    f = QFont(font)
+    if f.pixelSize() > 0:
+        f.setPixelSize(max(1, round(f.pixelSize() * facteur + points * 4 / 3)))
+    else:
+        f.setPointSizeF(max(1.0, f.pointSizeF() * facteur + points))
+    return f
 
 
 def appliquer(app, nom):
     """Applique le thème à toute l'application, tout de suite (fenêtres déjà ouvertes
-    comprises). Le premier appel retient le style et la palette du système, pour pouvoir
-    y revenir sans relancer Pepit."""
-    if not hasattr(app, "_pepit_systeme"):
-        if nom == SYSTEME:
-            return                       # rien n'a encore été changé
-        app._pepit_systeme = (app.style().name(), QPalette(app.palette()))
-    style, systeme = app._pepit_systeme
-    if nom in (CLAIR, SOMBRE):
+    comprises). En « comme le système », suit ensuite les changements du bureau."""
+    app._pepit_theme = nom
+    if not getattr(app, "_pepit_suit_bureau", False):
+        app.styleHints().colorSchemeChanged.connect(
+            lambda _schema: getattr(app, "_pepit_theme", None) == SYSTEME
+            and _dessiner(app, resolu(SYSTEME)))
+        app._pepit_suit_bureau = True
+    _dessiner(app, resolu(nom))
+
+
+def _dessiner(app, theme):
+    # Noté d'abord : setPalette() prévient les widgets tout de suite, et ceux qui se
+    # redessinent alors relisent couleur().
+    app._pepit_dessine = theme
+    if not getattr(app, "_pepit_fusion", False):
+        # Une seule fois : sous feuille de style, app.style() n'a plus de nom à comparer.
         app.setStyle("Fusion")
-        app.setPalette(palette(nom))
-    else:
-        app.setStyle(style)
-        app.setPalette(systeme)
+        app._pepit_fusion = True
+    app.setFont(police())
+    app.setPalette(palette(theme))
+    app.setStyleSheet(qss.rendre(theme, dossier_icones()))
+
+
+def chemin_icone(nom, app=None):
+    """Le fichier SVG de l'icône `nom` (qss.ICONES) aux couleurs du thème dessiné."""
+    app = app or QGuiApplication.instance()
+    return qss.icones(dessine(app) or SOMBRE, dossier_icones())[nom]
+
+
+def dessine(app):
+    """Le thème dessiné en ce moment (« clair » ou « sombre »), None avant appliquer()."""
+    return getattr(app, "_pepit_dessine", None)
+
+
+def polir(widget):
+    """À appeler après avoir changé une propriété dynamique (role, case, cible) : Qt ne
+    relit pas la feuille de style tout seul."""
+    style = widget.style()
+    style.unpolish(widget)
+    style.polish(widget)
+    widget.update()

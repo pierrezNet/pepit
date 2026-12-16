@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QButtonGroup, QDialog, QDialogButtonBox, QLabel, 
                                QLineEdit, QListWidget, QRadioButton, QVBoxLayout)
 
 from ..langues import tr
+from .outils import couleur
 from ..sim import adresse
 
 CLE = "xplane/adresse"          # QSettings("pepit", "app") : AUTO, LOCAL ou une adresse
@@ -19,7 +20,8 @@ def _texte(texte, gris=False):
     label = QLabel(texte)
     label.setWordWrap(True)
     if gris:
-        label.setStyleSheet("color:gray; margin-left:24px;")
+        label.setProperty("role", "secondaire")
+        label.setStyleSheet("margin-left:24px;")
     return label
 
 
@@ -56,10 +58,10 @@ class LiaisonDialog(QDialog):
         note = _texte(tr("Si X-Plane tourne sur une autre machine, l'assistant d'assignation"
                          " ne propose que les fonctions du dictionnaire : l'API web d'X-Plane"
                          " n'accepte que les connexions de sa propre machine."))
-        note.setStyleSheet("color:gray;")
+        note.setProperty("role", "secondaire")
         lay.addWidget(note)
         self.erreur = _texte("")
-        self.erreur.setStyleSheet("color:#e55;")
+        self.erreur.setStyleSheet(f"color:{couleur('etat_erreur')};")
         self.erreur.hide()
         lay.addWidget(self.erreur)
         boutons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)

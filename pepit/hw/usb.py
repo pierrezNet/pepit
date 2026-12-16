@@ -30,6 +30,16 @@ _JOYSTICK = re.compile(r"^js\d+$")                  # joydev : le noyau y voit u
 SPEEDS = {"1.5": N_("1,5 Mbit/s (low)"), "12": N_("12 Mbit/s (full)"),
           "480": N_("480 Mbit/s (high)"), "5000": "5 Gbit/s", "10000": "10 Gbit/s",
           "20000": "20 Gbit/s"}
+# textes à champs que l'historique garde (en français) : de quoi les retraduire
+MODELES_HISTORIQUE = (N_("{fabricant} (non pris en charge)"), N_("carte IOCP, variables {variables}"),
+                      N_("{debut} à {fin}"))
+
+
+def affichable(texte):
+    """Un texte de l'historique (gardé en français) dans la langue de l'interface."""
+    return langues.retraduire(texte, MODELES_HISTORIQUE)
+
+
 CLASSES = {"09": N_("concentrateur USB"), "0e": N_("caméra"), "01": N_("audio"),
            "08": N_("stockage"), "e0": N_("sans fil"), "ef": ""}
 
@@ -296,8 +306,9 @@ class History:
             if s is None:
                 s = self.seen[key] = Seen(name=d.name, vid_pid=d.vid_pid, serial=d.serial,
                                           first=now)
-            s.name, s.pepit, s.cockpit, s.kind = d.name, d.pepit, d.cockpit, kind
-            extra = getattr(d, "extra", None)
+            with langues.en_francais():          # gardé en français, retraduit à l'affichage
+                s.pepit, extra = d.pepit, getattr(d, "extra", None)
+            s.name, s.cockpit, s.kind = d.name, d.cockpit, kind
             if extra:
                 s.extra = dict(extra)
             if d.port not in s.ports:

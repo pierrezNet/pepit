@@ -1,6 +1,7 @@
 """Étape 2 de l'assistant : la cible dans X-Plane — recherche, modes de la carte,
 plusieurs commandes sur une entrée."""
 
+import html
 import logging
 import threading
 
@@ -17,7 +18,16 @@ from ...logic.catalogue import (AVION, COMMANDE, DATAREF, FONCTION, ORIGINES, PE
 from ...sim import xplane_catalog
 from ...sim.adresse import est_locale
 
+from .. import jetons
 from .communs import AFFICHES, ETIQUETTES, FILTRES, ORIGINES_AFFICHEES, SORTES, _affiche, _court
+from .vues import ROLE_NOTE, ROLE_ORIGINE, ROLE_REFUS, DelegueResultat, Encadre, dire
+
+ESP = jetons.ESPACES
+
+
+def _origine(e):
+    """« Pepit · fonction », « X-Plane · commande » : d'où vient l'élément, ce qu'il est."""
+    return f"{_affiche(ORIGINES_AFFICHEES, e.origine)} · {_affiche(ETIQUETTES, e.kind)}"
 
 log = logging.getLogger(__name__)
 
@@ -41,15 +51,15 @@ class PageCible:
         self.recherche.textChanged.connect(lambda _t: self._ecoute_timer.start())
         lay.addWidget(self.recherche)
         # X-Plane absent à l'ouverture : dit clairement, et nouvel essai toutes les 5 s
-        self.xplane_absent = QLabel()
-        self.xplane_absent.setWordWrap(True)
-        self.xplane_absent.setStyleSheet("color:#e0a030; font-weight:bold;")
-        self.xplane_absent.hide()
+        self.xplane_absent = Encadre()
         lay.addWidget(self.xplane_absent)
         self._catalogue_timer = QTimer(self, singleShot=True, interval=5000,
                                        timeout=self._charger_catalogue)
         filtres = QHBoxLayout()
-        filtres.addWidget(QLabel(tr("Montrer :")))
+        filtres.setSpacing(ESP["marge_panneau"])
+        montrer = QLabel(tr("Montrer :"))
+        montrer.setProperty("role", "secondaire")
+        filtres.addWidget(montrer)
         gardees = self.settings.value("assistant/origines", list(ORIGINES))
         gardees = [gardees] if isinstance(gardees, str) else list(gardees or [])
         self.origines = {}
@@ -70,7 +80,7 @@ class PageCible:
         self.mode_box.currentIndexChanged.connect(lambda _i: self._mode_change())
         ml.addWidget(self.mode_box)
         self.mode_note = QLabel()
-        self.mode_note.setStyleSheet("color:#e0a030;")
+        self.mode_note.setProperty("role", "attention")
         ml.addWidget(self.mode_note, 1)
         self.mode_ligne.hide()
         lay.addWidget(self.mode_ligne)
@@ -79,13 +89,15 @@ class PageCible:
         self._cmd_timer = QTimer(self, interval=200, timeout=self._cmd_poll)
         self._suivi_timer = QTimer(self, interval=200, timeout=self._suivi_poll)
         self.source = QLabel(tr("Lecture de la liste d'X-Plane…"))
-        self.source.setStyleSheet("color:#999;")
+        self.source.setProperty("role", "discret")
         self.source.setWordWrap(True)            # une longue explication ne doit pas élargir la fenêtre
         lay.addWidget(self.source)
         # repérage : ce qui a bougé, épinglé au-dessus des résultats (le plus récent en haut)
         self.bouge_titre = QLabel(tr("<b>Ce qui a bougé dans le cockpit 3D</b> (le plus récent en"
                                        " haut) :"))
         self.bouge_liste = QListWidget()
+        self.bouge_liste.setProperty("role", "resultats")
+        self.bouge_liste.setItemDelegate(DelegueResultat(self.bouge_liste))
         self.bouge_liste.currentItemChanged.connect(
             lambda item, _p: self._choix_dans(self.bouge_liste, item))
         self.bouge_titre.hide()
@@ -93,11 +105,14 @@ class PageCible:
         lay.addWidget(self.bouge_titre)
         lay.addWidget(self.bouge_liste)
         self.resultats = QListWidget()
+        self.resultats.setProperty("role", "resultats")
+        self.resultats.setItemDelegate(DelegueResultat(self.resultats))
+        self.resultats.setUniformItemSizes(True)
         self.resultats.currentItemChanged.connect(
             lambda item, _p: self._choix_dans(self.resultats, item))
         lay.addWidget(self.resultats, 1)
         self.compte = QLabel()
-        self.compte.setStyleSheet("color:#999;")
+        self.compte.setProperty("role", "discret")
         self.compte.setWordWrap(True)
         lay.addWidget(self.compte)
         self.detail = QLabel()
@@ -113,11 +128,13 @@ class PageCible:
         self.plus_info.setWordWrap(True)
         plus.addWidget(self.plus_info, 1)
         self.plus_btn = QPushButton(tr("Ajouter une autre commande"))
+        self.plus_btn.setAutoDefault(False)
         self.plus_btn.setToolTip(tr("Garde la commande choisie et en fait choisir une autre :"
                                     " l'entrée enverra les deux, dans l'ordre (les deux phares sur"
                                     " un seul interrupteur)"))
         self.plus_btn.clicked.connect(self._ajouter_commande)
         self.plus_effacer = QPushButton(tr("Retirer les commandes ajoutées"))
+        self.plus_effacer.setAutoDefault(False)
         self.plus_effacer.clicked.connect(lambda: self._vider_en_plus())
         plus.addWidget(self.plus_btn)
         plus.addWidget(self.plus_effacer)
@@ -193,16 +210,16 @@ class PageCible:
             for p in self.en_plus:
                 paire = [v.rsplit("/", 1)[-1] for v in p.values() if v]
                 noms.append(" / ".join(paire))
-            self.plus_info.setText(tr("<b>Déjà choisies</b> (envoyées avant celle-ci, dans"
-                                      " l'ordre) : {noms}. Choisissez la suivante, ou"
-                                      " « Suivant ».").format(noms=" ; ".join(noms)))
+            dire(self.plus_info, tr("<b>Déjà choisies</b> (envoyées avant celle-ci, dans"
+                                    " l'ordre) : {noms}. Choisissez la suivante, ou"
+                                    " « Suivant ».").format(noms=" ; ".join(noms)))
         else:
-            self.plus_info.setText("")
+            dire(self.plus_info, "")
 
     def _ajouter_commande(self):
         entree, raison = self._entree_en_plus()
         if entree is None:
-            self.plus_info.setText(f"<span style='color:#e0a030'>{raison}</span>")
+            dire(self.plus_info, html.escape(raison), "attention")
             return
         self.en_plus.append(entree)
         for liste in (self.bouge_liste, self.resultats):   # à choisir : la suivante
@@ -257,16 +274,16 @@ class PageCible:
         self.catalogue = cat
         self._xplane_ok = not msg
         if msg:                          # X-Plane absent (ou l'avion en chargement) : réessayer
-            self.xplane_absent.setText(tr("{message} Nouvel essai toutes les 5 secondes…").format(
-                message=msg))
-            self.xplane_absent.show()
+            self.xplane_absent.regler(html.escape(tr("{message} Nouvel essai toutes les 5"
+                                                     " secondes…").format(message=msg)))
             if self.isVisible():
                 self._catalogue_timer.start()
         else:
-            self.xplane_absent.hide()
+            self.xplane_absent.regler("")
         if self.pages.currentIndex() == 1:
             self._suivre_commandes()
             self._ecoute_timer.start()
+            self._suggerer()                     # le catalogue arrive après l'étape 2
         n = {k: sum(1 for e in cat.elements if e.kind == k) for k in (FONCTION, COMMANDE, DATAREF)}
         if not msg:
             self.source.setText(tr("{fonctions} fonctions du dictionnaire, {commandes} commandes et"
@@ -346,13 +363,13 @@ class PageCible:
                     tr("a bougé ({avant} → {apres})").format(avant=_court(avant),
                                                             apres=_court(apres))
                 refus = "   — " + tr("lecture seule : ne peut pas être écrit")
-            item = QListWidgetItem(f"★ {quoi}   ·   {e.name}   [{_affiche(ORIGINES_AFFICHEES, e.origine)}"
-                                   f" · {_affiche(ETIQUETTES, e.kind)}]"
+            item = QListWidgetItem(f"★ {quoi}   ·   {e.name}   [{_origine(e)}]"
                                    + ("" if accepte(e) else refus))
             item.setData(Qt.UserRole, e)
-            f = item.font()
-            f.setBold(True)
-            item.setFont(f)
+            item.setData(ROLE_NOTE, "★ " + quoi)
+            item.setData(ROLE_ORIGINE, _origine(e))
+            if not accepte(e):
+                item.setData(ROLE_REFUS, refus.strip(" —"))
             self.bouge_liste.addItem(item)
         n = self.bouge_liste.count()
         haut = self.bouge_liste.sizeHintForRow(0) if n else 20
@@ -373,12 +390,13 @@ class PageCible:
         if colle is not None:
             found = [colle] + [e for e in found if e is not colle]
             if not accepte(colle):
-                item = QListWidgetItem(f"{colle.name}   [{_affiche(ORIGINES_AFFICHEES, colle.origine)}"
-                                       f" · {_affiche(ETIQUETTES, colle.kind)}]   —   "
-                                       + tr("ne convient pas à un {sorte}").format(
-                                           sorte=_affiche(SORTES, self.detection.kind))
-                                       + (" " + tr("(lecture seule)") if colle.kind == DATAREF
-                                          and not colle.writable else ""))
+                refus = tr("ne convient pas à un {sorte}").format(
+                    sorte=_affiche(SORTES, self.detection.kind)) \
+                    + (" " + tr("(lecture seule)") if colle.kind == DATAREF
+                       and not colle.writable else "")
+                item = QListWidgetItem(f"{colle.name}   [{_origine(colle)}]   —   {refus}")
+                item.setData(Qt.UserRole, colle)
+                item.setData(ROLE_REFUS, refus)
                 item.setFlags(Qt.NoItemFlags)
                 self.resultats.addItem(item)
                 found = found[1:]
@@ -398,8 +416,9 @@ class PageCible:
                  and not (e.kind == COMMANDE and self.reperage.commande_cliquee(e.name))]
         for e in found[:AFFICHES + 1]:
             texte = (f"{e.description}   ·   {e.name}" if e.description else e.name) \
-                + f"   [{_affiche(ORIGINES_AFFICHEES, e.origine)} · {_affiche(ETIQUETTES, e.kind)}]"
+                + f"   [{_origine(e)}]"
             item = QListWidgetItem(texte)
+            item.setData(ROLE_ORIGINE, _origine(e))
             item.setToolTip({PEPIT: tr("Fonction du dictionnaire de Pepit : branchement déjà vérifié"),
                              AVION: tr("Propre à l'avion chargé (sa logique à lui)"),
                              XPLANE: tr("Générique d'X-Plane : peut rester sans effet sur un"

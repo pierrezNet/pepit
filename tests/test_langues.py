@@ -1,5 +1,7 @@
 """Langue de l'interface : choix, fichiers .po, relevé des textes du code."""
 
+import ast
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -102,6 +104,47 @@ class TestCode(unittest.TestCase):
         manquants, faux = extraire.bilan(contenu)
         self.assertEqual(faux, [], "champs {…} différents dans en.po")
         self.assertEqual(manquants, [], "textes sans traduction anglaise dans en.po")
+
+    # ce qui affiche un texte : son texte doit passer par tr() (sauf noms propres)
+    AFFICHE = {"QLabel", "QPushButton", "QCheckBox", "QRadioButton", "QGroupBox", "QAction",
+               "QMenu", "QListWidgetItem", "QTableWidgetItem", "setText", "setToolTip",
+               "setPlaceholderText", "setWindowTitle", "addTab", "setTabText", "addAction",
+               "addMenu", "addItem", "addItems", "addRow", "setStatusTip", "setTitle",
+               "setHorizontalHeaderLabels", "setInformativeText", "setLabelText",
+               "setSuffix", "setPrefix", "setSpecialValueText", "PuceEtat", "SectionRepliable"}
+    NOMS_PROPRES = re.compile(r"\b(Pepit|X-Plane|USB|ON|OFF|SIOC|IOCP|FDBUS|VID|PID)\b")
+    LETTRES = re.compile(r"[A-Za-zÀ-ÿ]{2,}")
+    HORS_INTERFACE = {"galerie.py"}          # outil de développement, en français seulement
+
+    def test_pas_de_texte_affiche_en_dur(self):
+        """Un libellé écrit en dur resterait en français dans l'interface anglaise."""
+        def texte(n):
+            if isinstance(n, ast.Constant) and isinstance(n.value, str):
+                return n.value
+            if isinstance(n, ast.JoinedStr):
+                return "".join(v.value for v in n.values if isinstance(v, ast.Constant))
+            if isinstance(n, (ast.List, ast.Tuple)):
+                return " ".join(texte(e) or "" for e in n.elts)
+            return None
+
+        racine = Path(langues.__file__).parent.parent
+        fautes = []
+        for f in sorted(racine.rglob("*.py")):
+            if "langues" in f.parts or f.name in self.HORS_INTERFACE:
+                continue
+            for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+                if not isinstance(n, ast.Call):
+                    continue
+                nom = n.func.attr if isinstance(n.func, ast.Attribute) \
+                    else getattr(n.func, "id", "")
+                if nom not in self.AFFICHE:
+                    continue
+                # PuceEtat(libellé, état) : l'état est une clé, pas un texte
+                for a in n.args[:1 if nom == "PuceEtat" else 2]:
+                    t = texte(a)
+                    if t and self.LETTRES.search(self.NOMS_PROPRES.sub("", t)):
+                        fautes.append(f"{f.relative_to(racine)}:{n.lineno} {t!r}")
+        self.assertEqual(fautes, [], "textes affichés sans tr()")
 
     def test_champs_et_accolades_doublees(self):
         self.assertEqual(extraire.champs("{ou} : {{valeur: texte}} {n:2d}"), ["n", "ou"])

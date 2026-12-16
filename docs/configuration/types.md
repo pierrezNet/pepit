@@ -18,10 +18,10 @@ Chaque commande d'un instrument a un `type`, qui dit comment lire les entrées d
 | `ufmc_screen` | écran de l'UFMC de FJCC (FMC du BAe 146), lu par l'API web | — |
 | `radio_panel` | boîtier radio (radio Airbus) : sources COM/NAV/ADF, bagues, transfert | `sources`, `outer`, `inner`, `transfer`, `power`, `power_on`, `button_level` |
 | `dme_indicator` | indicateur DME Collins IND-42C sur le DME EFDE | `channel`, `self_test`, `backlight` |
-| `gauge` | jauge du bus FDBUS | `gauge`, `dataref`, `scale`, `rest` |
+| `gauge` | jauge du bus FDBUS | `gauge`, `dataref`, `scale`, `rest`, `course`, `rotation` |
 | `throttle_axis` | manette des gaz : un axe pilote la poussée d'un ou plusieurs moteurs | `axis`, `datarefs`, `ralenti`, `plein_gaz`, `coupure`, `valeur_coupure` |
 | `lever_axis` | levier à crans : un axe pose un levier de l'avion (volets…) sur un cran | `axis`, `dataref`, `crans` |
-| `iocp_outputs` | valeurs du simulateur envoyées à une carte IOCP (wifi ou USB) | `variables`, `echelle` |
+| `iocp_outputs` | valeurs du simulateur envoyées à une carte IOCP (wifi ou USB) | `variables`, `echelle`, `essai` |
 | `iocp_lookup` | page d'un livret choisie selon une valeur du simulateur, envoyée à une carte IOCP | `source`, `choix`, `variables`, `pages` |
 | `iocp_inputs` | entrées d'une carte IOCP (encodeurs, poussoirs) → commandes du simulateur | `entrees` |
 | `lcd_text` | lignes de texte sur l'écran LCD d'un Nano Pepit, remplies avec des valeurs du simulateur | `lignes`, `valeurs`, `echelles`, `largeur` |
@@ -108,6 +108,23 @@ vitesse_verticale:
 
 Le nom renvoie, dans `config/fdbus.yaml`, au module, à la sortie et à l'étalonnage réglés au [banc de test](../utilisation/banc.md). Le profil dit seulement quelle valeur la jauge indique (`dataref`, multipliée par `scale` si besoin). Sans simulateur, l'aiguille revient au repos (`rest`, 0 par défaut). Un module absent, ou d'un autre type que celui étalonné, est signalé et ne reçoit rien.
 
+La page Simulateur dessine le cadran de chaque jauge, repères d'étalonnage et aiguille compris. Deux réglages, facultatifs, l'accordent au vrai cadran ; ils ne changent rien à ce que reçoit le module :
+
+| Paramètre | Rôle | Par défaut |
+|---|---|---|
+| `course` | angle parcouru par l'aiguille d'un bout à l'autre de l'étalonnage, en degrés (1 à 360) | 270 |
+| `rotation` | rotation du cadran, en degrés, dans le sens horaire (`-90` : un quart de tour vers la gauche) | 0 |
+
+```yaml
+vitesse_verticale:
+  type: gauge
+  gauge: Vitesse verticale
+  fonction: vitesse_verticale
+  rotation: -90           # le zéro à 9 heures, comme le variomètre du 146
+```
+
+La case « Balayer les repères d'étalonnage » de la vue fait passer l'aiguille d'un repère à l'autre, même sans X-Plane (voir [les mires d'essai](../utilisation/cockpit.md#les-mires-dessai)).
+
 ## Manettes des gaz : `throttle_axis`
 
 ```yaml
@@ -175,6 +192,19 @@ boutons:
     11: [sim/radios/stby_com1_coarse_up_833, sim/radios/stby_com1_coarse_down_833]   # encodeur
     13: sim/radios/com1_standy_flip                                                  # poussoir
 ```
+
+Pour essayer la carte sans X-Plane, `essai:` donne une valeur à envoyer par variable (dans l'unité du simulateur, avant `echelle`) ; la case « Envoyer les valeurs d'essai du profil » de la page Simulateur les envoie (voir [les mires d'essai](../utilisation/cockpit.md#les-mires-dessai)) :
+
+```yaml
+afficheur:
+  type: iocp_outputs
+  variables:
+    201: carburant.aile_gauche
+    202: carburant.aile_droite
+  essai: {201: 4200, 202: 4150}     # kg
+```
+
+Seules des variables de `variables` peuvent y figurer. Sans `essai:`, la case est grisée. Décochée, la carte retrouve les valeurs d'X-Plane. `iocp_lookup` n'a rien à déclarer : sa case envoie la première page du livret.
 
 Une liste de deux commandes est un encodeur : la carte envoie le nombre de crans, positif dans le sens horaire (première commande), négatif dans l'autre. Une seule commande est un poussoir : elle part à chaque valeur non nulle reçue (l'appui), le 0 du relâché ne fait rien.
 

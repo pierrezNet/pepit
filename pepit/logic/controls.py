@@ -12,6 +12,17 @@ from .atmosphere import cas_to_mach, mach_to_cas
 
 class Control:
     type = "?"
+    # Mire d'essai : tout écran et toute jauge en a une (règle vérifiée par
+    # tests/test_mires.py). Cochée dans la page Simulateur, `essai` passe à True et la
+    # commande envoie sa mire au vrai matériel, X-Plane connecté ou non, à la place de ce
+    # qu'elle affiche. ESSAI : libellé de la case (N_) ; SANS_ESSAI : la raison pour
+    # laquelle cette commande-ci n'en a pas (None : elle en a une).
+    ESSAI = None
+    essai = False
+
+    @property
+    def sans_essai(self):
+        return None
 
     def __init__(self, name, indexes, delay=0.05, display=None, led=None, leading_zeros=False,
                  min_digits=None, blank_when=None, blank_unless=None):
@@ -537,7 +548,8 @@ class SpeedEncoder(Encoder):
 TYPES = {c.type: c for c in (OctalDigits, Selector, Switch, Encoder, SpeedEncoder)}
 
 
-def make(name, spec):
+def types():
+    """Tous les types de commandes : {type du YAML: classe}."""
     from .dme_indicator import DmeIndicator   # ici : ces modules importent Control
     from .rj_autopilot import RjAutopilot
     from .sim_controls import Commands, Keypad, SimLeds
@@ -560,6 +572,11 @@ def make(name, spec):
                 UfmcScreen, ThrottleAxis, IocpOutputs, IocpLookup, IocpInputs, WeatherRadar,
                 AnnunciatorPanel, LcdText, Modes, Gns430Page, Planche, LeverAxis):
         TYPES.setdefault(cls.type, cls)
+    return TYPES
+
+
+def make(name, spec):
+    types()
     spec = dict(spec)
     kind = spec.pop("type", None)
     mode = spec.pop("mode", None)              # commande d'un mode de la carte (modes.py)

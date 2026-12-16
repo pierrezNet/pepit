@@ -6,30 +6,37 @@ pepit-peripheriques
 
 La page Périphériques montre tout ce qui est branché en USB ou connecté en wifi : où, depuis quand, et si Pepit peut s'en servir. Elle sert à comprendre pourquoi une carte n'apparaît pas, et à lui ouvrir l'accès d'un clic.
 
-Deux onglets : **USB** et **Wifi (IOCP)**.
+La barre de la page porte :
+
+- deux onglets côte à côte, **USB (n)** et **Wi-Fi (n)**, et un résumé (« 3 branchés · surveillance en direct ») ;
+- **« Simulation seule »** : seulement le matériel de simulation (cartes de cockpit, joysticks, manettes) ; le reste (clavier, souris, webcam…) est caché ;
+- **« Débranchés »** : montre aussi les périphériques déjà vus, débranchés, grisés ;
+- **« Colonnes : 8 / 11 »** : un menu à cases pour montrer ou cacher des colonnes. Aucune donnée ne disparaît : une colonne cachée reste à un clic. Le choix est retenu, pour chaque onglet ;
+- **« Actualiser »** : la liste se met à jour toute seule à chaque branchement ; le bouton la refait à la demande.
 
 ## L'onglet USB
 
-Une ligne par périphérique déjà vu, les branchés en tête (matériel de simulation d'abord), les débranchés grisés :
+Une ligne par périphérique déjà vu, les branchés en tête (matériel de simulation d'abord) :
 
 | Colonne | Contenu |
 |---|---|
-| pastille | **vert** accessible, **orange** accès partiel, **rouge** accès refusé, **gris** branché sans nœud utile (concentrateur, webcam), **gris foncé** débranché |
+| pastille | **vert** accessible, **orange** accès partiel, **rouge** accès refusé, **gris** branché sans nœud utile (concentrateur, webcam), ou débranché (la ligne est alors grisée) |
 | Périphérique | fabricant et produit, tels que le périphérique les annonce |
 | Accès | « ouvert », « autorisé » (par le bouton ci-dessous), ou le bouton **Autoriser** |
 | Pour Pepit | ce que Pepit en fait : « OpenCockpits MCP », « joystick (X-Plane, ou Pepit : page Cartes) », « concentrateur USB »… |
 | VID:PID, Port | identifiants USB et prise (`1-4.4` : prise 4 du concentrateur branché en 4) |
-| Vitesse, Courant | vitesse USB et courant demandé : un périphérique gourmand derrière un concentrateur non alimenté peut mal fonctionner |
-| Branché, Première fois, Dernière fois | l'historique |
-| Nœuds | les fichiers de `/dev` du périphérique (`hidraw3 ✓`, `event23 ✓`, `ttyUSB0 ✗`) ; le chemin complet au survol |
+| Vitesse, Courant | vitesse USB et courant demandé : un périphérique gourmand derrière un concentrateur non alimenté peut mal fonctionner (cachées au départ) |
+| Branché, Première fois, Dernière fois | l'historique (« Première fois » cachée au départ) |
+
+Les fichiers de `/dev` du périphérique (`hidraw3 ✓`, `event23 ✓`, `ttyUSB0 ✗`) s'affichent au survol de la colonne Accès.
 
 L'accès ne porte que sur les nœuds dont Pepit se sert : une manette Thrustmaster se lit par son nœud joystick (`event`), même si son nœud `hidraw` est fermé. Tout joystick, manette des gaz ou palonnier compte comme matériel de simulation, quel que soit son fabricant.
 
-« Matériel de simulation seulement » cache le reste (clavier, souris, webcam…) ; « Montrer les débranchés » montre l'historique. Un clic droit sur un périphérique débranché propose **« Oublier ce périphérique »** : il disparaît de l'historique, et reviendra s'il est rebranché.
+Un clic droit sur un périphérique débranché propose **« Oublier ce périphérique »** : il disparaît de l'historique, et reviendra s'il est rebranché.
 
-En bas, le **journal** note chaque branchement, débranchement et changement d'accès depuis le lancement de Pepit.
+Le **journal** de Pepit, dans le pied de la fenêtre, note chaque branchement, débranchement et changement d'accès.
 
-## L'onglet Wifi (IOCP)
+## L'onglet Wi-Fi
 
 Une ligne par [carte wifi](../materiel/cartes-wifi.md) déjà connectée au cockpit :
 
@@ -39,8 +46,8 @@ Une ligne par [carte wifi](../materiel/cartes-wifi.md) déjà connectée au cock
 | Carte, Sert | la ou les cartes du profil qu'elle sert (`ecran_vitesses`), reconnues aux variables qu'elle demande |
 | Variables IOCP | les variables demandées par la carte à sa connexion (« 210 à 223 ») |
 | Adresse IP | donnée par la box : elle peut changer d'un jour à l'autre |
-| Adresse MAC, Fabricant | l'identité stable de la carte, lue dans la table réseau du PC ; `40:f5:20…` désigne Espressif (ESP8266, ESP32) |
-| Connectée, Première fois, Dernière fois | l'historique |
+| Adresse MAC, Fabricant | l'identité stable de la carte, lue dans la table réseau du PC ; `40:f5:20…` désigne Espressif (ESP8266, ESP32) (« Fabricant » cachée au départ) |
+| Connectée, Première fois, Dernière fois | l'historique (« Première fois » cachée au départ) |
 
 Une carte IOCP n'annonce ni nom ni numéro de série : Pepit la reconnaît à son adresse MAC. Les cartes wifi se connectent au serveur IOCP que la page Simulateur ouvre pour les cartes déclarées par le profil : si le profil chargé n'en déclare aucune, aucun serveur n'est ouvert et l'onglet le signale.
 

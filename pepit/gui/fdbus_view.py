@@ -15,12 +15,10 @@ from ..hw import fdbus
 from .. import langues
 from ..langues import tr
 from ..logic.gauges import format_value
-from . import erreurs
+from . import erreurs, theme
 from .envoi import FileEnvoi
 from .journal import Journal
 
-GREY = "color:#999;"
-WARN = "#e05050"
 PER_ROW = 3          # jauges par rangée
 SHORTCUTS_PER_ROW = 6
 
@@ -46,7 +44,7 @@ class Section(QWidget):
         self.button = QToolButton()
         self.button.setCheckable(True)
         self.button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-        self.button.setStyleSheet("QToolButton { border:none; font-weight:bold; }")
+        self.button.setProperty("role", "repli")
         self.button.toggled.connect(self._toggle)
         self.content = content
         lay.addWidget(self.button)
@@ -57,8 +55,10 @@ class Section(QWidget):
 
     def set_title(self, title, warn=False):
         self.button.setText(title)
-        self.button.setStyleSheet("QToolButton { border:none; font-weight:bold;"
-                                  f"{f' color:{WARN};' if warn else ''} }}")
+        alerte = "true" if warn else "false"
+        if self.button.property("alerte") != alerte:
+            self.button.setProperty("alerte", alerte)
+            theme.polir(self.button)
 
     def _toggle(self, on):
         self.button.setArrowType(Qt.DownArrow if on else Qt.RightArrow)
@@ -77,19 +77,19 @@ class GaugePanel(QGroupBox):
         lay = QVBoxLayout(self)
 
         self.title = QLabel()
-        self.title.setStyleSheet("font-size:17px; font-weight:bold;")
+        self.title.setProperty("role", "section")
         lay.addWidget(self.title)
         sub = QLabel(tr("module {adresse} · sortie {sortie} · {type}").format(
             adresse=module.address, sortie=channel, type=module.type_label))
-        sub.setStyleSheet(GREY)
+        sub.setProperty("role", "secondaire")
         lay.addWidget(sub)
         self.big = QLabel("—")
         self.big.setAlignment(Qt.AlignCenter)
-        self.big.setStyleSheet("font-size:34px; font-weight:bold; padding:6px;")
+        self.big.setProperty("role", "afficheur")
         lay.addWidget(self.big)
         self.raw = QLabel()
         self.raw.setAlignment(Qt.AlignCenter)
-        self.raw.setStyleSheet(GREY)
+        self.raw.setProperty("role", "secondaire")
         lay.addWidget(self.raw)
 
         row = QHBoxLayout()
@@ -167,7 +167,7 @@ class GaugePanel(QGroupBox):
                           " valeur du repère, puis « Enregistrer ». Deux repères au minimum ; un"
                           " clic dans le tableau reprend un repère pour le corriger."))
         help_.setWordWrap(True)
-        help_.setStyleSheet(GREY)
+        help_.setProperty("role", "discret")
         lay.addWidget(help_)
         return box
 
@@ -199,7 +199,7 @@ class GaugePanel(QGroupBox):
             .format(reglage=m.data_label, parametres=detail) if m.data_label else
             tr("Paramètres du module.\n{parametres}").format(parametres=detail))
         params.setWordWrap(True)
-        params.setStyleSheet(GREY)
+        params.setProperty("role", "secondaire")
         lay.addWidget(params)
         lo, hi = m.limits(self.ch)
         row = QHBoxLayout()
@@ -236,6 +236,12 @@ class GaugePanel(QGroupBox):
         pos = self.cal.position(0)
         return self.m.rest_position(self.ch) if pos is None else pos
 
+    def _note(self, role):
+        """Note d'étalonnage : « alerte » (rouge) ou « secondaire »."""
+        if self.cal_note.property("role") != role:
+            self.cal_note.setProperty("role", role)
+            theme.polir(self.cal_note)
+
     def refresh(self):
         """Titre, raccourcis et tableau d'étalonnage d'après les réglages."""
         cal = self.cal
@@ -260,7 +266,7 @@ class GaugePanel(QGroupBox):
                 item = QTableWidgetItem(text)
                 item.setTextAlignment(Qt.AlignCenter)
                 if value in bad:
-                    item.setForeground(Qt.red)
+                    item.setForeground(theme.couleur("etat_erreur"))
                     item.setToolTip(tr("Ce repère casse le sens de la courbe : la position"
                                        " recule alors que la valeur avance. Curseur mal placé ?"))
                 self.table.setItem(r, c, item)
@@ -269,13 +275,13 @@ class GaugePanel(QGroupBox):
                 tr("L'étalonnage enregistré pour l'adresse {adresse} est celui d'un autre"
                    " module (type {type}) : il est conservé mais pas utilisé ici.")
                 .format(adresse=self.m.address, type=self.foreign))
-            self.cal_note.setStyleSheet(f"color:{WARN};")
+            self._note("alerte")
         elif bad:
             self.cal_note.setText(tr("{n} repère(s) en rouge à vérifier.").format(n=len(bad)))
-            self.cal_note.setStyleSheet(f"color:{WARN};")
+            self._note("alerte")
         else:
             self.cal_note.setText("" if ready else tr("Pas encore étalonnée."))
-            self.cal_note.setStyleSheet(GREY)
+            self._note("secondaire")
         self.cal_note.setVisible(bool(self.cal_note.text()))
         for w in (self.add_btn, self.del_btn, self.mark):
             w.setEnabled(not self.foreign)
@@ -350,8 +356,9 @@ class FdbusView(QWidget):
         self.envoi = FileEnvoi(lambda t: self.card.write(t), lambda e: self._erreur(e),
                                parent=self)       # trames sans figer l'interface
         root = QVBoxLayout(self)
+        root.setContentsMargins(20, 4, 20, 16)          # sous l'en-tête de la vue de la carte
         self.last = QLabel(tr("Initialisation du bus…"))
-        self.last.setStyleSheet("font-size:18px; font-weight:bold; padding:6px;")
+        self.last.setProperty("role", "section")
         root.addWidget(self.last)
         bar = QHBoxLayout()
         again = QPushButton(tr("Relancer l'initialisation"))
@@ -372,7 +379,7 @@ class FdbusView(QWidget):
         root.addLayout(bar)
         self.warn = QLabel()
         self.warn.setWordWrap(True)
-        self.warn.setStyleSheet(f"color:{WARN}; font-weight:bold;")
+        self.warn.setProperty("role", "alerte")
         self.warn.hide()
         root.addWidget(self.warn)
         holder = QWidget()

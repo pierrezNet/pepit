@@ -4,7 +4,7 @@ Quelque chose ne marche pas ? Le [forum de Pepit](https://avrobb.org/forum/15-pe
 
 ## Le rapport de diagnostic
 
-Menu de l'icône Pepit (barre du haut) → **« Rapport de diagnostic (pour le forum)… »**. Pepit rassemble ce qu'il faut pour vous aider :
+Menu ⋯ (en haut à droite de la fenêtre, ou menu de l'icône Pepit) → **« Rapport de diagnostic (pour le forum)… »**. Pepit rassemble ce qu'il faut pour vous aider :
 
 - sa version, et comment il est installé ;
 - le système, Python, les outils (avrdude, PlatformIO) et l'accès aux cartes (assistant « Autoriser », groupes `plugdev` et `dialout`) ;

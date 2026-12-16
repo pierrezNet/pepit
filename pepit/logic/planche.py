@@ -69,6 +69,7 @@ def eclat(jour):
 
 
 class Planche(Control):
+    ESSAI = N_("Mire : valeurs d'essai (cadrage de l'écran)")
     type = "planche"
     quiet = True                    # valeurs continues : pas de journal
     ecran = True                    # dessiné sur un écran du PC (carte ECRAN ou WEB)

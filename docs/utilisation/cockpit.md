@@ -11,19 +11,19 @@ La page Simulateur, c'est le cockpit : elle ouvre les cartes déclarées par le 
 
 ## La page
 
-- **En haut** :
-    - le **profil** d'avion, choisi dans la liste des dossiers de `config/avions/` (avec les avions que chacun déclare), rangée en trois rubriques : **Avions (X-Plane)**, **Avions simulés (sans X-Plane)** (un profil sans section `sim`, comme le RJ85 simulé, dont la logique tourne dans Pepit seul) et **Exemples** (`exemple-…`) ;
-    - **« Nouveau profil… »** (ci-dessous) ;
-    - le **clic droit** sur un instrument de la liste ouvre son fichier, ou le dossier du profil ;
-    - la case **« Changer de profil avec l'avion d'X-Plane »** (ci-dessous) ;
-    - le bouton **« Lancer X-Plane »** et, à côté, **« Réglages X-Plane »** pour choisir son exécutable ou [l'adresse d'X-Plane](#x-plane-sur-une-autre-machine) ;
-    - l'état de X-Plane (avec l'avion chargé) et le nombre de cartes connectées ; le détail carte par carte s'affiche au survol.
+- **En haut**, la barre de la fenêtre (voir [L'application](application.md#la-fenetre)) :
+    - le **profil** d'avion. Un clic ouvre la liste des dossiers de `config/avions/` (avec les avions que chacun déclare), rangée en trois rubriques : **Avions (X-Plane)**, **Avions simulés (sans X-Plane)** (un profil sans section `sim`, comme le RJ85 simulé, dont la logique tourne dans Pepit seul) et **Exemples** (`exemple-…`). Dessous, **« Suivre l'avion d'X-Plane »** et **« Nouveau profil… »** (ci-dessous) ;
+    - l'état d'**X-Plane** (avec l'avion chargé) et le nombre de **cartes** connectées ; le détail carte par carte s'affiche au survol ;
+    - **« Relire le profil »** et **« Lancer X-Plane »**.
+- **La barre de la page** : **« Réaligner le cockpit »** (ci-dessous) et **« Réglages X-Plane ▾ »**, pour choisir son exécutable ou [l'adresse d'X-Plane](#x-plane-sur-une-autre-machine).
 - **À gauche, la liste des instruments**, rangés en trois groupes : Écrans, Commandes, Jauges et afficheurs. Le groupe se déduit des commandes de l'instrument, rien à déclarer. Chaque ligne porte :
     - une **pastille**, d'après la carte de l'instrument : verte si elle est connectée, orange si elle est en attente (carte wifi ou tablette pas encore venue), rouge si elle est introuvable ou en erreur ;
     - le **nom** de l'instrument (son `label`, sans la précision entre parenthèses) ;
     - en dessous, ce qui ne va pas (« non trouvée », « en attente ») puis le **matériel** (« tablette wifi », « OpenCockpits MCP »…).
-- **À droite, l'instrument choisi** : l'état de sa carte, puis ses afficheurs, voyants, écran du CDU, jauges, manettes, tels que la logique les voit. Les boutons qui remplacent le matériel absent sont rangés dans « Commandes virtuelles ».
-- **En bas**, le journal de la logique, replié : son titre compte les nouveaux messages, un clic le déplie.
+
+    Le **clic droit** sur un instrument ouvre son fichier, ou le dossier du profil.
+- **À droite, l'instrument choisi** : son nom, l'état de sa carte en mots, et **« Détails techniques »** (carte, produit, état) à déplier. Une carte en erreur s'explique dans un encadré rouge (« Port 8093 déjà utilisé », et la raison). Dessous, une ligne par élément : son nom, ce qu'il fait, et à droite sa valeur telle que la logique la voit (afficheurs, voyants, manettes, jauges). Les **écrans** (CDU, radar, panneau d'annonces, planche) ont deux colonnes : l'aperçu à gauche, les réglages à droite. Les boutons qui remplacent le matériel absent sont rangés dans « Commandes virtuelles ».
+- **En bas**, le journal de la logique, dans le pied de la fenêtre, replié : son titre compte les nouveaux messages, un clic le déplie.
 
 L'instrument choisi, la largeur de la liste et le journal déplié ou non sont retenus d'une séance à l'autre.
 
@@ -40,9 +40,30 @@ Il se relance alors tout seul à chaque modification d'un fichier Python, et rev
 !!! note "Afficheurs du MCP"
     Les afficheurs du MCP OpenCockpits ne restent allumés que tant qu'un programme lit la carte : c'est le cas tant que Pepit tourne, même page fermée.
 
+## Les mires d'essai
+
+Chaque écran et chaque jauge a une case d'essai dans sa vue. Cochée, elle envoie au matériel une image ou des valeurs connues, **même sans X-Plane** : de quoi vérifier un câblage, caler un écran dans sa découpe ou contrôler une aiguille, avant de voler. Décochée, l'instrument reprend les valeurs d'X-Plane.
+
+| Instrument | La case | Ce qui part au matériel |
+|---|---|---|
+| Radar météo | « Mire de TEST (bandes vert, jaune, rouge, magenta) » | la mire du mode TEST, comme le vrai radar |
+| Page du GNS 430 | « Page d'essai (valeurs fixes) » | des fréquences et distances fixes |
+| Jauges FDBUS | « Balayer les repères d'étalonnage » | l'aiguille passe d'un repère à l'autre, aller et retour |
+| CDU, UFMC | « Page d'essai BAe 146 » | une page à la manière du FMC du 146 : lignes face aux touches, couleurs, deux tailles de caractères, vidéo inverse |
+| Panneau d'annonces | « Allumer tous les voyants (réglage) » | les 76 voyants allumés |
+| Planche de bord | « Mire : valeurs d'essai (cadrage de l'écran) » | des valeurs fixes sur chaque cadran |
+| DME | « Afficher 188.8 et 8888 (presque tous les segments) » | presque tous les segments allumés |
+| Cartes IOCP (`iocp_outputs`) | « Envoyer les valeurs d'essai du profil » | les valeurs de `essai:` ([types](../configuration/types.md#cartes-iocp-iocp_outputs-iocp_lookup-iocp_inputs)) |
+| Livret IOCP (`iocp_lookup`) | « Envoyer la première page du livret » | la première page |
+| Écran LCD d'un Nano | « Remplir les valeurs de 8 (mire de l'écran) » | des 8 à la place de chaque valeur |
+
+L'aperçu de la vue montre ce qui part : l'écran du radar est rejoué trame par trame, comme le programme de la carte le dessine ; la jauge a son cadran dessiné, aiguille comprise (voir `course` et `rotation` dans les [types](../configuration/types.md#jauges-fdbus-gauge)). Une carte absente ne reçoit rien.
+
+Tout nouvel écran ou nouvelle jauge de Pepit vient avec sa mire : c'est une règle du projet, vérifiée par ses tests.
+
 ## Lancer X-Plane
 
-« Lancer X-Plane » (aussi dans le menu de l'icône de la barre du haut) démarre X-Plane depuis son dossier. Pepit le trouve dans `~/X-Plane 12/` ; sinon, choisissez l'exécutable avec « Réglages X-Plane » → « Exécutable d'X-Plane… ». Le bouton se grise dès que X-Plane tourne, avant même la fin de son chargement. Quitter Pepit n'arrête pas X-Plane.
+« Lancer X-Plane » (en haut de la fenêtre, et dans le menu de l'icône Pepit) démarre X-Plane depuis son dossier. Pepit le trouve dans `~/X-Plane 12/` ; sinon, choisissez l'exécutable avec « Réglages X-Plane » → « Exécutable d'X-Plane… ». Le bouton se grise dès que X-Plane tourne, avant même la fin de son chargement. Quitter Pepit n'arrête pas X-Plane.
 
 ## Le profil selon l'avion chargé
 
@@ -54,9 +75,9 @@ sim:
   avion: [B461, B462, B463]   # ou une seule valeur : avion: B738
 ```
 
-Case cochée, quand X-Plane charge un avion, Pepit prend le profil qui le déclare. Il ne réagit qu'au **changement** d'avion : un profil choisi à la main reste en place tant que l'avion ne change pas. Un avion qu'aucun profil ne déclare est signalé dans le journal, et le profil reste le même.
+Avec **« Suivre l'avion d'X-Plane »** coché (menu du profil, en haut de la fenêtre), quand X-Plane charge un avion, Pepit prend le profil qui le déclare. Il ne réagit qu'au **changement** d'avion : un profil choisi à la main reste en place tant que l'avion ne change pas. Un avion qu'aucun profil ne déclare est signalé dans le journal, et le profil reste le même.
 
-**Créer le profil d'un avion.** Quand l'avion chargé dans X-Plane n'a pas de profil, le bouton devient **« Créer le profil du C172… »**. Il crée le dossier `config/avions/c172` (le nom se change), avec un `sim.yaml` qui déclare l'avion, et le charge. Il est vide au départ : les cartes sont celles du `config/materiel.yaml` commun, et l'[assistant de la page Cartes](banc.md#assigner-une-commande-sans-yaml) y ajoute chaque commande assignée. L'assistant écrit toujours dans le profil chargé, et il le dit à son étape 1, avec un avertissement quand ce n'est pas celui de l'avion chargé dans X-Plane.
+**Créer le profil d'un avion.** Quand l'avion chargé dans X-Plane n'a pas de profil, « Nouveau profil… » devient **« Créer le profil du C172… »** dans le menu du profil. Il crée le dossier `config/avions/c172` (le nom se change), avec un `sim.yaml` qui déclare l'avion, et le charge. Il est vide au départ : les cartes sont celles du `config/materiel.yaml` commun, et l'[assistant de la page Cartes](banc.md#assigner-une-commande-sans-yaml) y ajoute chaque commande assignée. L'assistant écrit toujours dans le profil chargé, et il le dit à son étape 1, avec un avertissement quand ce n'est pas celui de l'avion chargé dans X-Plane.
 
 ## X-Plane 12
 
@@ -108,7 +129,7 @@ Un CDU OpenCockpits peut avoir son propre écran derrière la façade (par exemp
 
 - choisit la **sortie vidéo** de cet écran (`xrandr --listmonitors` donne leurs noms) ;
 - ouvre une fenêtre sans bordure ni curseur, posée sur toute cette sortie, qui reprend l'écran du CDU lu dans X-Plane ;
-- règle les **marges** pour caler l'image dans la découpe de la façade, avec une **mire** (cadre et grille) pour s'aider.
+- règle les **marges** pour caler l'image dans la découpe de la façade, avec une **« Mire de réglage (cadre et grille) »** pour s'aider. La « Page d'essai BAe 146 » (ci-dessus) remplit l'écran sans X-Plane.
 
 Le réglage est gardé dans `config/ecrans.yaml`, et la fenêtre se rouvre seule aux lancements suivants.
 

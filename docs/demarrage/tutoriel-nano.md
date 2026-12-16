@@ -71,7 +71,7 @@ cp -r config/avions/exemple-nano config/avions/ma-radio
 pepit-simulateur config/avions/ma-radio
 ```
 
-Dans la page Simulateur, **décochez « Changer de profil avec l'avion d'X-Plane »** : sinon, Pepit changerait de profil en chargeant un avion qui a le sien (le 737 de Laminar, par exemple).
+Dans le menu du profil (en haut de la fenêtre), **décochez « Suivre l'avion d'X-Plane »** : sinon, Pepit changerait de profil en chargeant un avion qui a le sien (le 737 de Laminar, par exemple).
 
 Lancez X-Plane avec un avion à la radio COM1 standard (le Cessna 172, par exemple). L'écran du Nano affiche les deux fréquences ; l'encodeur 1 règle les MHz de la fréquence d'attente, l'encodeur 2 les kHz, et un appui sur l'un des deux boutons échange active et attente.
 

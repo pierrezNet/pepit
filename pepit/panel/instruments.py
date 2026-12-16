@@ -7,14 +7,13 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QGridLayout
                                QHBoxLayout, QLabel, QLineEdit, QPushButton, QSpinBox,
                                QVBoxLayout, QWidget)
 
-from .. import langues
 from ..langues import tr
 from ..logic.gauges import format_value
-from ..hw import usbfmc
 from ..hw import screens
 
 from .cdu_display import CduCanvas, CduDisplayWindow, screen_names
-from .outils import LCD, POS_OFF, POS_ON, _titled, virtual_section
+from ..gui.briques import FenetreAfficheur
+from .outils import CadreApercu, LigneElement, _titled, case_essai, champ, deux_colonnes, en_couleur, lcd, titre, virtual_section, voyant
 
 
 class DmeScreen(QWidget):
@@ -74,9 +73,7 @@ class DmeWidget(QWidget):
         super().__init__()
         self.ctrl = ctrl
         lay = QVBoxLayout(self)
-        title = QLabel(f"<b>{ctrl.name}</b> <span style='color:#888'>— {ctrl.describe()}</span>")
-        title.setWordWrap(True)
-        lay.addWidget(title)
+        lay.addWidget(titre(ctrl.name, ctrl.describe()))
         self.screen = DmeScreen()
         lay.addWidget(self.screen)
 
@@ -89,6 +86,8 @@ class DmeWidget(QWidget):
             row.addWidget(b)
         row.addStretch()
         virtual_section(lay).addLayout(row)
+        self.essai = case_essai(ctrl, lambda _oui: self.show_value(None))
+        lay.addWidget(self.essai)
 
         sim = QGroupBox(tr("Simulateur (en attendant X-Plane)"))
         self.sim_group = sim                         # grisé quand X-Plane est connecté
@@ -138,23 +137,45 @@ class DmeWidget(QWidget):
             self.screen.show(*c.cellules())
 
 
-class GaugeWidget(QWidget):
-    """Jauge FDBUS : valeur indiquée par l'aiguille, état du module, valeur d'essai."""
+class CadranJauge(QWidget):
+    """Le cadran de la jauge (logic/gauges.Gauge.cadran) : un chiffre par repère
+    d'étalonnage, l'aiguille à la position envoyée au moteur (ou qui le serait)."""
+
+    COTE = 180           # px
+
+    def __init__(self, ctrl, parent=None):
+        super().__init__(parent)
+        self.ctrl = ctrl
+        self.modele = ctrl.cadran()
+        self.setFixedSize(self.COTE, self.COTE)
+
+    def paintEvent(self, _ev):
+        from .cadrans import dessiner_cadran
+        from ..logic.gauges import TAILLE_CADRAN
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.TextAntialiasing)
+        dessiner_cadran(p, self.modele, QRectF(self.rect()), self.ctrl.etat_cadran(self.modele),
+                        self.COTE / TAILLE_CADRAN)
+        p.end()
+
+
+class GaugeWidget(LigneElement):
+    """Jauge FDBUS sur sa ligne : le cadran et la valeur indiquée à droite ; à gauche
+    l'état du module, la valeur d'essai et le balayage des repères."""
 
     def __init__(self, ctrl):
-        super().__init__()
+        super().__init__(ctrl.gauge, ctrl.describe())
         self.ctrl = ctrl
-        lay = QVBoxLayout(self)
-        title = QLabel(f"<b>{ctrl.gauge}</b> <span style='color:#888'>— {ctrl.describe()}</span>")
-        title.setWordWrap(True)
-        lay.addWidget(title)
-        self.lcd = QLabel("—")
-        self.lcd.setStyleSheet(LCD.replace("56px", "34px"))
-        self.lcd.setAlignment(Qt.AlignCenter)
-        lay.addWidget(self.lcd)
+        self.cadran = CadranJauge(ctrl)
+        self.droite.addWidget(self.cadran, 0, Qt.AlignHCenter)
+        self.afficheur = FenetreAfficheur()
+        self.lcd = self.afficheur.valeur
+        self.droite.addWidget(self.afficheur)
+        self.droite.addStretch()
         self.state = QLabel()
         self.state.setWordWrap(True)
-        lay.addWidget(self.state)
+        self.gauche.insertWidget(2, self.state)
 
         sim = QGroupBox(tr("Valeur d'essai (sans X-Plane)"))
         self.sim_group = sim                         # grisé quand X-Plane est connecté
@@ -169,20 +190,24 @@ class GaugeWidget(QWidget):
         rest.clicked.connect(lambda: self.test.setValue(ctrl.rest))
         row.addWidget(self.test, 1)
         row.addWidget(rest)
-        lay.addWidget(sim)
+        self.gauche.insertWidget(3, sim)
+        self.essai = case_essai(ctrl, lambda _oui: self.show_value(None))
+        self.gauche.insertWidget(4, self.essai)
         self.show_value(None)
 
     def show_value(self, _value):
         c = self.ctrl
-        v = c.shown_value
-        self.lcd.setText("—" if v is None else format_value(v, c.unit))
+        p = c.position_voulue
+        v = None if p is None else c.calibration.value(p)
+        # l'unité sous la fenêtre : « −3 000 ft/min » n'y tient pas
+        self.afficheur.afficher("" if v is None else format_value(v, ""), c.unit)
+        self.cadran.update()
         if c.problem:
-            self.state.setText(f"<span style='color:#e55'>{c.problem}</span>")
+            self.state.setText(en_couleur(c.problem, "etat_erreur"))
         else:
-            self.state.setText(tr("<span style='color:#4c4'>module {adresse} (type {type})</span>"
-                                  " · moteur {moteur}").format(adresse=c.address,
-                                                               type=c.module.type,
-                                                               moteur=c.position))
+            self.state.setText(en_couleur(tr("module {adresse} (type {type})").format(
+                adresse=c.address, type=c.module.type), "etat_ok")
+                + " · " + tr("moteur {moteur}").format(moteur=c.position))
 
 
 class AutopilotWidget(QWidget):
@@ -192,15 +217,12 @@ class AutopilotWidget(QWidget):
         super().__init__()
         self.ctrl = ctrl
         lay = QVBoxLayout(self)
-        title = QLabel(f"<b>{ctrl.name}</b> <span style='color:#888'>— {ctrl.describe()}</span>")
-        title.setWordWrap(True)
-        lay.addWidget(title)
+        lay.addWidget(titre(ctrl.name, ctrl.describe()))
         self.state = QLabel()
-        self.state.setStyleSheet("font-size:20px; font-weight:bold; padding:4px;")
+        self.state.setProperty("role", "section")
         lay.addWidget(self.state)
         self.alert = QLabel()
-        self.alert.setStyleSheet("background:#f0a020; color:#1c1600; font-weight:bold;"
-                                 " padding:6px 10px; border-radius:4px;")
+        voyant(self.alert, False, alerte=True)
         self.alert.hide()
         lay.addWidget(self.alert)
         self._alert_timer = QTimer(self, singleShot=True, interval=3000, timeout=self.alert.hide)
@@ -209,8 +231,7 @@ class AutopilotWidget(QWidget):
         for k, name in enumerate(ctrl.led_states()):
             lab = QLabel(name)
             lab.setAlignment(Qt.AlignCenter)
-            lab.setMinimumHeight(32)             # sinon le texte est rogné par le padding
-            lab.setStyleSheet(POS_OFF)
+            voyant(lab, False)
             grid.addWidget(lab, k // 8, k % 8)
             self.lamps[name] = lab
         lay.addWidget(QLabel(tr("Voyants du MCP")))
@@ -232,7 +253,7 @@ class AutopilotWidget(QWidget):
             self.ctrl.alert = None
         self.state.setText(self.ctrl.summary())
         for name, on in self.ctrl.led_states().items():
-            self.lamps[name].setStyleSheet(POS_ON if on else POS_OFF)
+            voyant(self.lamps[name], on)
 
 
 class RadioWidget(QWidget):
@@ -243,29 +264,27 @@ class RadioWidget(QWidget):
         from ..hw import radio_airbus
         self.ctrl = ctrl
         lay = QVBoxLayout(self)
-        title = QLabel(f"<b>{ctrl.name}</b> <span style='color:#888'>— {ctrl.describe()}</span>")
-        title.setWordWrap(True)
-        lay.addWidget(title)
+        lay.addWidget(titre(ctrl.name, ctrl.describe()))
         face = QGridLayout()
         self.source = QLabel()
-        self.source.setStyleSheet("font-size:20px; font-weight:bold;")
+        self.source.setProperty("role", "section")
         face.addWidget(self.source, 0, 0, 1, 2)
         self.lcds = {}
         for col, name in enumerate(("ACTIVE", "STANDBY")):
             face.addWidget(QLabel(f"<b>{name}</b>"), 1, col)
-            lcd = QLabel()
-            lcd.setStyleSheet(LCD.replace("56px", "40px"))
-            lcd.setAlignment(Qt.AlignCenter)
-            lcd.setMinimumHeight(72)
-            face.addWidget(lcd, 2, col)
-            self.lcds[name] = lcd
+            afficheur = QLabel()
+            afficheur.setStyleSheet(lcd(40))
+            afficheur.setAlignment(Qt.AlignCenter)
+            afficheur.setMinimumHeight(72)
+            face.addWidget(afficheur, 2, col)
+            self.lcds[name] = afficheur
         lay.addLayout(face)
         lamps = QHBoxLayout()
         self.lamps = {}
         for name in radio_airbus.LEDS:
             lab = QLabel(name)
             lab.setAlignment(Qt.AlignCenter)
-            lab.setMinimumHeight(32)
+            voyant(lab, False)
             lamps.addWidget(lab)
             self.lamps[name] = lab
         lay.addLayout(lamps)
@@ -286,39 +305,27 @@ class RadioWidget(QWidget):
     def show_value(self, _value):
         texts, leds = self.ctrl.radio_display()
         self.source.setText(self.ctrl.selected.name if self.ctrl.powered else tr("radio éteinte"))
-        for name, lcd in self.lcds.items():
-            lcd.setText(texts.get(name, "") or " ")
+        for name, afficheur in self.lcds.items():
+            afficheur.setText(texts.get(name, "") or " ")
         for name, lab in self.lamps.items():
-            lab.setStyleSheet(POS_ON if leds.get(name) else POS_OFF)
+            voyant(lab, bool(leds.get(name)))
 
 
 class KeypadWidget(QWidget):
-    """Clavier (CDU) : dernière touche appuyée et clavier virtuel cliquable."""
+    """Clavier (CDU) : la dernière touche appuyée et la commande d'X-Plane qu'elle envoie.
+    Rien à cliquer ici : les touches et les voyants s'essaient dans la page Cartes."""
 
-    def __init__(self, ctrl, show_lsk=True):
+    def __init__(self, ctrl):
         super().__init__()
         self.ctrl = ctrl
         lay = _titled(self, ctrl)
         self.last = QLabel(tr("Appuyez sur une touche du CDU…"))
-        self.last.setStyleSheet(LCD.replace("56px", "24px"))
+        self.last.setStyleSheet(lcd(24))
         self.last.setMinimumHeight(52)
         lay.addWidget(self.last)
-        keys_lay = virtual_section(lay)
-        for title, names in usbfmc.LAYOUT.items():
-            names = [n for n in names if n in ctrl.keys]
-            if not names or (title.startswith("Lignes") and not show_lsk):
-                continue
-            keys_lay.addWidget(QLabel(f"<i>{langues.tr(title)}</i>"))
-            grid = QGridLayout()
-            grid.setSpacing(3)
-            per_row = 6 if title.startswith("Lignes") else 15
-            for k, name in enumerate(names):
-                b = QPushButton(name)
-                b.setMinimumHeight(30)
-                b.setToolTip(ctrl.keys[name])
-                b.clicked.connect(lambda _=False, n=name: ctrl.press(n))
-                grid.addWidget(b, k // per_row, k % per_row)
-            keys_lay.addLayout(grid)
+        note = QLabel(tr("Pour essayer les touches et les voyants sans X-Plane : page Cartes."))
+        note.setProperty("role", "discret")
+        lay.addWidget(note)
 
     def show_value(self, value):
         if value:
@@ -333,35 +340,15 @@ class CduScreenWidget(QWidget):
     LINE = 30            # hauteur d'une ligne de l'écran (px)
     WIDTH = 24 * 26      # 24 colonnes
 
-    def __init__(self, ctrl, keypad=None):
-        """Avec `keypad`, les 12 touches LSK sont placées de part et d'autre de l'écran,
-        alignées sur les lignes de données (lignes 2, 4 … 12)."""
+    def __init__(self, ctrl):
         super().__init__()
         self.ctrl = ctrl
-        outer = QVBoxLayout(self)
-        grid = QGridLayout()
-        grid.setVerticalSpacing(0)
-        grid.setHorizontalSpacing(10)
         rows = getattr(ctrl, "rows", 16)
         self.screen = CduCanvas(ctrl)
-        self.screen.setFixedSize(self.WIDTH + 20, rows * self.LINE)
-        grid.addWidget(self.screen, 0, 1, rows, 1)
-        for row in range(rows):
-            grid.setRowMinimumHeight(row, self.LINE)
-        if keypad is not None:
-            for n in range(1, 7):
-                for side, col in (("L", 0), ("R", 2)):
-                    name = f"LSK{n}{side}"
-                    if name not in keypad.keys:
-                        continue
-                    b = QPushButton("—")
-                    b.setFixedSize(64, self.LINE - 2)
-                    b.setToolTip(f"{name} : {keypad.keys[name]}")
-                    b.clicked.connect(lambda _=False, k=name: keypad.press(k))
-                    grid.addWidget(b, 2 * n, col)
-        grid.setColumnStretch(3, 1)
-        outer.addLayout(grid)
-        self._build_physical(outer)
+        droite = deux_colonnes(self, CadreApercu(self.screen,
+                                                 (self.WIDTH + 20) / (rows * self.LINE)))
+        self._build_physical(droite)
+        droite.addStretch()
 
     # ------------------------------------------------------------ écran physique
     def _build_physical(self, outer):
@@ -378,26 +365,30 @@ class CduScreenWidget(QWidget):
         if setup.output and self.output.findData(setup.output) < 0:
             self.output.addItem(tr("{sortie} (absent)").format(sortie=setup.output), setup.output)
         self.output.setCurrentIndex(max(0, self.output.findData(setup.output)))
-        g.addWidget(QLabel(tr("Sortie vidéo")), 0, 0)
-        g.addWidget(self.output, 0, 1, 1, 3)
+        champ(g, 0, 0, tr("Sortie vidéo"), self.output, 2)
         self.margins = []
         for k, label in enumerate((tr("Marge gauche"), tr("Marge haute"), tr("Marge droite"),
                                    tr("Marge basse"))):
             spin = QSpinBox(maximum=2000, suffix=" px", value=setup.margins[k])
             spin.setToolTip(tr("pour faire tomber l'image dans la découpe de la façade"))
-            g.addWidget(QLabel(label), 1 + k // 2, (k % 2) * 2)
-            g.addWidget(spin, 1 + k // 2, (k % 2) * 2 + 1)
+            champ(g, 2 + 2 * (k // 2), k % 2, label, spin)
             self.margins.append(spin)
         self.test_card = QCheckBox(tr("Mire de réglage (cadre et grille)"))
-        g.addWidget(self.test_card, 3, 0, 1, 4)
+        g.addWidget(self.test_card, 6, 0, 1, 2)
+        self.essai = case_essai(self.ctrl, self._page_essai)
+        g.addWidget(self.essai, 7, 0, 1, 2)
         self.state = QLabel()
-        g.addWidget(self.state, 4, 0, 1, 4)
+        self.state.setWordWrap(True)
+        g.addWidget(self.state, 8, 0, 1, 2)
         outer.addWidget(box)
         self.output.currentIndexChanged.connect(self._changed)
         for spin in self.margins:
             spin.valueChanged.connect(self._changed)
         self.test_card.toggled.connect(self.window.canvas.set_test_card)
         self._apply(save=False)
+
+    def _page_essai(self, _oui):
+        self.show_value(None)
 
     def _changed(self, *_):
         self._apply(save=True)
@@ -411,13 +402,13 @@ class CduScreenWidget(QWidget):
             screens.save_screens(self.setups)
         if not output:
             self.window.hide()
-            self.state.setText(tr("<span style='color:#888'>pas d'écran physique</span>"))
+            self.state.setText(en_couleur(tr("pas d'écran physique"), "texte_secondaire"))
         elif self.window.place(output):
-            self.state.setText(tr("<span style='color:#4c4'>affiché sur {sortie}</span>")
-                               .format(sortie=output))
+            self.state.setText(en_couleur(tr("affiché sur {sortie}").format(sortie=output),
+                                          "etat_ok"))
         else:
-            self.state.setText(tr("<span style='color:#e55'>sortie {sortie} absente</span>")
-                               .format(sortie=output))
+            self.state.setText(en_couleur(tr("sortie {sortie} absente").format(sortie=output),
+                                          "etat_erreur"))
 
     def show_value(self, _value):
         self.screen.update()

@@ -55,5 +55,45 @@ class TestSommaire(unittest.TestCase):
         self.assertEqual(sommaire.resume_cartes(statuts), (1, len(c.cards)))
 
 
+class TestEntete(unittest.TestCase):
+    """En-tête de la vue d'un instrument : l'état en un mot, l'encadré rouge."""
+
+    def setUp(self):
+        self.c = config.load(PROFIL_146)
+        self.inst = next(i for i in self.c.instruments.values() if i.card == "mcp")
+
+    def test_connectee(self):
+        e = sommaire.entete(self.inst, self.c, "connectée (/dev/hidraw3, port 1-4)")
+        self.assertEqual((e.etat, e.mot, e.probleme), (sommaire.OK, "connectée", None))
+        self.assertEqual(e.carte, "carte « mcp » (OpenCockpits MCP)")
+        self.assertIn("/dev/hidraw3, port 1-4", e.details)           # replié, pas perdu
+        self.assertEqual(e.titre, self.inst.label)
+
+    def test_en_attente(self):
+        e = sommaire.entete(self.inst, self.c, "en attente de la carte (/dev/hidraw3)")
+        self.assertEqual((e.etat, e.mot, e.probleme), (sommaire.ATTENTE, "en attente", None))
+
+    def test_non_trouvee(self):
+        e = sommaire.entete(self.inst, self.c, None)
+        self.assertEqual((e.etat, e.mot), (sommaire.ABSENTE, "non trouvée"))
+        titre, detail = e.probleme
+        self.assertEqual(titre, "Carte non trouvée")
+        self.assertIn("page Périphériques", detail)
+
+    def test_port_deja_pris(self):
+        statut = ("erreur : port 8093 indisponible ([Errno 98] Adresse déjà utilisée)")
+        titre, detail = sommaire.entete(self.inst, self.c, statut).probleme
+        self.assertEqual(titre, "Port 8093 déjà utilisé")
+        self.assertIn("[Errno 98]", detail)
+        autre = sommaire.probleme("erreur : port 80 indisponible ([Errno 13] Permission"
+                                  " non accordée)", "web", "tablette wifi")
+        self.assertEqual(autre[0], "Port 80 indisponible")
+
+    def test_perdue_et_erreur(self):
+        self.assertEqual(sommaire.probleme("perdue : arrêt", "mcp", "x")[0], "Carte perdue")
+        self.assertEqual(sommaire.probleme("erreur : boum", "mcp", "x"),
+                         ("Carte en erreur", "erreur : boum"))
+
+
 if __name__ == "__main__":
     unittest.main()

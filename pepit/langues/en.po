@@ -7,15 +7,15 @@ msgstr ""
 "Language: en\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: pepit/app/bureau.py pepit/app/main.py
+#: pepit/app/bureau.py pepit/app/main.py pepit/gui/coque.py
 msgid "Simulateur"
 msgstr "Simulator"
 
-#: pepit/app/bureau.py pepit/app/main.py
+#: pepit/app/bureau.py pepit/app/main.py pepit/gui/coque.py
 msgid "Cartes"
 msgstr "Cards"
 
-#: pepit/app/bureau.py pepit/app/main.py
+#: pepit/app/bureau.py pepit/app/main.py pepit/gui/coque.py
 msgid "Périphériques"
 msgstr "Devices"
 
@@ -81,9 +81,17 @@ msgstr ""
 msgid "Ouvrir le journal"
 msgstr "Open the log"
 
-#: pepit/app/main.py pepit/hw/usbfmc.py
-msgid "Pages"
-msgstr "Pages"
+#: pepit/app/main.py
+msgid "Suivre l'avion d'X-Plane"
+msgstr "Follow X-Plane aircraft"
+
+#: pepit/app/main.py pepit/gui/coque.py
+msgid "Assistant"
+msgstr "Assistant"
+
+#: pepit/app/main.py
+msgid "Le panneau de l'assistant, à droite. Décoché : il disparaît, Pepit reste complet."
+msgstr "The assistant panel, on the right. Unchecked: it goes away, Pepit stays complete."
 
 #: pepit/app/main.py
 msgid "fichier modifié : {fichiers} — profil relu"
@@ -109,13 +117,13 @@ msgstr "Look for new versions at startup"
 msgid "Rapport de diagnostic (pour le forum)…"
 msgstr "Diagnostic report (for the forum)…"
 
-#: pepit/app/main.py pepit/panel/app.py
-msgid "Lancer X-Plane"
-msgstr "Start X-Plane"
-
 #: pepit/app/main.py
 msgid "Quitter Pepit"
 msgstr "Quit Pepit"
+
+#: pepit/app/main.py pepit/gui/coque.py pepit/panel/app.py
+msgid "Lancer X-Plane"
+msgstr "Start X-Plane"
 
 #: pepit/app/main.py
 msgid "Thème"
@@ -597,22 +605,6 @@ msgstr "Inverted: {sorties}"
 msgid "Sans effet visible : {sorties}"
 msgstr "No visible effect: {sorties}"
 
-#: pepit/gui/app.py pepit/gui/carte/__init__.py pepit/gui/peripheriques.py
-msgid "connectée"
-msgstr "connected"
-
-#: pepit/gui/app.py pepit/gui/carte/__init__.py
-msgid "pilotée par le cockpit"
-msgstr "driven by the cockpit"
-
-#: pepit/gui/app.py pepit/gui/carte/__init__.py
-msgid "lue par le cockpit"
-msgstr "read by the cockpit"
-
-#: pepit/gui/app.py pepit/logic/sommaire.py
-msgid "erreur"
-msgstr "error"
-
 #: pepit/gui/app.py
 msgid "Pepit — cartes"
 msgstr "Pepit — cards"
@@ -670,20 +662,20 @@ msgid "Profil : <b>{nom}</b>"
 msgstr "Profile: <b>{nom}</b>"
 
 #: pepit/gui/app.py
-msgid "<span style='color:#e55'>invalide</span>"
-msgstr "<span style='color:#e55'>invalid</span>"
+msgid "<span style='color:{couleur}'>invalide</span>"
+msgstr "<span style='color:{couleur}'>invalid</span>"
 
 #: pepit/gui/app.py
 msgid "<a href='changer'>changer</a>"
 msgstr "<a href='changer'>change</a>"
 
 #: pepit/gui/app.py
-msgid "{n} carte(s) détectée(s)"
-msgstr "{n} card(s) detected"
+msgid "CARTES BRANCHÉES"
+msgstr "PLUGGED-IN CARDS"
 
 #: pepit/gui/app.py
-msgid ", {n} reliée(s) par le cockpit"
-msgstr ", {n} linked by the cockpit"
+msgid "Cartes reliées à ce PC par le câble USB"
+msgstr "Cards connected to this PC by USB cable"
 
 #: pepit/gui/app.py
 msgid "RELIÉES PAR LE COCKPIT"
@@ -693,13 +685,9 @@ msgstr "LINKED BY THE COCKPIT"
 msgid "Cartes du profil chargé que le cockpit relie lui-même (port série, IOCP, tablette, écran du PC)"
 msgstr "Cards of the loaded profile that the cockpit links itself (serial port, IOCP, tablet, PC screen)"
 
-#: pepit/gui/app.py
-msgid ""
-"{nom}\n"
-"port {port}"
-msgstr ""
-"{nom}\n"
-"port {port}"
+#: pepit/gui/app.py pepit/logic/engine.py
+msgid "port {port}"
+msgstr "port {port}"
 
 #: pepit/gui/app.py
 msgid ""
@@ -934,24 +922,24 @@ msgid "Assigner une commande — {carte} [{port}]"
 msgstr "Assign a control — {carte} [{port}]"
 
 #: pepit/gui/assistant/__init__.py
+msgid "Actionner"
+msgstr "Actuate"
+
+#: pepit/gui/assistant/__init__.py pepit/gui/coque.py
+msgid "Choisir"
+msgstr "Choose"
+
+#: pepit/gui/assistant/__init__.py
+msgid "Vérifier"
+msgstr "Check"
+
+#: pepit/gui/assistant/__init__.py
 msgid "Précédent"
 msgstr "Back"
 
 #: pepit/gui/assistant/__init__.py
 msgid "Suivant"
 msgstr "Next"
-
-#: pepit/gui/assistant/__init__.py
-msgid "1. Actionnez la commande"
-msgstr "1. Operate the control"
-
-#: pepit/gui/assistant/__init__.py
-msgid "2. Que doit-elle faire dans X-Plane ?"
-msgstr "2. What should it do in X-Plane?"
-
-#: pepit/gui/assistant/__init__.py
-msgid "3. Vérifier et enregistrer"
-msgstr "3. Check and save"
 
 #: pepit/gui/assistant/cible.py
 msgid "Mots-clés : « landing light », « transpondeur », « beacon »…"
@@ -1110,20 +1098,36 @@ msgid "Actionnez la commande du cockpit à assigner."
 msgstr "Operate the cockpit control to assign."
 
 #: pepit/gui/assistant/communs.py
-msgid "Interrupteur : basculez-le, puis dites dans quelle position il est (ON ou OFF)."
-msgstr "Switch: flip it, then say which position it is in (ON or OFF)."
+msgid "Interrupteur"
+msgstr "Switch"
 
 #: pepit/gui/assistant/communs.py
-msgid "Poussoir : un appui bref suffit."
-msgstr "Push button: a short press is enough."
+msgid "basculez-le, puis indiquez ON ou OFF"
+msgstr "flip it, then say ON or OFF"
 
 #: pepit/gui/assistant/communs.py
-msgid "Encodeur : tournez de quelques crans vers la droite (sens horaire)."
-msgstr "Encoder: turn it a few detents to the right (clockwise)."
+msgid "Poussoir"
+msgstr "Push button"
 
 #: pepit/gui/assistant/communs.py
-msgid "Sélecteur : passez par toutes ses positions, dans l'ordre."
-msgstr "Selector: go through all its positions, in order."
+msgid "un appui bref suffit"
+msgstr "a short press is enough"
+
+#: pepit/gui/assistant/communs.py
+msgid "Encodeur"
+msgstr "Encoder"
+
+#: pepit/gui/assistant/communs.py
+msgid "tournez de quelques crans vers la droite"
+msgstr "turn it a few clicks clockwise"
+
+#: pepit/gui/assistant/communs.py
+msgid "Sélecteur"
+msgstr "Selector"
+
+#: pepit/gui/assistant/communs.py
+msgid "passez par toutes ses positions, dans l'ordre"
+msgstr "go through all its positions, in order"
 
 #: pepit/gui/assistant/communs.py
 msgid "fonction"
@@ -1202,8 +1206,16 @@ msgid "<br><i>valeur actuelle dans X-Plane : {valeur}</i>"
 msgstr "<br><i>current value in X-Plane: {valeur}</i>"
 
 #: pepit/gui/assistant/fin.py
-msgid "Nom de la commande :"
-msgstr "Control name:"
+msgid "Nom de la commande"
+msgstr "Control name"
+
+#: pepit/gui/assistant/fin.py
+msgid "Ce qui sera écrit"
+msgstr "What will be written"
+
+#: pepit/gui/assistant/fin.py
+msgid "Essayez avant d'enregistrer : le bouton envoie la commande à X-Plane."
+msgstr "Try before saving: the button sends the command to X-Plane."
 
 #: pepit/gui/assistant/fin.py
 msgid "Essayer"
@@ -1226,10 +1238,6 @@ msgid "Retour à l'étape 1, sans fermer l'assistant"
 msgstr "Back to step 1, without closing the wizard"
 
 #: pepit/gui/assistant/fin.py
-msgid "Sera ajoutée à <b>{fichier}</b>"
-msgstr "Will be added to <b>{fichier}</b>"
-
-#: pepit/gui/assistant/fin.py
 msgid "La carte n'est pas encore déclarée : elle sera ajoutée à config/materiel.yaml (produit {produit}, port {port})."
 msgstr "The card is not declared yet: it will be added to config/materiel.yaml (product {produit}, port {port})."
 
@@ -1242,6 +1250,14 @@ msgid "Essayer (maintenir appuyé)"
 msgstr "Try (hold down)"
 
 #: pepit/gui/assistant/fin.py
+msgid "Ajout dans"
+msgstr "Addition to"
+
+#: pepit/gui/assistant/fin.py
+msgid "Modification de"
+msgstr "Change to"
+
+#: pepit/gui/assistant/fin.py
 msgid "X-Plane n'est pas relié : rien n'a été envoyé."
 msgstr "X-Plane is not connected: nothing was sent."
 
@@ -1249,9 +1265,9 @@ msgstr "X-Plane is not connected: nothing was sent."
 msgid "{n} envois"
 msgstr "{n} sends"
 
-#: pepit/gui/assistant/fin.py
-msgid "<span style='color:#e55'>Impossible d'écrire : {erreur}</span>"
-msgstr "<span style='color:#e55'>Cannot write: {erreur}</span>"
+#: pepit/gui/assistant/fin.py pepit/gui/coque.py
+msgid "Impossible d'écrire : {erreur}"
+msgstr "Cannot write: {erreur}"
 
 #: pepit/gui/assistant/fin.py
 msgid "Elle remplace : {noms}."
@@ -1282,6 +1298,10 @@ msgid "Dans quelle position est-il maintenant ?"
 msgstr "Which position is it in now?"
 
 #: pepit/gui/assistant/geste.py
+msgid "Recommencer"
+msgstr "Start over"
+
+#: pepit/gui/assistant/geste.py
 msgid "Supprimer cette affectation"
 msgstr "Delete this assignment"
 
@@ -1290,20 +1310,16 @@ msgid "Retire de assignations.yaml la commande que l'assistant avait mise sur ce
 msgstr "Removes from assignations.yaml the command the wizard had put on this input, and reloads the profile"
 
 #: pepit/gui/assistant/geste.py
-msgid "Recommencer"
-msgstr "Start over"
+msgid "Enregistrée dans le profil <b>{nom}</b>."
+msgstr "Will be saved in profile <b>{nom}</b>."
 
 #: pepit/gui/assistant/geste.py
-msgid "La commande sera enregistrée dans le profil <b>{nom}</b>."
-msgstr "The control will be saved in aircraft profile <b>{nom}</b>."
+msgid "X-Plane a chargé le {avion}, mais ce profil est celui du {avions}."
+msgstr "X-Plane has loaded the {avion}, but this profile is for the {avions}."
 
 #: pepit/gui/assistant/geste.py
-msgid "<span style='color:#e0a030'>X-Plane a chargé le {avion}, mais ce profil est celui du {avions}.</span>"
-msgstr "<span style='color:#e0a030'>X-Plane has loaded the {avion}, but this profile is for the {avions}.</span>"
-
-#: pepit/gui/assistant/geste.py
-msgid "<span style='color:#e0a030'>Ce profil ne déclare pas d'avion ; X-Plane a chargé le {avion}. Pour un profil propre au {avion} : page Simulateur, « Créer le profil du {avion} ».</span>"
-msgstr "<span style='color:#e0a030'>This profile does not declare an aircraft; X-Plane has loaded the {avion}. For a profile specific to the {avion}: Simulator page, “Create the {avion} profile”.</span>"
+msgid "Ce profil ne déclare pas d'avion : X-Plane a chargé le {avion}. Pour un profil propre au {avion} : page Simulateur, « Créer le profil du {avion} »."
+msgstr "This profile does not declare an aircraft: X-Plane has loaded the {avion}. For a profile specific to the {avion}: Simulator page, “Create the {avion} profile”."
 
 #: pepit/gui/assistant/geste.py
 msgid "Déjà affectée par l'assistant : {liste}. En continuant, la nouvelle affectation la remplacera."
@@ -1461,6 +1477,50 @@ msgstr "Captured in X-Plane: {valeur}"
 msgid "Relever : {valeur} (pas une valeur numérique)"
 msgstr "Capture: {valeur} (not a numeric value)"
 
+#: pepit/gui/briques.py pepit/panel/app.py
+msgid "connecté"
+msgstr "connected"
+
+#: pepit/gui/briques.py
+msgid "piloté"
+msgstr "driven"
+
+#: pepit/gui/briques.py
+msgid "lu"
+msgstr "read"
+
+#: pepit/gui/briques.py
+msgid "attente"
+msgstr "waiting"
+
+#: pepit/gui/briques.py pepit/gui/carte/__init__.py pepit/logic/sommaire.py
+msgid "erreur"
+msgstr "error"
+
+#: pepit/gui/briques.py pepit/gui/peripheriques.py
+msgid "débranché"
+msgstr "unplugged"
+
+#: pepit/gui/carte/__init__.py pepit/gui/peripheriques.py pepit/logic/sommaire.py
+msgid "connectée"
+msgstr "connected"
+
+#: pepit/gui/carte/__init__.py
+msgid "pilotée par le cockpit"
+msgstr "driven by the cockpit"
+
+#: pepit/gui/carte/__init__.py
+msgid "lue par le cockpit"
+msgstr "read by the cockpit"
+
+#: pepit/gui/carte/__init__.py
+msgid "Détails techniques : chemin, port, VID:PID"
+msgstr "Technical details: path, port, VID:PID"
+
+#: pepit/gui/carte/__init__.py
+msgid "Journal des trames"
+msgstr "Frame log"
+
 #: pepit/gui/carte/__init__.py
 msgid "Appuyez sur une touche…"
 msgstr "Press a key…"
@@ -1469,13 +1529,9 @@ msgstr "Press a key…"
 msgid "Actionnez un bouton du panneau…"
 msgstr "Press a button on the panel…"
 
-#: pepit/gui/carte/__init__.py pepit/gui/fdbus_view.py
-msgid "Journal"
-msgstr "Log"
-
 #: pepit/gui/carte/__init__.py
-msgid "<h3>{nom}</h3><p>Produit « {produit} » de {fabricant}, port {port}, {chemin}.</p><p>Ce modèle n'est pas encore pris en charge : la carte est ouverte en <b>écoute seule</b>, rien ne lui est envoyé. Les trames qu'elle émet d'elle-même s'affichent ci-dessous (les répétitions identiques sont regroupées).</p>"
-msgstr "<h3>{nom}</h3><p>Product “{produit}” from {fabricant}, port {port}, {chemin}.</p><p>This model is not supported yet: the card is opened in <b>listen-only</b> mode, nothing is sent to it. The frames it sends on its own are shown below (identical repeats are grouped).</p>"
+msgid "Ce modèle n'est pas encore pris en charge : la carte est ouverte en <b>écoute seule</b>, rien ne lui est envoyé. Les trames qu'elle émet d'elle-même s'affichent ci-dessous (les répétitions identiques sont regroupées)."
+msgstr "This model is not supported yet: the card is opened <b>listening only</b>, nothing is sent to it. The frames it sends on its own are shown below (identical repeats are grouped)."
 
 #: pepit/gui/carte/__init__.py
 msgid "En attente de trames…"
@@ -1490,12 +1546,12 @@ msgid "Compris"
 msgstr "Got it"
 
 #: pepit/gui/carte/__init__.py
-msgid "accès refusé (règle udev manquante)"
-msgstr "access denied (missing udev rule)"
-
-#: pepit/gui/carte/__init__.py
 msgid "Accès refusé à {chemin} : installez la règle udev (voir udev/99-pepit.rules) puis débranchez/rebranchez la carte."
 msgstr "Access denied to {chemin}: install the udev rule (see udev/99-pepit.rules), then unplug/replug the card."
+
+#: pepit/gui/carte/__init__.py
+msgid "accès refusé (règle udev manquante)"
+msgstr "access denied (missing udev rule)"
 
 #: pepit/gui/carte/__init__.py
 msgid "Accès refusé (règle udev manquante)"
@@ -1510,20 +1566,38 @@ msgid "impossible d'ouvrir : {erreur}"
 msgstr "cannot open: {erreur}"
 
 #: pepit/gui/carte/__init__.py
+msgid "Débranchez puis rebranchez la carte, puis « Actualiser »."
+msgstr "Unplug and plug the card back in, then “Refresh”."
+
+#: pepit/gui/carte/__init__.py
 msgid "{nom} — {chemin} — en attente de l'état…"
 msgstr "{nom} — {chemin} — waiting for state…"
 
 #: pepit/gui/carte/__init__.py
-msgid "Carte pilotée par le cockpit (page Simulateur) : ce que vous écrivez ici sera remplacé par ses propres sorties."
-msgstr "Card driven by the cockpit (Simulator page): what you write here will be overwritten by its own outputs."
+msgid "le cockpit remplace ce que vous écrivez ici par ses propres sorties"
+msgstr "the cockpit replaces what you write here with its own outputs"
 
 #: pepit/gui/carte/__init__.py
-msgid "Carte lue par le cockpit (page Simulateur) : il voit les mêmes boutons et axes qu'ici."
-msgstr "Card read by the cockpit (Simulator page): it sees the same buttons and axes as here."
+msgid "le cockpit voit les mêmes boutons et axes qu'ici"
+msgstr "the cockpit sees the same buttons and axes as here"
+
+#: pepit/gui/carte/__init__.py
+msgid ""
+"{carte}\n"
+"{chemin}, port {port}, VID:PID {vidpid}\n"
+"produit « {produit} » de {fabricant}"
+msgstr ""
+"{carte}\n"
+"{chemin}, port {port}, VID:PID {vidpid}\n"
+"product “{produit}” from {fabricant}"
 
 #: pepit/gui/carte/__init__.py
 msgid "carte perdue : {erreur}"
 msgstr "card lost: {erreur}"
+
+#: pepit/gui/carte/__init__.py
+msgid "Rebranchez la carte, puis « Actualiser »."
+msgstr "Plug the card back in, then “Refresh”."
 
 #: pepit/gui/carte/__init__.py
 msgid "bus : {erreur}"
@@ -1594,24 +1668,28 @@ msgid "ERREUR {texte}"
 msgstr "ERROR {texte}"
 
 #: pepit/gui/carte/construction.py
-msgid "Boutons et interrupteurs"
-msgstr "Buttons and switches"
+msgid "boutons et interrupteurs"
+msgstr "buttons and switches"
 
 #: pepit/gui/carte/construction.py
-msgid "Broches de la D1 mini (entrée n = GPIO n : D5 = 14)"
-msgstr "D1 mini pins (input n = GPIO n: D5 = 14)"
+msgid "broches de la D1 mini : entrée n = GPIO n (D5 = 14)"
+msgstr "D1 mini pins: input n = GPIO n (D5 = 14)"
 
 #: pepit/gui/carte/construction.py
-msgid "Broches du Nano (entrée n = broche n : D2 = 2, A0 = 14)"
-msgstr "Nano pins (input n = pin n: D2 = 2, A0 = 14)"
+msgid "broches du Nano : entrée n = broche n (D2 = 2, A0 = 14)"
+msgstr "Nano pins: input n = pin n (D2 = 2, A0 = 14)"
 
 #: pepit/gui/carte/construction.py
-msgid "Entrées (numéros SIOC)"
-msgstr "Inputs (SIOC numbers)"
+msgid "numéros SIOC"
+msgstr "SIOC numbers"
 
 #: pepit/gui/carte/construction.py
-msgid "{entrees} — vert = écartée du repos, orange = vient de changer"
-msgstr "{entrees} — green = away from rest, orange = just changed"
+msgid "Entrées"
+msgstr "Inputs"
+
+#: pepit/gui/carte/construction.py
+msgid "{numeros} · vert : hors repos · orange : vient de changer"
+msgstr "{numeros} · green: off rest · orange: just changed"
 
 #: pepit/gui/carte/construction.py
 msgid "octet"
@@ -1633,7 +1711,7 @@ msgstr "group"
 msgid "D0 à D8"
 msgstr "D0 to D8"
 
-#: pepit/gui/carte/construction.py pepit/hw/network.py
+#: pepit/gui/carte/construction.py pepit/hw/network.py pepit/hw/usb.py
 msgid "{debut} à {fin}"
 msgstr "{debut} to {fin}"
 
@@ -1662,16 +1740,16 @@ msgid "Prend l'état actuel comme état de repos : une entrée passe au vert qua
 msgstr "Takes the current state as the rest state: an input turns green when it moves away from it, whatever its polarity."
 
 #: pepit/gui/carte/construction.py
-msgid "Boutons : entrée 0 = SEL, entrée 1 = PWR"
-msgstr "Buttons: input 0 = SEL, input 1 = PWR"
+msgid "entrée 0 = SEL, entrée 1 = PWR · vert : hors repos"
+msgstr "input 0 = SEL, input 1 = PWR · green: off rest"
 
 #: pepit/gui/carte/construction.py
 msgid "Entrées analogiques"
 msgstr "Analog inputs"
 
 #: pepit/gui/carte/construction.py
-msgid "Sorties (numéros SIOC)"
-msgstr "Outputs (SIOC numbers)"
+msgid "Sorties"
+msgstr "Outputs"
 
 #: pepit/gui/carte/construction.py
 msgid "Autoriser l'écriture (sorties et afficheurs)"
@@ -1694,8 +1772,8 @@ msgid "Tout éteindre"
 msgstr "All off"
 
 #: pepit/gui/carte/construction.py
-msgid "Afficheurs — trouver quelle position correspond à quel chiffre"
-msgstr "Displays — find which position matches which digit"
+msgid "Afficheurs"
+msgstr "Displays"
 
 #: pepit/gui/carte/construction.py
 msgid ""
@@ -1738,16 +1816,20 @@ msgid "position {position} = {valeur}"
 msgstr "position {position} = {valeur}"
 
 #: pepit/gui/carte/construction.py
-msgid "Afficheurs et voyants du MCP"
-msgstr "MCP displays and lights"
+msgid "Afficheurs et voyants"
+msgstr "Displays and lights"
 
 #: pepit/gui/carte/construction.py
-msgid "{n} chiffres max"
-msgstr "{n} digits max"
+msgid "{n} chiffres"
+msgstr "{n} digits"
+
+#: pepit/gui/carte/construction.py pepit/gui/carte/equipements.py
+msgid "Afficher"
+msgstr "Show"
 
 #: pepit/gui/carte/construction.py
-msgid "Afficher (ou touche Entrée dans un champ)"
-msgstr "Show (or Enter key in a field)"
+msgid "Envoie les six afficheurs (ou touche Entrée dans un champ)"
+msgstr "Sends the six displays (or press Enter in a field)"
 
 #: pepit/gui/carte/construction.py
 msgid "Toutes les LED"
@@ -1758,12 +1840,16 @@ msgid "Aucune LED"
 msgstr "No LEDs"
 
 #: pepit/gui/carte/construction.py
-msgid "Les afficheurs ne restent allumés que tant que Pepit lit la carte (fenêtre fermée comprise, jusqu'à « Quitter Pepit »)."
-msgstr "The displays stay lit only while Pepit is reading the card (even with the window closed, until “Quit Pepit”)."
+msgid "Allumés tant que Pepit tourne (fenêtre fermée comprise, jusqu'à « Quitter Pepit »)."
+msgstr "Lit while Pepit is running (even with the window closed, until “Quit Pepit”)."
 
 #: pepit/gui/carte/equipements.py
-msgid "Touches du CDU — vert = vient d'être appuyée (la carte n'envoie rien au relâchement)"
-msgstr "CDU keys — green = just pressed (the card sends nothing on release)"
+msgid "Touches du CDU"
+msgstr "CDU keys"
+
+#: pepit/gui/carte/equipements.py
+msgid "vert : vient d'être appuyée (la carte n'envoie rien au relâchement)"
+msgstr "green: just pressed (the card sends nothing on release)"
 
 #: pepit/gui/carte/equipements.py
 msgid "{nom} : touche n° {n}"
@@ -1776,10 +1862,6 @@ msgstr "Radio displays and lights"
 #: pepit/gui/carte/equipements.py
 msgid "ex. {exemple} (6 chiffres, point après le 3e, 4e ou 5e)"
 msgstr "e.g. {exemple} (6 digits, point after the 3rd, 4th or 5th)"
-
-#: pepit/gui/carte/equipements.py
-msgid "Afficher"
-msgstr "Show"
 
 #: pepit/gui/carte/equipements.py
 msgid "radio : {erreur}"
@@ -1925,7 +2007,7 @@ msgstr "Without this box, only the “E” lines that change are shown"
 msgid "ligne à envoyer (« ? » : se présenter)"
 msgstr "line to send (“?”: introduce yourself)"
 
-#: pepit/gui/carte/nano_vue.py pepit/gui/fdbus_view.py
+#: pepit/gui/carte/nano_vue.py pepit/gui/coque.py pepit/gui/fdbus_view.py
 msgid "Envoyer"
 msgstr "Send"
 
@@ -2032,6 +2114,98 @@ msgstr "all outputs -> {etat}  (segments {segments})"
 #: pepit/gui/carte/sorties.py
 msgid "sortie {n} -> {etat}  (segment {seg} = {bits:08b})"
 msgstr "output {n} -> {etat}  (segment {seg} = {bits:08b})"
+
+#: pepit/gui/coque.py
+msgid "{page} (Ctrl+{n})"
+msgstr "{page} (Ctrl+{n})"
+
+#: pepit/gui/coque.py pepit/panel/app.py
+msgid "Dossier de config/avions/ : cartes, instruments et liaison de cet avion"
+msgstr "Folder in config/avions/: cards, instruments and X-Plane link for this aircraft"
+
+#: pepit/gui/coque.py pepit/gui/relais_view.py pepit/logic/sommaire.py pepit/panel/app.py pepit/panel/sommaire.py
+msgid "en attente"
+msgstr "waiting"
+
+#: pepit/gui/coque.py pepit/panel/app.py
+msgid "Relire le profil"
+msgstr "Reload profile"
+
+#: pepit/gui/coque.py
+msgid "Mises à jour, thème, langue, diagnostic, assistant, quitter"
+msgstr "Updates, theme, language, diagnostics, assistant, quit"
+
+#: pepit/gui/coque.py
+msgid "Profil  {profil}"
+msgstr "Profile  {profil}"
+
+#: pepit/gui/coque.py
+msgid "Ce que fait la logique du cockpit : cartes, X-Plane, commandes reçues et envoyées"
+msgstr "What the cockpit logic does: cards, X-Plane, commands received and sent"
+
+#: pepit/gui/coque.py
+msgid "Journal ({n})"
+msgstr "Log ({n})"
+
+#: pepit/gui/coque.py pepit/gui/fdbus_view.py
+msgid "Journal"
+msgstr "Log"
+
+#: pepit/gui/coque.py
+msgid "Ouvrir l'assistant"
+msgstr "Open the assistant"
+
+#: pepit/gui/coque.py
+msgid "Cliquez un mot encadré : la page le montre."
+msgstr "Click a boxed word: the page shows it."
+
+#: pepit/gui/coque.py
+msgid "Modifier"
+msgstr "Change"
+
+#: pepit/gui/coque.py
+msgid "Refuser"
+msgstr "Reject"
+
+#: pepit/gui/coque.py
+msgid "Appliquer"
+msgstr "Apply"
+
+#: pepit/gui/coque.py
+msgid "Refusée : rien n'est écrit."
+msgstr "Rejected: nothing is written."
+
+#: pepit/gui/coque.py
+msgid "Appliquée : {fichier} est modifié."
+msgstr "Applied: {fichier} is changed."
+
+#: pepit/gui/coque.py
+msgid "Ignorer"
+msgstr "Dismiss"
+
+#: pepit/gui/coque.py
+msgid "Choisir {nom}"
+msgstr "Choose {nom}"
+
+#: pepit/gui/coque.py
+msgid "optionnel"
+msgstr "optional"
+
+#: pepit/gui/coque.py
+msgid "Replier"
+msgstr "Collapse"
+
+#: pepit/gui/coque.py
+msgid "L'assistant pourra répondre à vos questions sur le cockpit et proposer des corrections du profil. Rien n'est écrit sans « Appliquer »."
+msgstr "The assistant will answer your questions about the cockpit and suggest fixes to the profile. Nothing is written without “Apply”."
+
+#: pepit/gui/coque.py
+msgid "Il arrive dans une prochaine version. Pour retirer ce panneau : menu ⋯, « Assistant »."
+msgstr "It comes in a later version. To remove this panel: ⋯ menu, “Assistant”."
+
+#: pepit/gui/coque.py
+msgid "Demander à Claude…"
+msgstr "Ask Claude…"
 
 #: pepit/gui/diagnostic_dialog.py
 msgid "Rapport de diagnostic"
@@ -2436,8 +2610,16 @@ msgid "branché (pas de nœud utile)"
 msgstr "plugged in (no useful node)"
 
 #: pepit/gui/peripheriques.py
-msgid "débranché"
-msgstr "unplugged"
+msgid "connectée, sert le profil chargé"
+msgstr "connected, serves the loaded profile"
+
+#: pepit/gui/peripheriques.py
+msgid "connectée, mais le profil chargé ne la déclare pas"
+msgstr "connected, but the loaded profile does not declare it"
+
+#: pepit/gui/peripheriques.py
+msgid "déconnectée"
+msgstr "disconnected"
 
 #: pepit/gui/peripheriques.py
 msgid "Périphérique"
@@ -2476,22 +2658,6 @@ msgid "Dernière fois"
 msgstr "Last time"
 
 #: pepit/gui/peripheriques.py
-msgid "Nœuds (✓ accessible)"
-msgstr "Nodes (✓ accessible)"
-
-#: pepit/gui/peripheriques.py
-msgid "connectée, sert le profil chargé"
-msgstr "connected, serves the loaded profile"
-
-#: pepit/gui/peripheriques.py
-msgid "connectée, mais le profil chargé ne la déclare pas"
-msgstr "connected, but the loaded profile does not declare it"
-
-#: pepit/gui/peripheriques.py
-msgid "déconnectée"
-msgstr "disconnected"
-
-#: pepit/gui/peripheriques.py
 msgid "Carte"
 msgstr "Card"
 
@@ -2528,32 +2694,50 @@ msgid "accès"
 msgstr "access"
 
 #: pepit/gui/peripheriques.py
+msgid "{n} fois"
+msgid_plural "{n} fois"
+msgstr[0] "{n} time"
+msgstr[1] "{n} times"
+
+#: pepit/gui/peripheriques.py
 msgid "Pepit — périphériques"
 msgstr "Pepit — devices"
-
-#: pepit/gui/peripheriques.py
-msgid "Matériel de simulation seulement"
-msgstr "Simulation hardware only"
-
-#: pepit/gui/peripheriques.py
-msgid "Montrer les débranchés"
-msgstr "Show unplugged"
-
-#: pepit/gui/peripheriques.py
-msgid "La liste se met à jour toute seule à chaque branchement. Ce bouton la relit à la demande."
-msgstr "The list updates by itself whenever something is plugged in. This button rereads it on demand."
 
 #: pepit/gui/peripheriques.py
 msgid "Le bouton « Autoriser » ouvre l'accès à un périphérique sans mot de passe. Il demande une installation unique, à lancer dans un terminal après avoir lu le script :  <b>{script}</b>  puis relancer Pepit."
 msgstr "The “Allow” button opens access to a device without a password. It needs a one-time installation, to run in a terminal after reading the script:  <b>{script}</b>  then restart Pepit."
 
 #: pepit/gui/peripheriques.py
-msgid "Wifi (IOCP)"
-msgstr "Wi-Fi (IOCP)"
-
-#: pepit/gui/peripheriques.py
 msgid "Journal (depuis le lancement de Pepit)"
 msgstr "Log (since Pepit started)"
+
+#: pepit/gui/peripheriques.py
+msgid "Simulation seule"
+msgstr "Sim hardware only"
+
+#: pepit/gui/peripheriques.py
+msgid "Seulement le matériel de simulation : cartes de cockpit, joysticks, manettes, palonniers."
+msgstr "Only simulation hardware: cockpit cards, joysticks, throttles, rudder pedals."
+
+#: pepit/gui/peripheriques.py
+msgid "Débranchés"
+msgstr "Unplugged"
+
+#: pepit/gui/peripheriques.py
+msgid "Montrer aussi les périphériques déjà vus, débranchés aujourd'hui."
+msgstr "Also show devices seen before that are unplugged now."
+
+#: pepit/gui/peripheriques.py
+msgid "Colonnes à montrer : aucune donnée ne disparaît, les colonnes masquées reviennent d'un clic."
+msgstr "Columns to show: no data is lost, hidden columns come back with one click."
+
+#: pepit/gui/peripheriques.py
+msgid "La liste se met à jour toute seule à chaque branchement. Ce bouton la relit à la demande."
+msgstr "The list updates by itself whenever something is plugged in. This button rereads it on demand."
+
+#: pepit/gui/peripheriques.py
+msgid "Colonnes : {vues} / {toutes}"
+msgstr "Columns: {vues} / {toutes}"
 
 #: pepit/gui/peripheriques.py
 msgid "USB : {usb}<br>Wifi : {wifi}"
@@ -2636,28 +2820,36 @@ msgid "renommé : {avant} → {apres}"
 msgstr "renamed: {avant} → {apres}"
 
 #: pepit/gui/peripheriques.py
+msgid "Wi-Fi ({n})"
+msgstr "Wi-Fi ({n})"
+
+#: pepit/gui/peripheriques.py
 msgid "surveillance en direct"
 msgstr "live monitoring"
 
 #: pepit/gui/peripheriques.py
-msgid "relecture chaque seconde (événements du noyau indisponibles)"
-msgstr "reread every second (kernel events unavailable)"
+msgid "relecture chaque seconde"
+msgstr "reread every second"
 
 #: pepit/gui/peripheriques.py
-msgid "{n} périphérique(s) USB branché(s), {w} carte(s) wifi connectée(s) — {mode}"
-msgstr "{n} USB device(s) plugged in, {w} Wi-Fi card(s) connected — {mode}"
+msgid "{n} branché"
+msgid_plural "{n} branchés"
+msgstr[0] "{n} plugged in"
+msgstr[1] "{n} plugged in"
 
 #: pepit/gui/peripheriques.py
-msgid "Wifi (IOCP) ({n})"
-msgstr "Wi-Fi (IOCP) ({n})"
+msgid "Les événements du noyau ne sont pas disponibles : la liste est relue chaque seconde."
+msgstr "Kernel events are not available: the list is reread every second."
+
+#: pepit/gui/peripheriques.py
+msgid "{n} connectée"
+msgid_plural "{n} connectées"
+msgstr[0] "{n} connected"
+msgstr[1] "{n} connected"
 
 #: pepit/gui/peripheriques.py
 msgid "clé : {cle}"
 msgstr "key: {cle}"
-
-#: pepit/gui/peripheriques.py
-msgid "{n} fois"
-msgstr "{n} time(s)"
 
 #: pepit/gui/peripheriques.py
 msgid "maintenant"
@@ -2696,12 +2888,12 @@ msgid "adresses vues : {ips}"
 msgstr "addresses seen: {ips}"
 
 #: pepit/gui/peripheriques.py
-msgid "autorisé"
-msgstr "allowed"
-
-#: pepit/gui/peripheriques.py
 msgid "Ouvert par le bouton « Autoriser » (règle udev : {regle}, types : {types})"
 msgstr "Opened by the “Allow” button (udev rule: {regle}, types: {types})"
+
+#: pepit/gui/peripheriques.py
+msgid "autorisé"
+msgstr "allowed"
 
 #: pepit/gui/peripheriques.py
 msgid "ouvert"
@@ -2852,12 +3044,12 @@ msgid "Échec du téléversement : voir le journal ci-dessous. Débrancher et re
 msgstr "Upload failed: see the log below. Unplugging and replugging the card, then trying again, often fixes the problem (error “-71”, port busy)."
 
 #: pepit/gui/relais_view.py
-msgid "Cette carte est reliée par le cockpit (page Simulateur), pas par le câble USB comme les cartes du haut de la liste : Pepit ne peut pas la tester entrée par entrée. Voici ce que le cockpit en sait."
-msgstr "This card is linked through the cockpit (Simulator page), not through the USB cable like the cards at the top of the list: Pepit cannot test it input by input. Here is what the cockpit knows about it."
+msgid "Détails techniques : liaison, instruments"
+msgstr "Technical details: link, instruments"
 
 #: pepit/gui/relais_view.py
-msgid "État"
-msgstr "State"
+msgid "Cette carte est reliée par le cockpit (page Simulateur), pas par le câble USB comme les cartes du haut de la liste : Pepit ne peut pas la tester entrée par entrée. Voici ce que le cockpit en sait."
+msgstr "This card is linked through the cockpit (Simulator page), not through the USB cable like the cards at the top of the list: Pepit cannot test it input by input. Here is what the cockpit knows about it."
 
 #: pepit/gui/relais_view.py
 msgid "Tout lui renvoyer (essai)"
@@ -2868,8 +3060,8 @@ msgid "Renvoie tout ce que le cockpit affiche sur cette carte : l'image du radar
 msgstr "Resends everything the cockpit shows on this card: the radar image, the values of a display"
 
 #: pepit/gui/relais_view.py
-msgid "Plus dans le profil chargé."
-msgstr "No longer in the loaded profile."
+msgid "plus dans le profil chargé"
+msgstr "no longer in the loaded profile"
 
 #: pepit/gui/relais_view.py
 msgid "plus dans le profil"
@@ -2882,6 +3074,14 @@ msgstr "Link: {liaison} (product {produit})"
 #: pepit/gui/relais_view.py
 msgid "Instruments : {liste}"
 msgstr "Instruments: {liste}"
+
+#: pepit/gui/relais_view.py
+msgid "reliée par le cockpit"
+msgstr "linked by the cockpit"
+
+#: pepit/gui/relais_view.py
+msgid "pas reliée"
+msgstr "not linked"
 
 #: pepit/gui/relais_view.py
 msgid "Envoyé : la carte doit tout réafficher."
@@ -3165,7 +3365,7 @@ msgstr "{port}: opened by another program"
 msgid "carte IOCP non déclarée"
 msgstr "undeclared IOCP card"
 
-#: pepit/hw/network.py
+#: pepit/hw/network.py pepit/hw/usb.py
 msgid "carte IOCP, variables {variables}"
 msgstr "IOCP card, variables {variables}"
 
@@ -3234,6 +3434,10 @@ msgid "480 Mbit/s (high)"
 msgstr "480 Mbit/s (high)"
 
 #: pepit/hw/usb.py
+msgid "{fabricant} (non pris en charge)"
+msgstr "{fabricant} (not supported)"
+
+#: pepit/hw/usb.py
 msgid "concentrateur USB"
 msgstr "USB hub"
 
@@ -3254,10 +3458,6 @@ msgid "sans fil"
 msgstr "wireless"
 
 #: pepit/hw/usb.py
-msgid "{fabricant} (non pris en charge)"
-msgstr "{fabricant} (not supported)"
-
-#: pepit/hw/usb.py
 msgid "joystick (X-Plane, ou Pepit : page Cartes)"
 msgstr "joystick (X-Plane, or Pepit: Cards page)"
 
@@ -3268,6 +3468,10 @@ msgstr "Left lines"
 #: pepit/hw/usbfmc.py
 msgid "Lignes droite"
 msgstr "Right lines"
+
+#: pepit/hw/usbfmc.py
+msgid "Pages"
+msgstr "Pages"
 
 #: pepit/hw/usbfmc.py
 msgid "Lettres"
@@ -3300,6 +3504,10 @@ msgstr "{ou}: unknown color {couleur} ({connues})"
 #: pepit/logic/annunciator_panel.py
 msgid "{ou} : barres = 0, 1 ou 2"
 msgstr "{ou}: barres = 0, 1 or 2"
+
+#: pepit/logic/annunciator_panel.py
+msgid "Allumer tous les voyants (réglage)"
+msgstr "Turn on all lights (for adjustment)"
 
 #: pepit/logic/annunciator_panel.py
 msgid "colonnes : au moins 1"
@@ -3360,6 +3568,38 @@ msgstr "in {mode}: {changements}"
 #: pepit/logic/assign.py
 msgid "(voir le fichier)"
 msgstr "(see the file)"
+
+#: pepit/logic/assistant.py
+msgid "{fichier} a changé depuis la proposition : rien n'est écrit."
+msgstr "{fichier} has changed since the proposal: nothing is written."
+
+#: pepit/logic/assistant.py
+msgid "exemples"
+msgstr "examples"
+
+#: pepit/logic/assistant.py
+msgid "Exemples seulement : l'assistant n'est pas encore branché. Les propositions portent sur des copies, le profil n'est jamais modifié."
+msgstr "Examples only: the assistant is not connected yet. Proposals apply to copies; the profile is never changed."
+
+#: pepit/logic/assistant.py
+msgid "L'entrée [[13|entree_13]] n'est assignée à aucune fonction dans le profil. Je propose de l'associer à un voyant du dictionnaire :"
+msgstr "Input [[13|entree_13]] is not assigned to any function in the profile. I suggest linking it to a light from the dictionary:"
+
+#: pepit/logic/assistant.py
+msgid "Sur [[gauche|manettes.gauche]], le OFF commence à 0.8, juste après le ralenti (0.7). Je propose de le repousser :"
+msgstr "On [[gauche|manettes.gauche]], OFF starts at 0.8, just past idle (0.7). I suggest moving it further:"
+
+#: pepit/logic/assistant.py
+msgid "Exemple de réponse, sans proposition : rien à changer ici."
+msgstr "Example answer, with no proposal: nothing to change here."
+
+#: pepit/logic/assistant.py
+msgid "Pepit · vérifié"
+msgstr "Pepit · verified"
+
+#: pepit/logic/assistant.py
+msgid "D'après la commande actionnée ({commande}), je suggère :"
+msgstr "Based on the control you operated ({commande}), I suggest:"
 
 #: pepit/logic/boitier.py
 msgid "{ou}.turn : une molette du dictionnaire (radio.com1.mhz, pa.cap.molette…) ou deux commandes [sens horaire, sens inverse]"
@@ -3737,6 +3977,74 @@ msgstr "(not connected)"
 msgid " ; vérifié {date}"
 msgstr "; checked {date}"
 
+#: pepit/logic/cdu_essai.py
+msgid "ORIGINE"
+msgstr "ORIGIN"
+
+#: pepit/logic/cdu_essai.py
+msgid "DESTINATION"
+msgstr "DEST"
+
+#: pepit/logic/cdu_essai.py
+msgid "NIVEAU"
+msgstr "CRZ ALT"
+
+#: pepit/logic/cdu_essai.py
+msgid "VITESSE"
+msgstr "SPEED"
+
+#: pepit/logic/cdu_essai.py
+msgid "COULEURS"
+msgstr "COLORS"
+
+#: pepit/logic/cdu_essai.py
+msgid "BLANC"
+msgstr "WHITE"
+
+#: pepit/logic/cdu_essai.py
+msgid "JAUNE"
+msgstr "YELLOW"
+
+#: pepit/logic/cdu_essai.py
+msgid "CYAN"
+msgstr "CYAN"
+
+#: pepit/logic/cdu_essai.py
+msgid "MAGENTA"
+msgstr "MAGENTA"
+
+#: pepit/logic/cdu_essai.py
+msgid "VERT"
+msgstr "GREEN"
+
+#: pepit/logic/cdu_essai.py
+msgid "AMBRE"
+msgstr "AMBER"
+
+#: pepit/logic/cdu_essai.py
+msgid "TAILLE"
+msgstr "SIZE"
+
+#: pepit/logic/cdu_essai.py
+msgid "PETITS"
+msgstr "SMALL"
+
+#: pepit/logic/cdu_essai.py
+msgid "ROUGE"
+msgstr "RED"
+
+#: pepit/logic/cdu_essai.py
+msgid "BAE 146 PAGE D'ESSAI"
+msgstr "BAE 146 TEST PAGE"
+
+#: pepit/logic/cdu_essai.py
+msgid "VIDEO INVERSE"
+msgstr "INVERSE VIDEO"
+
+#: pepit/logic/cdu_screen.py
+msgid "Page d'essai BAe 146"
+msgstr "BAe 146 test page"
+
 #: pepit/logic/cdu_screen.py
 msgid "{nom} : side 1 (commandant) ou 2 (copilote)"
 msgstr "{nom}: side 1 (captain) or 2 (first officer)"
@@ -3990,6 +4298,10 @@ msgid "{ou} : fonction « {fonction} » est une simple commande : la citer dans 
 msgstr "{ou}: function “{fonction}” is a plain command: use it in a push button or command_on"
 
 #: pepit/logic/dme_indicator.py
+msgid "Afficher 188.8 et 8888 (presque tous les segments)"
+msgstr "Show 188.8 and 8888 (nearly all segments)"
+
+#: pepit/logic/dme_indicator.py
 msgid "{nom} : canal {canal} (1, 2 ou 3)"
 msgstr "{nom}: channel {canal} (1, 2 or 3)"
 
@@ -4086,10 +4398,6 @@ msgid "écran du PC"
 msgstr "PC screen"
 
 #: pepit/logic/engine.py
-msgid "port {port}"
-msgstr "port {port}"
-
-#: pepit/logic/engine.py
 msgid "présentation : {presentation}"
 msgstr "banner: {presentation}"
 
@@ -4154,6 +4462,14 @@ msgstr "No command for this position."
 #: pepit/logic/essai.py
 msgid "Rien à essayer pour un « {type} »."
 msgstr "Nothing to try for a “{type}”."
+
+#: pepit/logic/gauges.py
+msgid "Balayer les repères d'étalonnage"
+msgstr "Sweep the calibration marks"
+
+#: pepit/logic/gauges.py
+msgid "{nom} : course = degrés parcourus par l'aiguille, de 1 à 360"
+msgstr "{nom}: course = degrees swept by the needle, from 1 to 360"
 
 #: pepit/logic/gauges.py
 msgid "bus FDBUS pas encore initialisé"
@@ -4246,6 +4562,10 @@ msgstr[0] "{n} push button"
 msgstr[1] "{n} push buttons"
 
 #: pepit/logic/iocp_lookup.py
+msgid "Envoyer la première page du livret"
+msgstr "Send the first page of the booklet"
+
+#: pepit/logic/iocp_lookup.py
 msgid "{nom} : choix {choix} ({choix_possibles})"
 msgstr "{nom}: choix {choix} ({choix_possibles})"
 
@@ -4262,6 +4582,10 @@ msgid "{nom} : page {page:g} : cases sans variable {cases}"
 msgstr "{nom}: page {page:g}: cells without a variable {cases}"
 
 #: pepit/logic/iocp_lookup.py
+msgid "page d'essai {page:g}"
+msgstr "test page {page:g}"
+
+#: pepit/logic/iocp_lookup.py
 msgid "en attente de la masse du simulateur"
 msgstr "waiting for the aircraft weight from the simulator"
 
@@ -4276,8 +4600,24 @@ msgstr[0] "booklet of {n} page, chosen by {source}; IOCP variables {premiere} to
 msgstr[1] "booklet of {n} pages, page chosen by {source}; IOCP variables {premiere} to {derniere}"
 
 #: pepit/logic/iocp_outputs.py
+msgid "Envoyer les valeurs d'essai du profil"
+msgstr "Send the profile's test values"
+
+#: pepit/logic/iocp_outputs.py
 msgid "{nom} : au moins une variable IOCP"
 msgstr "{nom}: at least one IOCP variable"
+
+#: pepit/logic/iocp_outputs.py
+msgid "{nom} : essai = {{variable: valeur}}"
+msgstr "{nom}: essai = {{variable: value}}"
+
+#: pepit/logic/iocp_outputs.py
+msgid "{nom} : essai : variables {inconnues} absentes de variables"
+msgstr "{nom}: essai: variables {inconnues} missing from variables"
+
+#: pepit/logic/iocp_outputs.py
+msgid "Pas de valeurs d'essai dans le profil : ajoutez « essai: {variable: valeur} » à cette commande."
+msgstr "No test values in the profile: add “essai: {variable: value}” to this control."
 
 #: pepit/logic/iocp_outputs.py
 msgid "en attente des valeurs du simulateur"
@@ -4286,6 +4626,10 @@ msgstr "waiting for values from the simulator"
 #: pepit/logic/iocp_outputs.py
 msgid "variables IOCP {variables}"
 msgstr "IOCP variables {variables}"
+
+#: pepit/logic/lcd_text.py
+msgid "Remplir les valeurs de 8 (mire de l'écran)"
+msgstr "Fill the values with 8s (screen test pattern)"
 
 #: pepit/logic/lcd_text.py
 msgid "{nom} : au moins une ligne"
@@ -4424,6 +4768,10 @@ msgid "{nom}.changer : mode inconnu {mode} (modes : {modes}, ou « suivant »)"
 msgstr "{nom}.changer: unknown mode {mode} (modes: {modes}, or “suivant”)"
 
 #: pepit/logic/page_gns430.py
+msgid "Page d'essai (valeurs fixes)"
+msgstr "Test page (fixed values)"
+
+#: pepit/logic/page_gns430.py
 msgid "{nom} : gps = 1 ou 2 (le premier ou le second 430)"
 msgstr "{nom}: gps = 1 or 2 (the first or the second 430)"
 
@@ -4446,6 +4794,10 @@ msgstr "Day"
 #: pepit/logic/planche.py
 msgid "Nuit"
 msgstr "Night"
+
+#: pepit/logic/planche.py
+msgid "Mire : valeurs d'essai (cadrage de l'écran)"
+msgstr "Test pattern: test values (screen alignment)"
 
 #: pepit/logic/planche.py
 msgid "cadrans : {{nom: {{cadran: <nom au catalogue>, position: [x, y]}}}}, au moins un (catalogue : python -m pepit cadrans)"
@@ -4617,10 +4969,6 @@ msgstr "IOCP card over USB"
 msgid "perdue"
 msgstr "lost"
 
-#: pepit/logic/sommaire.py pepit/panel/sommaire.py
-msgid "en attente"
-msgstr "waiting"
-
 #: pepit/logic/sommaire.py
 msgid "bus en erreur"
 msgstr "bus error"
@@ -4632,6 +4980,42 @@ msgid ""
 msgstr ""
 "{libelle}\n"
 "card “{carte}” ({produit}): {etat}"
+
+#: pepit/logic/sommaire.py
+msgid "carte « {carte} » ({materiel})"
+msgstr "card “{carte}” ({materiel})"
+
+#: pepit/logic/sommaire.py
+msgid "carte « {carte} », produit {produit} : {etat}"
+msgstr "card “{carte}”, product {produit}: {etat}"
+
+#: pepit/logic/sommaire.py
+msgid "Port {port} déjà utilisé"
+msgstr "Port {port} already in use"
+
+#: pepit/logic/sommaire.py
+msgid "Port {port} indisponible"
+msgstr "Port {port} unavailable"
+
+#: pepit/logic/sommaire.py
+msgid "La carte « {carte} » ({materiel}) ne peut pas se connecter. Détails : {erreur}"
+msgstr "Card “{carte}” ({materiel}) cannot connect. Details: {erreur}"
+
+#: pepit/logic/sommaire.py
+msgid "Carte non trouvée"
+msgstr "Card not found"
+
+#: pepit/logic/sommaire.py
+msgid "Branchez la carte « {carte} » ({materiel}) ; la page Périphériques montre ce qui est branché."
+msgstr "Plug in card “{carte}” ({materiel}); the Devices page shows what is plugged in."
+
+#: pepit/logic/sommaire.py
+msgid "Carte perdue"
+msgstr "Card lost"
+
+#: pepit/logic/sommaire.py
+msgid "Carte en erreur"
+msgstr "Card error"
 
 #: pepit/logic/throttle.py
 msgid "{nom} : au moins un dataref de poussée (datarefs)"
@@ -4698,6 +5082,10 @@ msgstr "{nom}: the UFMC publishes only one screen, the FO's (no “side”)"
 #: pepit/logic/ufmc_screen.py
 msgid "écran de l'UFMC (FJCC), CDU du FO, lu par l'API web d'X-Plane"
 msgstr "UFMC screen (FJCC), FO's CDU, read through the X-Plane web API"
+
+#: pepit/logic/weather_radar.py
+msgid "Mire de TEST (bandes vert, jaune, rouge, magenta)"
+msgstr "TEST pattern (green, yellow, red, magenta bands)"
 
 #: pepit/logic/weather_radar.py
 msgid "{nom} : niveaux = 4 seuils croissants (vert, jaune, rouge, magenta)"
@@ -4780,20 +5168,16 @@ msgid "échec : {erreur}"
 msgstr "failed: {erreur}"
 
 #: pepit/panel/annonces.py
-msgid "Allumer tous les voyants (réglage)"
-msgstr "Turn on all lights (for adjustment)"
+msgid "tablette {ip}, écran {largeur} × {hauteur} px"
+msgstr "tablet {ip}, screen {largeur} × {hauteur} px"
 
 #: pepit/panel/annonces.py
-msgid "<span style='color:#4c4'>tablette {ip}, écran {largeur} × {hauteur} px</span>"
-msgstr "<span style='color:#4c4'>tablet {ip}, screen {largeur} × {hauteur} px</span>"
+msgid "tablette {ip}"
+msgstr "tablet {ip}"
 
 #: pepit/panel/annonces.py
-msgid "<span style='color:#4c4'>tablette {ip}</span>"
-msgstr "<span style='color:#4c4'>tablet {ip}</span>"
-
-#: pepit/panel/annonces.py
-msgid "<span style='color:#e0a030'>en attente : ouvrir {adresse} dans le navigateur de la tablette</span>"
-msgstr "<span style='color:#e0a030'>waiting: open {adresse} in the tablet's browser</span>"
+msgid "en attente : ouvrir {adresse} dans le navigateur de la tablette"
+msgstr "waiting: open {adresse} in the tablet's browser"
 
 #: pepit/panel/annonces.py
 msgid "Écran physique"
@@ -4848,16 +5232,16 @@ msgid "tablette : en attente du moteur"
 msgstr "tablet: waiting for the engine"
 
 #: pepit/panel/annonces.py pepit/panel/instruments.py
-msgid "<span style='color:#888'>pas d'écran physique</span>"
-msgstr "<span style='color:#888'>no physical screen</span>"
+msgid "pas d'écran physique"
+msgstr "no physical screen"
 
 #: pepit/panel/annonces.py pepit/panel/instruments.py
-msgid "<span style='color:#4c4'>affiché sur {sortie}</span>"
-msgstr "<span style='color:#4c4'>shown on {sortie}</span>"
+msgid "affiché sur {sortie}"
+msgstr "shown on {sortie}"
 
 #: pepit/panel/annonces.py pepit/panel/instruments.py
-msgid "<span style='color:#e55'>sortie {sortie} absente</span>"
-msgstr "<span style='color:#e55'>output {sortie} missing</span>"
+msgid "sortie {sortie} absente"
+msgstr "output {sortie} missing"
 
 #: pepit/panel/app.py
 msgid "Profil invalide"
@@ -4870,10 +5254,6 @@ msgstr "Pepit — simulator ({path})"
 #: pepit/panel/app.py
 msgid "Profil :"
 msgstr "Profile:"
-
-#: pepit/panel/app.py
-msgid "Dossier de config/avions/ : cartes, instruments et liaison de cet avion"
-msgstr "Folder in config/avions/: cards, instruments and X-Plane link for this aircraft"
 
 #: pepit/panel/app.py
 msgid "Changer de profil avec l'avion d'X-Plane"
@@ -4918,10 +5298,6 @@ msgstr "X-Plane executable…"
 #: pepit/panel/app.py
 msgid "Adresse d'X-Plane (autre machine du réseau)…"
 msgstr "X-Plane address (another computer on the network)…"
-
-#: pepit/panel/app.py
-msgid "Relire le profil"
-msgstr "Reload profile"
 
 #: pepit/panel/app.py
 msgid "Pepit relit déjà tout seul un fichier du profil modifié dans un éditeur. Ce bouton force la relecture (après avoir corrigé une erreur, par exemple) et rouvre les cartes."
@@ -5056,10 +5432,6 @@ msgid "connecté sur {machine}"
 msgstr "connected to {machine}"
 
 #: pepit/panel/app.py
-msgid "connecté"
-msgstr "connected"
-
-#: pepit/panel/app.py
 msgid "{etat} — avion {avion}"
 msgstr "{etat} — aircraft {avion}"
 
@@ -5080,6 +5452,10 @@ msgid "<b>X-Plane</b> : {etat}"
 msgstr "<b>X-Plane</b>: {etat}"
 
 #: pepit/panel/app.py
+msgid "connecté · {avion}"
+msgstr "connected · {avion}"
+
+#: pepit/panel/app.py
 msgid "<b>Cartes</b> : {ok} / {n} connectée(s)"
 msgstr "<b>Cards</b>: {ok} / {n} connected"
 
@@ -5090,10 +5466,6 @@ msgstr "{carte} ({materiel}): {etat}"
 #: pepit/panel/app.py
 msgid "Détail des périphériques : page Périphériques"
 msgstr "Device details: Devices page"
-
-#: pepit/panel/app.py
-msgid "carte « {carte} » ({materiel}) : {etat}"
-msgstr "card “{carte}” ({materiel}): {etat}"
 
 #: pepit/panel/app.py
 msgid "X-Plane connecté"
@@ -5157,6 +5529,18 @@ msgstr " — output: {sorties}"
 msgid "rien reçu de la carte"
 msgstr "nothing received from the card"
 
+#: pepit/panel/ecran_radar.py
+msgid "en attente d'X-Plane (position de l'avion)"
+msgstr "waiting for X-Plane (aircraft position)"
+
+#: pepit/panel/ecran_radar.py
+msgid "L'aperçu rejoue les trames envoyées à la carte, comme son programme les dessine : ce qu'il montre est ce que montre l'écran."
+msgstr "The preview replays the frames sent to the card, the way its program draws them: what it shows is what the screen shows."
+
+#: pepit/panel/entete.py
+msgid "Détails techniques : carte, produit, état"
+msgstr "Technical details: card, product, state"
+
 #: pepit/panel/instruments.py
 msgid "marche / arrêt"
 msgstr "on / off"
@@ -5198,8 +5582,12 @@ msgid "Repos"
 msgstr "Rest"
 
 #: pepit/panel/instruments.py
-msgid "<span style='color:#4c4'>module {adresse} (type {type})</span> · moteur {moteur}"
-msgstr "<span style='color:#4c4'>module {adresse} (type {type})</span> · motor {moteur}"
+msgid "module {adresse} (type {type})"
+msgstr "module {adresse} (type {type})"
+
+#: pepit/panel/instruments.py
+msgid "moteur {moteur}"
+msgstr "motor {moteur}"
 
 #: pepit/panel/instruments.py
 msgid "Voyants du MCP"
@@ -5216,6 +5604,10 @@ msgstr "radio off"
 #: pepit/panel/instruments.py
 msgid "Appuyez sur une touche du CDU…"
 msgstr "Press a CDU key…"
+
+#: pepit/panel/instruments.py
+msgid "Pour essayer les touches et les voyants sans X-Plane : page Cartes."
+msgstr "To try the keys and lights without X-Plane: Cards page."
 
 #: pepit/panel/instruments.py
 msgid "Écran physique du CDU"
@@ -5273,9 +5665,9 @@ msgstr "(none yet: is X-Plane running?)"
 msgid "Commandes virtuelles (remplacent le matériel)"
 msgstr "Virtual controls (replace the hardware)"
 
-#: pepit/panel/planche.py
-msgid "Mire : valeurs d'essai (cadrage de l'écran)"
-msgstr "Test pattern: test values (screen alignment)"
+#: pepit/panel/outils.py
+msgid "La mire part au matériel telle quelle, même sans X-Plane : de quoi vérifier le branchement, le cadrage et les couleurs. Remplace ce que le simulateur affiche tant que la case est cochée."
+msgstr "The test pattern goes to the hardware as is, even without X-Plane: a way to check wiring, framing and colors. It replaces what the simulator shows while the box is checked."
 
 #: pepit/panel/planche.py
 msgid "Éclairage"

@@ -1,21 +1,15 @@
-"""Couleurs, cellules et petits outils de la vue d'une carte."""
+"""Cellules et petits outils de la vue d'une carte. Les couleurs viennent du thème
+(gui/qss.py) : la vue ne pose que des propriétés (case, allumee, voyant, teinte)."""
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QPushButton
+from PySide6.QtWidgets import QPushButton
 
 from ...hw import nano
+from .. import theme
+from ..briques import CaseEntree
 
-ACTIVE = "#2e9e44"       # vert : entrée actionnée
-REST = "#3a3f47"         # gris : repos
-RECENT = "#f0a020"       # orange : vient de changer
-BANNER = "#f0c040"       # jaune : carte pilotée (écrite) par le cockpit
-READ_BANNER = "#9fd3e0"  # bleu clair : carte seulement lue par le cockpit
-OUT_ON = "#d03030"
-OUT_OFF = "#3a3f47"
 # Délai entre deux trames écrites : le MCP ignore les trames trop rapprochées
 # (10 ms : seules les dernières sont prises ; 50 ms : toutes le sont).
 WRITE_GAP = 0.06
-
 
 
 def nano_pin(i, carte="nano"):
@@ -27,27 +21,38 @@ def nano_tip(i, carte="nano"):
     return nano.conseil_broche(i, carte)
 
 
-class Cell(QLabel):
-    def __init__(self, text, size=34):
-        super().__init__(text)
-        self.setAlignment(Qt.AlignCenter)
-        self.setFixedSize(size, size)
-        self.set_colors(REST)
+def case(numero, texte=None):
+    """Case de la grille d'entrées n° `numero` (objectName entree_n), libellée `texte`
+    (« D2 » sur un Nano) ou son numéro."""
+    c = CaseEntree(numero)
+    if texte is not None:
+        c.setText(texte)
+    return c
 
-    def set_colors(self, bg, border=None):
-        border = border or bg
-        self.setStyleSheet(f"background:{bg}; color:white; font-weight:bold;"
-                           f" border:3px solid {border}; border-radius:4px;")
+
+def voyant(bouton, teinte=None):
+    """Bouton cochable d'un voyant (MCP, radio, DME, CDU) : vert une fois coché, orange
+    (`teinte` « attente ») ou rouge (« erreur »)."""
+    bouton.setCheckable(True)
+    bouton.setProperty("role", "voyant")
+    if teinte:
+        bouton.setProperty("teinte", teinte)
+    return bouton
 
 
 class OutputCell(QPushButton):
+    """Sortie SIOC n° `number` : un clic l'allume ou l'éteint."""
+
     def __init__(self, number):
         super().__init__(str(number))
         self.number = number
         self.on = False
-        self.setFixedSize(34, 34)
+        self.setProperty("role", "sortie")
+        self.setFixedSize(34, 28)
         self.refresh()
 
     def refresh(self):
-        bg = OUT_ON if self.on else OUT_OFF
-        self.setStyleSheet(f"background:{bg}; color:white; font-weight:bold; border-radius:4px;")
+        valeur = "true" if self.on else "false"
+        if self.property("allumee") != valeur:
+            self.setProperty("allumee", valeur)
+            theme.polir(self)

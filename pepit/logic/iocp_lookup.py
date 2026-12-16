@@ -14,7 +14,7 @@ case absente de la page vaut 0 (l'écran affiche un tiret). La clé de page elle
       38000: {vr_18: 125, v2_18: 133, …}
 """
 
-from ..langues import tr, trn
+from ..langues import N_, tr, trn
 from .controls import Control
 
 CHOICES = ("superieur", "proche")
@@ -23,6 +23,23 @@ CHOICES = ("superieur", "proche")
 class IocpLookup(Control):
     type = "iocp_lookup"
     quiet = True
+    ESSAI = N_("Envoyer la première page du livret")
+    _essai = False
+
+    @property
+    def essai(self):
+        return self._essai
+
+    @essai.setter
+    def essai(self, oui):
+        """Mire : la première page du livret ; décochée, celle de la valeur du simulateur."""
+        self._essai = bool(oui)
+        if self._essai:
+            self._montrer(min(self.pages))
+        elif self.reading is not None:
+            self._montrer(self.choose(self.reading))
+        else:
+            self._montrer(None)
 
     def __init__(self, name, source, variables, pages, choix="superieur", **kw):
         super().__init__(name, [], **kw)
@@ -66,13 +83,18 @@ class IocpLookup(Control):
         if name != self.source:
             return
         self.reading = float(value)
-        page = self.choose(self.reading)
+        if not self._essai:
+            self._montrer(self.choose(self.reading))
+
+    def _montrer(self, page):
+        """Envoie la page (None : toutes les cases à 0)."""
         if page == self.page:
             return
         self.page = page
-        content = self.pages[page]
+        content = self.pages[page] if page is not None else {}
         for col, var in self.columns.items():
-            v = int(round(page)) if col == "page" else int(round(float(content.get(col, 0))))
+            v = (int(round(page or 0)) if col == "page"
+                 else int(round(float(content.get(col, 0)))))
             if self.values.get(var) != v:
                 self.values[var] = v
                 self._pending[var] = v
@@ -90,6 +112,8 @@ class IocpLookup(Control):
         return self.value
 
     def summary(self):
+        if self._essai:
+            return tr("page d'essai {page:g}").format(page=self.page)
         if self.page is None:
             return tr("en attente de la masse du simulateur")
         return tr("page {page:g} (masse {masse:.0f})").format(page=self.page, masse=self.reading)

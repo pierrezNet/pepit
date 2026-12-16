@@ -5,22 +5,32 @@ Découpée par sujet : construction, équipements (CDU, radio, DME), cartes Pepi
 import queue
 import time
 
-from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtWidgets import QGroupBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtCore import QEvent, Qt, QTimer, Signal
+from PySide6.QtWidgets import (QBoxLayout, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea,
+                               QVBoxLayout, QWidget)
 
 from ...hw import mastercard, nano
 from ...hw.device import Card
 from .. import erreurs
 from ..envoi import FileEnvoi
 from ..fdbus_view import FdbusView
+from ..briques import EnteteDetail
 from ..journal import Journal
-from ...langues import tr
+from ... import langues
+from ...langues import N_, tr
 
-from .communs import ACTIVE, BANNER, READ_BANNER, RECENT, REST, WRITE_GAP, nano_pin
+from .communs import WRITE_GAP, nano_pin
 from .construction import Construction
 from .equipements import Equipements
 from .nano_vue import VueNano
 from .sorties import Sorties
+
+
+# état de la carte (health) → pastille (gui/briques.ETATS) et mot de l'en-tête
+ETAT_BRIQUE = {"connectée": "ok", "pilotée": "pilote", "lue": "lu", "erreur": "erreur",
+               "attente": "attente"}            # en attente : carte reliée par le cockpit
+MOTS = {"connectée": N_("connectée"), "pilotée": N_("pilotée par le cockpit"),
+        "lue": N_("lue par le cockpit"), "erreur": N_("erreur")}
 
 
 class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
@@ -39,6 +49,9 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
         self.events = None        # abonnement à la carte (partagée avec le cockpit)
         self._drivers = None
         self.problem = None       # texte de l'erreur en cours (ouverture, carte perdue, bus)
+        self.problem_detail = ""  # ce qu'il faut faire : sous le titre de l'encadré rouge
+        self.titre = detected.label.split(" (")[0]   # ou le nom donné (nommer)
+        self.accueil = None
         try:                      # la carte est ouverte par le concentrateur, une seule fois
             self.card, self.open_error = hub.open(detected), None
         except OSError as e:      # PermissionError comprise : affichée par start()
@@ -56,32 +69,84 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
         # trames vers la carte, espacées de WRITE_GAP sans figer l'interface
         self.envoi = FileEnvoi(lambda t: self.card.write(t), lambda e: self._erreur(e),
                                WRITE_GAP, self)
+        self._cadre()
+        self.health_changed.connect(self._maj_entete)
         if not detected.known:
             self._build_passive()
-            return
-        if detected.type.protocol == "fdbus":
+        elif detected.type.protocol == "fdbus":
             self._build_fdbus()
-            return
+        else:
+            self._build_carte()
+        self._maj_entete()
 
+    def _cadre(self):
+        """En-tête (titre, état, détails techniques, bandeau d'aide) au-dessus du contenu."""
         root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+        haut = QWidget()
+        self.haut = QVBoxLayout(haut)
+        self.haut.setContentsMargins(20, 16, 20, 4)
+        self.haut.setSpacing(10)
+        self.entete = EnteteDetail(tr("Détails techniques : chemin, port, VID:PID"))
+        self.haut.addWidget(self.entete)
+        root.addWidget(haut)
+        self.status = QLabel()                     # état de la lecture : dans les détails
+        self.status.setProperty("role", "secondaire")
+        self.status.setWordWrap(True)
+        self.entete.ajouter_detail(self.status)
 
-        self.last = QLabel(tr("Appuyez sur une touche…") if detected.type.protocol == "keys"
-                           else tr("Actionnez un bouton du panneau…"))
-        self.last.setAlignment(Qt.AlignCenter)
-        self.last.setStyleSheet("font-size:22px; font-weight:bold; padding:8px;")
-        root.addWidget(self.last)
+    def _defilant(self):
+        """Contenu sous l'en-tête, qui défile ; rend sa mise en page."""
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        contenu = QWidget()
+        lay = QVBoxLayout(contenu)
+        lay.setContentsMargins(20, 4, 20, 16)
+        lay.setSpacing(12)
+        scroll.setWidget(contenu)
+        self.layout().addWidget(scroll, 1)
+        self._defile = scroll
+        return lay
 
-        top = QHBoxLayout()
-        root.addLayout(top, 1)
+    def _journal(self, lay, titre, attente):
+        """« Journal des trames » et, à droite, le dernier événement (self.last)."""
+        tete = QHBoxLayout()
+        nom = QLabel(titre)
+        nom.setProperty("role", "section")
+        tete.addWidget(nom)
+        tete.addStretch()
+        self.last = QLabel(attente)
+        self.last.setProperty("role", "secondaire")
+        tete.addWidget(self.last)
+        lay.addLayout(tete)
+        self.log = Journal(monospace=True)
+        self.log.setMinimumHeight(160)
+        lay.addWidget(self.log, 1)
+
+    def _build_carte(self):
+        """Carte connue : entrées à gauche, axes, sorties, afficheurs, voyants à droite,
+        journal des trames dessous."""
+        detected = self.detected
+        corps = self._defilant()
+        # deux colonnes, l'une sous l'autre quand la place manque (assistant ouvert, petit
+        # écran) : jamais de colonne coupée ni de défilement de côté
+        top = QBoxLayout(QBoxLayout.LeftToRight)
+        top.setSpacing(28)
+        corps.addLayout(top)
+        gauche = QVBoxLayout()
+        top.addLayout(gauche)
 
         # Nano ou D1 mini : selon la présentation reçue par la carte, sinon par le sondeur
         is_nano = detected.type.protocol == "pepit_nano"
         self.carte = (((getattr(self.card, "nano", None) or {}).get("carte")
                        or nano.carte_de(detected.info.hid_name)) if is_nano else None)
-        top.addWidget(self._build_keys() if detected.type.protocol == "keys"
-                      else self._build_entrees())
+        gauche.addWidget(self._build_keys() if detected.type.protocol == "keys"
+                         else self._build_entrees())
+        gauche.addStretch()
         side = QVBoxLayout()
-        top.addLayout(side)
+        top.addLayout(side, 1)
         abox = self._build_axes()
         side.addWidget(abox)
         abox.setVisible(bool(self.axes))
@@ -105,53 +170,63 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
         if detected.type.out_protocol == "radio_airbus":
             side.addWidget(self._build_radio())
 
-        # --- journal
-        side.addWidget(QLabel(tr("Journal")))
-        self.log = Journal()
-        side.addWidget(self.log, 1)
+        side.addStretch()
+        self._colonnes = (top, gauche, side)
+        self._defile.viewport().installEventFilter(self)
+        self._ajuster_colonnes()
+        self._journal(corps, tr("Journal des trames"),
+                      tr("Appuyez sur une touche…") if detected.type.protocol == "keys"
+                      else tr("Actionnez un bouton du panneau…"))
 
-        self.status = QLabel()
-        root.addWidget(self.status)
+    def _ajuster_colonnes(self):
+        """Côte à côte si les deux colonnes tiennent dans la largeur visible, sinon empilées."""
+        top, gauche, side = self._colonnes
+        marges = top.parentWidget().layout().contentsMargins() if top.parentWidget() else None
+        dispo = self._defile.viewport().width() - (marges.left() + marges.right() if marges else 0)
+        besoin = gauche.minimumSize().width() + top.spacing() + side.minimumSize().width()
+        sens = QBoxLayout.LeftToRight if besoin <= dispo else QBoxLayout.TopToBottom
+        if top.direction() != sens:
+            top.setDirection(sens)
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Resize and getattr(self, "_defile", None) is not None \
+                and obj is self._defile.viewport() and getattr(self, "_colonnes", None):
+            self._ajuster_colonnes()
+        return super().eventFilter(obj, event)
 
     # ------------------------------------------------------------------ FDBUS (jauges EFDE)
     def _build_fdbus(self):
         """Bus des jauges : tout l'onglet est dans gui/fdbus_view.py."""
-        root = QVBoxLayout(self)
         self.fd_view = FdbusView(self.card, self)
         self.fd_view.driven = self.driven
-        root.addWidget(self.fd_view)
+        self.layout().addWidget(self.fd_view, 1)
+        self.entete.boite_details.removeWidget(self.status)
+        self.status.deleteLater()
         self.last, self.log, self.status = self.fd_view.last, self.fd_view.log, self.fd_view.status
 
     def _build_passive(self):
         """Carte d'un fabricant connu mais modèle non pris en charge : trames brutes seulement."""
-        root = QVBoxLayout(self)
-        info = self.detected.info
-        msg = QLabel(tr(
-            "<h3>{nom}</h3>"
-            "<p>Produit « {produit} » de {fabricant}, port {port},"
-            " {chemin}.</p><p>Ce modèle n'est pas encore pris en charge : la carte est"
-            " ouverte en <b>écoute seule</b>, rien ne lui est envoyé. Les trames qu'elle émet"
-            " d'elle-même s'affichent ci-dessous (les répétitions identiques sont regroupées).</p>"
-        ).format(nom=self.detected.label, produit=info.product, fabricant=info.manufacturer,
-                 port=info.usb_port, chemin=info.path))
+        corps = self._defilant()
+        msg = QLabel(tr("Ce modèle n'est pas encore pris en charge : la carte est ouverte en"
+                        " <b>écoute seule</b>, rien ne lui est envoyé. Les trames qu'elle émet"
+                        " d'elle-même s'affichent ci-dessous (les répétitions identiques sont"
+                        " regroupées)."))
         msg.setWordWrap(True)
-        root.addWidget(msg)
-        self.last = QLabel(tr("En attente de trames…"))
-        self.last.setStyleSheet("font-size:18px; font-weight:bold; padding:6px;")
-        root.addWidget(self.last)
-        self.log = Journal()
-        root.addWidget(self.log, 1)
-        self.status = QLabel()
-        root.addWidget(self.status)
+        corps.addWidget(msg)
+        self._journal(corps, tr("Journal des trames"), tr("En attente de trames…"))
 
     # ------------------------------------------------------------------ première fois
     def montrer_accueil(self, texte, actions, compris):
         """Encadré « Nouvelle carte : et maintenant ? » en haut de la vue : le texte, des
         boutons [(libellé, action)], et « Compris » qui le ferme pour de bon (`compris`)."""
-        cadre = QGroupBox(tr("Nouvelle carte : et maintenant ?"))
-        cadre.setStyleSheet("QGroupBox { border:2px solid #3b82f6; border-radius:6px;"
-                            " margin-top:10px; padding:8px; }")
+        cadre = QFrame()
+        cadre.setObjectName("bandeau_aide")
         lay = QVBoxLayout(cadre)
+        lay.setContentsMargins(14, 10, 10, 10)
+        lay.setSpacing(6)
+        titre = QLabel(tr("Nouvelle carte : et maintenant ?"))
+        titre.setProperty("role", "element_nom")
+        lay.addWidget(titre)
         aide = QLabel(texte)
         aide.setWordWrap(True)
         aide.setTextFormat(Qt.RichText)
@@ -163,6 +238,7 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
             ligne.addWidget(b)
         ligne.addStretch()
         ok = QPushButton(tr("Compris"))
+        ok.setProperty("role", "discret")
 
         def fermer():
             cadre.hide()
@@ -170,34 +246,28 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
         ok.clicked.connect(fermer)
         ligne.addWidget(ok)
         lay.addLayout(ligne)
-        self.layout().insertWidget(0, cadre)
+        self.haut.addWidget(cadre)
         self.accueil = cadre
 
     # ------------------------------------------------------------------ cycle de vie
     def start(self):
-        self.banner = QLabel()
-        self.banner.setWordWrap(True)
-        self.banner.setStyleSheet(f"background:{BANNER}; color:#111; padding:6px;"
-                                  " font-weight:bold;")
-        self.banner.hide()
-        self.layout().insertWidget(0, self.banner)
         try:
             if self.open_error is not None:
                 raise self.open_error
         except PermissionError:
-            self._set_problem(tr("accès refusé (règle udev manquante)"))
             self.status.setText(tr(
                 "Accès refusé à {chemin} : installez la règle udev"
                 " (voir udev/99-pepit.rules) puis débranchez/rebranchez la carte."
             ).format(chemin=self.detected.info.path))
-            self.status.setStyleSheet("color:#e55; font-weight:bold;")
+            self._set_problem(tr("accès refusé (règle udev manquante)"), self.status.text())
             if not self.detected.known:
                 self.last.setText(tr("Accès refusé (règle udev manquante)"))
             return
         except OSError as e:
             self.status.setText(tr("Impossible d'ouvrir {chemin} : {erreur}").format(
                 chemin=self.detected.info.path, erreur=e))
-            self._set_problem(tr("impossible d'ouvrir : {erreur}").format(erreur=e))
+            self._set_problem(tr("impossible d'ouvrir : {erreur}").format(erreur=e),
+                              tr("Débranchez puis rebranchez la carte, puis « Actualiser »."))
             return
         self.status.setText(tr("{nom} — {chemin} — en attente de l'état…").format(
             nom=self.card.name, chemin=self.detected.info.path))
@@ -230,30 +300,40 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
             return "lue", tr("lue par le cockpit")
         return "connectée", tr("connectée")
 
-    def _set_problem(self, text):
-        if text != self.problem:
-            self.problem = text
+    def _set_problem(self, text, detail=""):
+        """Le problème en cours (None : plus rien) : pastille rouge et encadré de
+        l'en-tête, avec `detail` (ce qu'il faut faire) sous son titre."""
+        if (text, detail) != (self.problem, self.problem_detail):
+            self.problem, self.problem_detail = text, detail if text else ""
             self.health_changed.emit()
+
+    def nommer(self, titre):
+        """Le nom donné à la carte dans la page Périphériques (titre de l'en-tête)."""
+        self.titre = titre
+        self._maj_entete()
+
+    def _maj_entete(self):
+        etat, _detail = self.health()
+        precision = {"pilotée": tr("le cockpit remplace ce que vous écrivez ici par ses"
+                                   " propres sorties"),
+                     "lue": tr("le cockpit voit les mêmes boutons et axes qu'ici")}.get(etat, "")
+        probleme = None
+        if self.problem:
+            probleme = (self.problem[:1].upper() + self.problem[1:], self.problem_detail)
+        info = self.detected.info
+        details = tr("{carte}\n{chemin}, port {port}, VID:PID {vidpid}\n"
+                     "produit « {produit} » de {fabricant}").format(
+            carte=self.detected.label, chemin=info.path, port=info.usb_port,
+            vidpid=info.vid_pid, produit=info.product, fabricant=info.manufacturer)
+        self.entete.regler(self.titre, ETAT_BRIQUE[etat], langues.tr(MOTS[etat]), precision,
+                           details, probleme)
 
     def _show_drivers(self):
         drivers = self.hub.drivers(self.card)
         if drivers == self._drivers:
             return
         self._drivers = drivers
-        self.health_changed.emit()
-        if "cockpit" in drivers and self.card.type.send_init:
-            self.banner.setText(tr("Carte pilotée par le cockpit (page Simulateur) : ce que vous"
-                                   " écrivez ici sera remplacé par ses propres sorties."))
-            self.banner.setStyleSheet(f"background:{BANNER}; color:#111; padding:6px;"
-                                      " font-weight:bold;")
-            self.banner.show()
-        elif "cockpit" in drivers:            # rien n'est écrit à cette carte : simple rappel
-            self.banner.setText(tr("Carte lue par le cockpit (page Simulateur) : il voit les"
-                                   " mêmes boutons et axes qu'ici."))
-            self.banner.setStyleSheet(f"background:{READ_BANNER}; color:#111; padding:6px;")
-            self.banner.show()
-        else:
-            self.banner.hide()
+        self.health_changed.emit()          # en-tête : « pilotée » ou « lue par le cockpit »
 
     # ------------------------------------------------------------------ événements
     def _poll(self):
@@ -276,7 +356,8 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
 
     def handle(self, ev):
         if ev.kind == "error":
-            self._set_problem(tr("carte perdue : {erreur}").format(erreur=ev.value))
+            self._set_problem(tr("carte perdue : {erreur}").format(erreur=ev.value),
+                              tr("Rebranchez la carte, puis « Actualiser »."))
         elif ev.kind == "init_failed":
             self._set_problem(tr("bus : {erreur}").format(erreur=ev.value))
         elif ev.kind == "ready":
@@ -375,23 +456,27 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
         return v != self.rest[i]
 
     def _paint(self, i):
-        bg = ACTIVE if self._is_actuated(i) else REST
-        self.cells[i].set_colors(bg, RECENT if self.changed_at[i] else None)
+        self.cells[i].regler("change" if self.changed_at[i] else
+                             "active" if self._is_actuated(i) else "repos")
         rest = "?" if self.rest is None else self.rest[i]
         self.cells[i].setToolTip(tr("Entrée {n} — valeur {valeur}, repos {repos} —"
                                     " actionnée {fois} fois").format(
             n=i, valeur=self.state[i], repos=rest, fois=self.counts[i]))
 
     def surligner(self, entrees, duree=2500):
-        """Encadre en bleu les cases de ces entrées quelques secondes (liste des
-        assignations : où est branchée cette commande)."""
-        bleu = "#3b82f6"
-        for i in entrees:
-            if 0 <= i < len(self.cells):
-                bg = ACTIVE if self._is_actuated(i) else REST
-                self.cells[i].set_colors(bg, bleu)
-        QTimer.singleShot(duree, lambda: [self._paint(i) for i in entrees
-                                          if 0 <= i < len(self.cells)])
+        """Contour accent sur les cases de ces entrées, quelques secondes (liste des
+        assignations : où est branchée cette commande ; duree=None : jusqu'à
+        effacer_surlignage)."""
+        cases = [self.cells[i] for i in entrees if 0 <= i < len(self.cells)]
+        for c in cases:
+            c.cibler(True)
+        if duree is not None:
+            QTimer.singleShot(duree, self, lambda: [c.cibler(False) for c in cases])
+        return bool(cases)
+
+    def effacer_surlignage(self):
+        for c in self.cells:
+            c.cibler(False)
 
     def nom_entree(self, i):
         """« 14 (D5) » sur un Nano Pepit, « 14 » ailleurs."""

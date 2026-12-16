@@ -6,6 +6,8 @@ pepit-cartes
 
 La page Cartes, le banc de test, montre les cartes **telles qu'elles sont**, sans logique ni simulateur. C'est l'outil pour vérifier un câblage, trouver le numéro d'une entrée ou d'une sortie, et diagnostiquer une pièce.
 
+La barre de la page porte **« Suivre la carte actionnée »**, **« Voir les assignations… »**, **« Assigner une commande… »** et **« Actualiser »**.
+
 ## La liste des cartes
 
 Le **clic droit** sur une carte de la liste propose ce qu'on peut en faire : assigner une commande, voir ses assignations, la programmer (carte Arduino au programme générique), la renommer.
@@ -40,6 +42,8 @@ La liste change avec le profil chargé.
 - **Les axes** analogiques, en direct.
 - **Les sorties**. Leur écriture est verrouillée tant que la case « Autoriser l'écriture » n'est pas cochée.
 
+Les entrées sont à gauche, le reste à droite ; quand la place manque (assistant ouvert, petit écran), les deux colonnes passent l'une sous l'autre. **« Détails techniques »**, sous le nom de la carte, donne son chemin, son port et son VID:PID.
+
 Selon la carte, la vue propose en plus :
 
 | Carte | Ce que propose la vue |
@@ -56,11 +60,11 @@ Selon la carte, la vue propose en plus :
 
 ## Assigner une commande, sans YAML
 
-« Assigner une commande… » (en haut de la page) relie une commande de la carte affichée à X-Plane. L'assignation s'écrit dans le profil affiché en tête de la page (« Profil : c172 (C172) — changer ») : c'est celui de la page Simulateur, et « changer » y mène. Trois étapes :
+« Assigner une commande… » (dans la barre de la page) relie une commande de la carte affichée à X-Plane. L'assignation s'écrit dans le profil chargé, celui de la barre du haut de la fenêtre ; l'assistant le rappelle à son étape 1, dans un encadré orange quand ce profil n'est pas celui de l'avion chargé dans X-Plane. Trois étapes, numérotées en haut de la fenêtre (**Actionner · Choisir · Vérifier**) ; « Précédent » et « Suivant » en bas à droite :
 
 1. **Actionnez la commande.** Pepit reconnaît l'entrée et le type : un interrupteur reste basculé, un poussoir revient seul, un encodeur se tourne de quelques crans vers la droite, un sélecteur se parcourt position par position. Pour un interrupteur, dites dans quelle position il est maintenant (ON ou OFF) : c'est ce qui fixe le sens. Un interrupteur basculé puis remis vite ressemble à un appui de poussoir : si Pepit se trompe, corrigez avec « C'est : un interrupteur / un poussoir ». La différence compte : un poussoir envoie sa commande à chaque appui et rien au relâchement, un interrupteur envoie celle de chaque position. Pepit signale aussi une entrée déjà utilisée par le profil.
 2. **Choisissez ce qu'elle fait.** Une recherche par mots-clés (« landing light », « transpondeur ») dans les fonctions du [dictionnaire](../configuration/dictionnaire.md) d'abord, puis dans les commandes et les datarefs de l'avion chargé, lus dans X-Plane. La valeur actuelle s'affiche pour un dataref. Selon le type : la commande de la position OFF (proposée d'office), les valeurs ON et OFF, le nom et la valeur de chaque position d'un sélecteur, le minimum, le maximum et le pas d'un encodeur. Un encodeur peut aussi envoyer une **commande par cran** : choisir une commande (`…_up`), et l'assistant trouve celle de l'autre sens (`…_down`, `RheostatUp09` → `RheostatDn09`). **« Changements par cran »** : 1 pour le MCP OpenCockpits, 4 pour un module KY-040 (proposé d'office sur un Nano Pepit).
-3. **Vérifiez et enregistrez.** Le YAML est montré avant d'être écrit ; « Essayer » l'envoie à X-Plane. « Enregistrer » l'ajoute à `assignations.yaml` dans le dossier de l'avion (et la carte à `config/materiel.yaml` si elle n'y est pas encore), puis recharge le profil : la commande fonctionne aussitôt. **« Assigner une autre commande »** revient alors à l'étape 1.
+3. **Vérifiez et enregistrez.** Sous le nom de la commande, **« Ce qui sera écrit »** montre le changement de `assignations.yaml` ligne à ligne, avant de l'écrire : en vert ce qui s'ajoute, en rouge l'ancienne affectation que la nouvelle remplace. « Essayer » l'envoie à X-Plane. **« Enregistrer »**, en bas à droite, l'écrit dans le dossier de l'avion (et la carte dans `config/materiel.yaml` si elle n'y est pas encore), puis recharge le profil : la commande fonctionne aussitôt. **« Assigner une autre commande »** revient alors à l'étape 1.
 
 <figure markdown>
 ![Étape 1 : l'interrupteur basculé est reconnu (entrée 3), avec sa position](../assets/images/assistant-1-actionner.png)
@@ -74,10 +78,10 @@ Selon la carte, la vue propose en plus :
 
 <figure markdown>
 ![Étape 3 : le YAML montré avant d'être écrit, puis enregistré](../assets/images/assistant-3-enregistrer.png){ width="620" }
-<figcaption>Étape 3 : le YAML est montré avant d'être écrit ; « Essayer » l'envoie à X-Plane, « Enregistrer » l'écrit et la commande marche aussitôt.</figcaption>
+<figcaption>Étape 3 : ce qui sera écrit est montré avant ; « Essayer » l'envoie à X-Plane, « Enregistrer » l'écrit et la commande marche aussitôt.</figcaption>
 </figure>
 
-**D'où vient chaque résultat.** Une étiquette le dit, et trois cases filtrent la liste (le choix est retenu) :
+**D'où vient chaque résultat.** Chaque ligne donne le nom (en police à chasse fixe), la description, et à droite son origine et sa sorte (« X-Plane · commande »). Trois cases filtrent la liste (le choix est retenu) :
 
 | Étiquette | Origine |
 |---|---|
@@ -102,7 +106,7 @@ Une entrée ne sert qu'à une commande :
 
 **Les valeurs qui bougent.** Certains boutons d'avion n'ont pas de commande, seulement un dataref (FUEL PUMP du C172, ENGINES START du 146) : un clic dans le cockpit 3D ne déclenche alors rien que Pepit puisse voir. Tapez un ou deux mots du bouton, en anglais (« fuel pump », « start »), puis actionnez-le **à la souris** dans le cockpit 3D d'X-Plane : Pepit écoute tout seul les datarefs de la recherche, et ceux qui bougent s'affichent dans l'encadré **« Ce qui a bougé »**, épinglé au-dessus des résultats, le plus récent en tête. Ils sont marqués « ★ a bougé (0 → 1) », ou « a bougé, revenu à 0 » pour un bouton à ressort ; un clic en choisit un. Pas de bouton à presser : l'écoute suit la recherche, et ce qui a déjà bougé reste affiché quand on la change. Pendant la première seconde et demie, ce qui bouge tout seul (température, carburant…) est écarté. Un dataref en lecture seule y apparaît aussi (il aide à comprendre ce que fait le bouton), avec la mention « lecture seule ». Seuls les datarefs de la recherche sont écoutés, 60 au plus (ceux de l'avion d'abord), jamais tout l'avion : lire en masse les valeurs d'un avion peut le faire planter. Au-delà de 60, la ligne d'état le dit : précisez la recherche. Un élément choisi reste choisi quand la liste se met à jour.
 
-**Si X-Plane ne répond pas** à l'ouverture de l'assistant (X-Plane pas lancé, avion en cours de chargement), une ligne orange le dit : seules les fonctions de Pepit sont alors proposées, et les clics dans le cockpit 3D ne sont pas vus. L'assistant réessaie tout seul toutes les 5 secondes ; tout revient dès qu'X-Plane répond.
+**Si X-Plane ne répond pas** à l'ouverture de l'assistant (X-Plane pas lancé, avion en cours de chargement), un encadré orange le dit : seules les fonctions de Pepit sont alors proposées, et les clics dans le cockpit 3D ne sont pas vus. L'assistant réessaie tout seul toutes les 5 secondes ; tout revient dès qu'X-Plane répond.
 
 **Les valeurs reprises du cockpit 3D.** Pour un interrupteur ou un poussoir qui écrit un dataref, et pour chaque position d'un sélecteur, Pepit propose les valeurs vues pendant l'écoute plutôt que 0 et 1. Les datarefs des avions ne valent pas toujours 0 et 1 : `thranda/electrical/StarterSw` vaut 1 au repos et 2 actionné. Pour un sélecteur, les valeurs sont prises dans l'ordre où le cockpit 3D les a prises : tournez le sélecteur du cockpit 3D comme celui du cockpit, dans l'ordre. Le bouton **« Relever »** de chaque ligne vérifie une valeur : mettez la commande du cockpit 3D dans cette position, cliquez, et Pepit lit la valeur actuelle du dataref (une seule lecture).
 
@@ -113,6 +117,8 @@ Pour un poussoir, **« Répéter tant que le bouton est enfoncé »** (cochée d
 Un poussoir peut aussi **écrire une valeur tant qu'on appuie** quand l'avion n'a pas de commande pour ce bouton, seulement un dataref. C'est le cas d'ENGINES START du 146 : `thranda/electrical/StartEngineSw` vaut 2 pendant l'appui et 1 une fois relâché. L'écoute remplit ces deux valeurs. « Essayer » se maintient appuyé.
 
 Dans les résultats de la recherche, la description vient d'abord : « Rudder right » braque la gouverne, « Yaw trim right » est le trim.
+
+À droite de la fenêtre, le panneau de l'assistant (replié par défaut) suivra la même règle que dans la fenêtre de Pepit : il arrive dans une prochaine version, et le menu ⋯ → « Assistant » le retire.
 
 `assignations.yaml` reste un fichier ordinaire, qu'on peut ouvrir pour aller plus loin ; ses commentaires ne sont pas conservés quand l'assistant y ajoute une commande.
 

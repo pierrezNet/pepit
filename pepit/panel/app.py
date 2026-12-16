@@ -10,13 +10,13 @@ import sys
 import time
 
 from PySide6.QtCore import QSettings, Qt, QTimer, Signal
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QGridLayout,
-                               QHBoxLayout, QInputDialog, QLabel, QMainWindow, QMenu,
-                               QPushButton, QScrollArea, QSplitter, QStackedWidget,
-                               QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QFrame,
+                               QGridLayout, QHBoxLayout, QInputDialog, QLabel, QMainWindow,
+                               QMenu, QPushButton, QScrollArea, QSizePolicy, QSplitter,
+                               QStackedWidget, QToolButton, QVBoxLayout, QWidget)
 
 from .. import langues
-from ..gui import erreurs
+from ..gui import erreurs, jetons
 from ..gui.journal import Journal
 from ..langues import N_, tr, trn
 from ..logic import config
@@ -26,10 +26,15 @@ from ..logic.radio_panel import RadioPanel
 from ..logic.sim_controls import Commands, Keypad, SimLeds
 from ..logic.cdu_screen import CduScreen
 from ..logic.ufmc_screen import UfmcScreen
+from ..logic.page_gns430 import Gns430Page
+from ..logic.weather_radar import WeatherRadar
 
 from .annonces import AnnoncesWidget
+from .ecran_radar import RadarWidget
 from .planche import PlancheWidget
-from .sommaire import COULEURS, Sommaire, legende
+from .entete import EnteteInstrument
+from .outils import couleur as couleur_jeton
+from .sommaire import ETAT_BRIQUE, Sommaire, couleur, legende
 
 from ..logic import sommaire
 from ..logic.annunciator_panel import AnnunciatorPanel
@@ -67,6 +72,9 @@ class _ListeProfils(QComboBox):
 class PanelWindow(QMainWindow):
     # profil changé (choix dans la liste, avion chargé, autre lanceur) : chemin du dossier
     profile_changed = Signal(str)
+    # pour la coque de Pepit (barre du haut, pied) : relire etat_barre(), journal_etat()
+    barre_changee = Signal()
+    journal_change = Signal()
 
     def __init__(self, path, hub=None):
         super().__init__()
@@ -86,8 +94,16 @@ class PanelWindow(QMainWindow):
 
         central = QWidget()
         self.root = QVBoxLayout(central)
+        self.root.setContentsMargins(0, 0, 0, 0)
+        self.root.setSpacing(0)
+        # profil, X-Plane, cartes : dans la barre du haut de Pepit (coque) ; ici seulement
+        # quand la page tourne seule (python -m pepit.panel)
+        self.barre_profil = QWidget()
+        profil_lay = QVBoxLayout(self.barre_profil)
+        profil_lay.setContentsMargins(12, 8, 12, 8)
         tools = QHBoxLayout()
-        tools.addWidget(QLabel(tr("Profil :")))
+        self.profile_label = QLabel(tr("Profil :"))
+        tools.addWidget(self.profile_label)
         self.profile_box = _ListeProfils(self._fill_profiles)
         self.profile_box.setToolTip(tr("Dossier de config/avions/ : cartes, instruments et"
                                        " liaison de cet avion"))
@@ -100,6 +116,7 @@ class PanelWindow(QMainWindow):
                                 " reste, quel que soit l'avion."))
         self.auto.setChecked(self.settings.value("simulateur/profil_auto", True, bool))
         self.auto.toggled.connect(lambda on: self.settings.setValue("simulateur/profil_auto", on))
+        self.auto.toggled.connect(lambda _on: self.barre_changee.emit())
         tools.addWidget(self.auto)
         self.nouveau_btn = QPushButton(tr("Nouveau profil…"))
         self.nouveau_btn.setToolTip(tr("Crée le profil de l'avion chargé dans X-Plane :"
@@ -107,6 +124,15 @@ class PanelWindow(QMainWindow):
         self.nouveau_btn.clicked.connect(self.nouveau_profil)
         tools.addWidget(self.nouveau_btn)
         tools.addStretch()
+        # barre de la page : ce qui ne vaut que pour le simulateur
+        self.barre_page = QWidget()
+        self.barre_page.setObjectName("barre_page")
+        self.barre_page.setAttribute(Qt.WA_StyledBackground, True)
+        self.barre_page.setFixedHeight(jetons.ESPACES["barre_page"])
+        page_lay = QHBoxLayout(self.barre_page)
+        page_lay.setContentsMargins(jetons.ESPACES["marge_panneau"], 0,
+                                    jetons.ESPACES["marge_panneau"], 0)
+        page_lay.setSpacing(8)
         self.realigner_btn = QPushButton(tr("Réaligner le cockpit"))
         self.realigner_btn.setToolTip(tr("Renvoie à X-Plane la position de tout le matériel"
                                          " du cockpit (interrupteurs, leviers…), comme à la"
@@ -114,7 +140,7 @@ class PanelWindow(QMainWindow):
                                          " exemple."))
         self.realigner_btn.setEnabled(False)
         self.realigner_btn.clicked.connect(self.realigner)
-        tools.addWidget(self.realigner_btn)
+        page_lay.addWidget(self.realigner_btn)
         self.xplane_btn = QPushButton(tr("Lancer X-Plane"))
         self.xplane_btn.clicked.connect(self.launch_xplane)
         tools.addWidget(self.xplane_btn)
@@ -127,23 +153,29 @@ class PanelWindow(QMainWindow):
         menu.addAction(tr("Exécutable d'X-Plane…"), self._pick_xplane)
         menu.addAction(tr("Adresse d'X-Plane (autre machine du réseau)…"), self.regler_adresse)
         pick.setMenu(menu)
-        tools.addWidget(pick)
-        reload_btn = QPushButton(tr("Relire le profil"))
-        reload_btn.setToolTip(tr("Pepit relit déjà tout seul un fichier du profil modifié dans"
-                                 " un éditeur. Ce bouton force la relecture (après avoir corrigé"
-                                 " une erreur, par exemple) et rouvre les cartes."))
-        reload_btn.clicked.connect(self.load)
-        tools.addWidget(reload_btn)
-        self.root.addLayout(tools)
+        page_lay.addWidget(pick)
+        page_lay.addStretch()
+        self.reglages_btn = pick
+        self.reload_btn = QPushButton(tr("Relire le profil"))
+        self.reload_btn.setToolTip(tr("Pepit relit déjà tout seul un fichier du profil modifié"
+                                      " dans un éditeur. Ce bouton force la relecture (après"
+                                      " avoir corrigé une erreur, par exemple) et rouvre les"
+                                      " cartes."))
+        self.reload_btn.clicked.connect(self.load)
+        tools.addWidget(self.reload_btn)
+        profil_lay.addLayout(tools)
         self.cards_label = QLabel()
         self.cards_label.setTextFormat(Qt.RichText)
         self.cards_label.setWordWrap(True)
-        self.root.addWidget(self.cards_label)
+        profil_lay.addWidget(self.cards_label)
+        self.root.addWidget(self.barre_profil)
+        self.root.addWidget(self.barre_page)
 
         # les instruments : une liste à gauche (elle défile, quel que soit leur nombre),
         # la vue de l'instrument choisi à droite
         self.pages = {}                   # instrument -> sa vue
         self.sommaire = Sommaire()
+        self.sommaire.setProperty("role", "cote")
         self.sommaire.choisi.connect(self._choisir)
         self.sommaire.setContextMenuPolicy(Qt.CustomContextMenu)
         self.sommaire.customContextMenuRequested.connect(self._menu_instrument)
@@ -152,15 +184,15 @@ class PanelWindow(QMainWindow):
         side_lay = QVBoxLayout(side)
         side_lay.setContentsMargins(0, 0, 0, 0)
         side_lay.addWidget(self.sommaire, 1)
-        legend = QLabel(legende())
-        legend.setWordWrap(True)
-        legend.setStyleSheet("padding:2px 4px;")
-        side_lay.addWidget(legend)
+        self.legende_label = QLabel(legende())
+        self.legende_label.setWordWrap(True)
+        self.legende_label.setStyleSheet("padding:2px 4px;")
+        side_lay.addWidget(self.legende_label)
         self.split = QSplitter(Qt.Horizontal)
         self.split.addWidget(side)
         self.split.addWidget(self.stack)
         self.split.setStretchFactor(1, 1)
-        self.split.setSizes([240, 960])
+        self.split.setSizes([250, 950])
         state = self.settings.value("simulateur/separateur")
         if state is not None:
             self.split.restoreState(state)
@@ -185,10 +217,71 @@ class PanelWindow(QMainWindow):
         self.tick = QTimer(self, interval=20, timeout=self._step)
         self.retry = QTimer(self, interval=2000, timeout=self._connect)
         self.watch = QTimer(self, interval=2000, timeout=self._watch_xplane)
+        self._barre = {"xplane": None, "cartes": ("attente", "—", "")}
+        self._cible = None                # ligne repérée par l'assistant (surligner)
         self._fill_profiles()
         self._watch_xplane()
         self.watch.start()
         self.load()
+
+    # ------------------------------------------------------------ dans la coque de Pepit
+    def dans_la_coque(self):
+        """La fenêtre de Pepit montre profil, état d'X-Plane et des cartes, « Relire le
+        profil », « Lancer X-Plane », la légende et le bouton du journal pour toutes les
+        pages : la page cache les siens. Rend le journal, que la coque place sous les pages
+        (il reste tenu ici : _log, _show_log)."""
+        for w in (self.barre_profil, self.legende_label, self.log_btn):
+            w.hide()
+        self.root.removeWidget(self.log)
+        return self.log
+
+    def etat_barre(self):
+        """{"xplane": (état, valeur courte, infobulle) ou None sans X-Plane dans le profil,
+        "cartes": (état, « 3 / 11 », infobulle)} ; états de gui/briques.ETATS."""
+        return dict(self._barre)
+
+    def liste_profils(self):
+        """[(texte, chemin ou None pour un titre de rubrique, choisi)], relue sur le disque
+        (menu du profil de la barre du haut)."""
+        self._fill_profiles()
+        box = self.profile_box
+        return [(box.itemText(i), box.itemData(i), i == box.currentIndex())
+                for i in range(box.count())]
+
+    def choisir_profil(self, chemin):
+        if chemin and not profiles.same(chemin, self.path):
+            self.set_profile(chemin)
+
+    def surligner(self, cible):
+        """Repère de l'assistant : « instrument » ou « instrument.élément ». La vue de
+        l'instrument s'affiche ; la ligne de l'élément prend la barre accent. Faux si rien ne
+        porte ce nom."""
+        self.effacer_surlignage()
+        inst, _, element = str(cible).partition(".")
+        if inst not in self.pages:
+            return False
+        self.sommaire.choisir(inst)
+        if not element:
+            return True
+        w = self.widgets.get((inst, element))
+        if not hasattr(w, "cibler"):
+            return False
+        w.cibler(True)
+        self._cible = w
+        self.pages[inst].ensureWidgetVisible(w)
+        return True
+
+    def effacer_surlignage(self):
+        if self._cible is not None:
+            try:
+                self._cible.cibler(False)
+            except RuntimeError:                    # vue détruite (profil relu)
+                pass
+            self._cible = None
+
+    def journal_etat(self):
+        """(déplié, messages arrivés depuis qu'il est replié)."""
+        return self.log_btn.isChecked(), self._unseen
 
     # ------------------------------------------------------------ profils
     def _fill_profiles(self):
@@ -218,12 +311,14 @@ class PanelWindow(QMainWindow):
             path = self.profile_box.itemData(i)
             if path and profiles.same(path, self.path):
                 self.profile_box.setCurrentIndex(i)
+                self.barre_changee.emit()
                 return
         absent = not os.path.isdir(self.path if os.path.isabs(self.path)
                                    else os.path.join(profiles.ROOT, self.path))
         self.profile_box.addItem(self.path + (tr("  — dossier introuvable") if absent else ""),
                                  self.path)              # dossier hors de config/avions, ou parti
         self.profile_box.setCurrentIndex(self.profile_box.count() - 1)
+        self.barre_changee.emit()
 
     def _profile_chosen(self, index):
         path = self.profile_box.itemData(index)
@@ -266,7 +361,9 @@ class PanelWindow(QMainWindow):
         manque = bool(plane) and profiles.profile_for(plane, self.profiles) is None
         self.nouveau_btn.setText(tr("Créer le profil du {plane}…").format(plane=plane) if manque
                                  else tr("Nouveau profil…"))
-        self.nouveau_btn.setStyleSheet("font-weight:bold; color:#f0c040;" if manque else "")
+        self.nouveau_btn.setStyleSheet(
+            f"font-weight:bold; color:{couleur_jeton('etat_attente')};" if manque else "")
+        self.barre_changee.emit()
 
     def nouveau_profil(self):
         """Crée le profil de l'avion chargé dans X-Plane (ou d'un code OACI saisi) et le
@@ -353,6 +450,7 @@ class PanelWindow(QMainWindow):
             self.xplane_btn.setText(tr("Lancer X-Plane"))
             self.xplane_btn.setEnabled(True)
             self.xplane_btn.setToolTip(path)
+        self.barre_changee.emit()
 
     def launch_xplane(self):
         path = self.xplane_path()
@@ -383,6 +481,7 @@ class PanelWindow(QMainWindow):
     def _clear_body(self):
         """Retire les vues des instruments ; rend l'instrument affiché (pour le retrouver)."""
         current = self.sommaire.choix() or self.settings.value("simulateur/instrument")
+        self.effacer_surlignage()
         self.sommaire.remplir([])
         for w in self.pages.values():
             self.stack.removeWidget(w)
@@ -455,17 +554,21 @@ class PanelWindow(QMainWindow):
             page = QWidget()
             scroll = QScrollArea()                 # défilement si la fenêtre est trop petite
             scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QFrame.NoFrame)
             scroll.setWidget(page)
-            keypad = next((c for c in inst.controls.values() if isinstance(c, Keypad)), None)
-            has_screen = any(isinstance(c, (CduScreen, UfmcScreen)) for c in inst.controls.values())
             outer = QVBoxLayout(page)
-            entete = QLabel()                      # nom, carte et son état (_show_status)
-            entete.setTextFormat(Qt.RichText)
-            entete.setWordWrap(True)
+            outer.setContentsMargins(20, 16, 20, 16)
+            outer.setSpacing(12)
+            entete = EnteteInstrument()            # nom, carte et son état (_show_status)
             outer.addWidget(entete)
             self._entetes[inst.id] = (entete, inst)
-            lay = QGridLayout()
-            g = 0                    # rang parmi les commandes rangées en trois colonnes
+            elements = QFrame()                    # un élément par ligne : nom, valeur
+            elements.setProperty("role", "elements")
+            elements.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)
+            elements_lay = QVBoxLayout(elements)
+            elements_lay.setContentsMargins(0, 0, 0, 0)
+            elements_lay.setSpacing(0)
+            lay = QGridLayout()                    # les vues sur toute la largeur
             for k, (name, ctrl) in enumerate(inst.controls.items()):
                 try:
                     if isinstance(ctrl, RjAutopilot):          # sur toute la largeur, sous les afficheurs
@@ -474,11 +577,14 @@ class PanelWindow(QMainWindow):
                     elif isinstance(ctrl, RadioPanel):
                         w = RadioWidget(ctrl)
                         lay.addWidget(w, k // 3, 0, 1, 3)
-                    elif isinstance(ctrl, (CduScreen, UfmcScreen)):   # façade : LSK de part et d'autre
-                        w = CduScreenWidget(ctrl, keypad)
-                        lay.addWidget(w, 40, 0, 1, 3, Qt.AlignHCenter)
+                    elif isinstance(ctrl, (CduScreen, UfmcScreen)):   # l'écran et son réglage
+                        w = CduScreenWidget(ctrl)
+                        lay.addWidget(w, 40, 0, 1, 3)
+                    elif isinstance(ctrl, (WeatherRadar, Gns430Page)):   # copie de l'écran
+                        w = RadarWidget(ctrl)
+                        lay.addWidget(w, 45 + k, 0, 1, 3)
                     elif isinstance(ctrl, Keypad):
-                        w = KeypadWidget(ctrl, show_lsk=not has_screen)
+                        w = KeypadWidget(ctrl)      # lecture seule : essais en page Cartes
                         lay.addWidget(w, 50 + k, 0, 1, 3)
                     elif isinstance(ctrl, Planche):             # sur toute la largeur
                         web = cockpit.cards[inst.card].product == "WEB"
@@ -496,16 +602,17 @@ class PanelWindow(QMainWindow):
                     elif ctrl.type == "modes":               # sur toute la largeur
                         w = ModesWidget(ctrl)
                         lay.addWidget(w, 30, 0, 1, 3)
-                    else:
-                        w = (DmeWidget(ctrl) if isinstance(ctrl, DmeIndicator)
-                             else GaugeWidget(ctrl) if isinstance(ctrl, Gauge) else ControlWidget(ctrl))
-                        lay.addWidget(w, g // 3, g % 3)   # les commandes sur toute la largeur
-                        g += 1                             # ne comptent pas (sinon : trous)
+                    elif isinstance(ctrl, DmeIndicator):        # réplique de l'écran
+                        w = DmeWidget(ctrl)
+                        lay.addWidget(w, 20 + k, 0, 1, 3)
+                    else:                                       # un élément : une ligne
+                        w = GaugeWidget(ctrl) if isinstance(ctrl, Gauge) else ControlWidget(ctrl)
+                        elements_lay.addWidget(w)
                 except Exception as e:                    # une vue en défaut n'empêche pas
                     w = None                               # les autres de s'afficher
                     erreur = QLabel(tr("⚠ {nom} : affichage impossible ({type} : {erreur})")
                                     .format(nom=name, type=type(e).__name__, erreur=e))
-                    erreur.setStyleSheet("color:#e55;")
+                    erreur.setStyleSheet(f"color:{couleur_jeton('etat_erreur')};")
                     erreur.setWordWrap(True)
                     lay.addWidget(erreur, 90 + k, 0, 1, 3)
                     self._log(tr("⚠ {instrument}.{nom} : affichage impossible ({erreur})")
@@ -514,6 +621,8 @@ class PanelWindow(QMainWindow):
                 if w is None:
                     continue
                 self.widgets[(inst.id, name)] = w
+            if elements_lay.count():
+                outer.addWidget(elements)
             outer.addLayout(lay)
             outer.addStretch()
             self.stack.addWidget(scroll)
@@ -557,31 +666,33 @@ class PanelWindow(QMainWindow):
                 etat = tr("en attente (lancez X-Plane)")
             else:
                 etat = tr("en attente de X-Plane sur {machine}").format(machine=machine)
-            pastille = COULEURS[sommaire.OK if self.engine.sim_connected else sommaire.ABSENTE]
+            relie = self.engine.sim_connected
+            pastille = couleur(sommaire.OK if relie else sommaire.ABSENTE)
             parts.append(f"<span style='color:{pastille}'>●</span> "
                          + tr("<b>X-Plane</b> : {etat}").format(etat=etat))
+            court = ((tr("connecté · {avion}").format(avion=plane) if plane else tr("connecté"))
+                     if relie else tr("en attente"))
+            self._barre["xplane"] = ("ok" if relie else "attente", court,
+                                     html.unescape(etat))
+        else:
+            self._barre["xplane"] = None
         ok, n = sommaire.resume_cartes(status)
-        couleur = COULEURS[sommaire.OK if ok == n else sommaire.ATTENTE if ok else sommaire.ABSENTE]
-        parts.append(f"<span style='color:{couleur}'>●</span> "
+        etat_cartes = sommaire.OK if ok == n else sommaire.ATTENTE if ok else sommaire.ABSENTE
+        parts.append(f"<span style='color:{couleur(etat_cartes)}'>●</span> "
                      + tr("<b>Cartes</b> : {ok} / {n} connectée(s)").format(ok=ok, n=n))
         self.cards_label.setText(" &nbsp;&nbsp;&nbsp; ".join(parts))
-        self.cards_label.setToolTip(
-            "\n".join(tr("{carte} ({materiel}) : {etat}")
-                      .format(carte=cid, materiel=cockpit.cards[cid].product,
-                              etat=self.engine.etat_affiche(st))
-                      for cid, st in status.items())
-            + "\n\n" + tr("Détail des périphériques : page Périphériques"))
+        detail = ("\n".join(tr("{carte} ({materiel}) : {etat}")
+                            .format(carte=cid, materiel=cockpit.cards[cid].product,
+                                    etat=self.engine.etat_affiche(st))
+                            for cid, st in status.items())
+                  + "\n\n" + tr("Détail des périphériques : page Périphériques"))
+        self.cards_label.setToolTip(detail)
+        self._barre["cartes"] = (ETAT_BRIQUE[etat_cartes], f"{ok} / {n}", detail)
+        self.barre_changee.emit()
         self.sommaire.mettre_a_jour(sommaire.lignes(cockpit, status, self.engine.etat_affiche))
         for entete, inst in self._entetes.values():
-            st = status.get(inst.card, "non trouvée")
-            couleur = COULEURS[sommaire.etat(st)]
-            entete.setText(f"<span style='font-size:large'><b>{html.escape(inst.label)}</b></span><br>"
-                           f"<span style='color:{couleur}'>●</span> "
-                           + tr("carte « {carte} » ({materiel}) : {etat}").format(
-                               carte=html.escape(inst.card),
-                               materiel=html.escape(
-                                   sommaire.materiel(cockpit.cards[inst.card].product)),
-                               etat=html.escape(self.engine.etat_affiche(st))))
+            entete.regler(sommaire.entete(inst, cockpit, status.get(inst.card),
+                                          self.engine.etat_affiche))
 
     def _step(self):
         if not self.engine:
@@ -627,6 +738,7 @@ class PanelWindow(QMainWindow):
         n = self._unseen
         new = " (" + trn("{n} nouveau", "{n} nouveaux", n).format(n=n) + ")" if n else ""
         self.log_btn.setText(tr("Journal de la logique métier") + new)
+        self.journal_change.emit()
 
     def closeEvent(self, event):
         if self.engine:

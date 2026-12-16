@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QComboBox, QGridLayout, QGroupBox, QLabel, QSlider
 
 from .. import langues
 from ..hw import screens
-from ..langues import N_, tr
+from ..langues import tr
 
 from .annonces import AnnoncesWidget
 from ..logic.planche import MODES_LUMIERE, eclat
@@ -62,9 +62,7 @@ class PlancheWidget(AnnoncesWidget):
     réglage de l'écran physique, comme le panneau d'annonces ; l'écran se redessine de
     lui-même, environ 30 fois par seconde, pour que les aiguilles glissent."""
 
-    ECHELLE = 1.1
     DESSIN = staticmethod(dessiner)
-    ESSAI = N_("Mire : valeurs d'essai (cadrage de l'écran)")
 
     def __init__(self, ctrl, page=None):
         super().__init__(ctrl, page)

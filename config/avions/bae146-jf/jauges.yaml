@@ -3,6 +3,8 @@
 # l'étalonnage de son cadran (config/fdbus.yaml). Ici, on dit seulement quelle valeur
 # du simulateur elle indique (« fonction: », voir config/dictionnaire/xplane.yaml).
 # `scale` multiplie la valeur reçue (ex. un rapport 0-1 → degrés).
+# `course` (degrés, 270 par défaut) et `rotation` (degrés, sens horaire) règlent le cadran
+# que dessine la page Simulateur : angle parcouru par l'aiguille, et position du cadran.
 # Une seule appli pilote le bus : fermer le banc de test avant de lancer le panneau.
 
 instruments:
@@ -14,6 +16,7 @@ instruments:
         type: gauge
         gauge: Vitesse verticale
         fonction: vitesse_verticale
+        rotation: -90                 # dessin de la page Simulateur : le zéro à 9 heures
       volets:
         type: gauge
         gauge: Volets

@@ -24,14 +24,15 @@ montre alors ce que règlent les encodeurs :
 Formats de Python entre accolades ({nom:7.3f}, {nom:05.0f}, {nom}). Tant qu'une valeur n'est
 pas connue (X-Plane absent), elle s'affiche en tirets, sur la largeur de son format.
 Caractères de l'écran : → ← ° et ↔ ; les autres hors ASCII deviennent « ? ».
-Seules les lignes qui changent partent vers la carte.
+Seules les lignes qui changent partent vers la carte. Mire (case de la page Simulateur) :
+chaque valeur remplie de 8, même sans X-Plane.
 """
 
 import re
 import string
 
 from ..hw import nano
-from ..langues import tr, trn
+from ..langues import N_, tr, trn
 from .controls import Control
 
 _LARGEUR = re.compile(r"^[^\d]*(\d+)")
@@ -45,9 +46,18 @@ class _Absent:
         return "-" * (int(m.group(1)) if m else 3)
 
 
+class _Essai:
+    """Mire : des 8 à la largeur du format (tous les points des chiffres)."""
+
+    def __format__(self, spec):
+        m = _LARGEUR.match(spec or "")
+        return "8" * (int(m.group(1)) if m else 3)
+
+
 class LcdText(Control):
     type = "lcd_text"
     quiet = True
+    ESSAI = N_("Remplir les valeurs de 8 (mire de l'écran)")
 
     def __init__(self, name, lignes, valeurs=None, echelles=None, largeur=16, **kw):
         super().__init__(name, [], **kw)
@@ -98,8 +108,11 @@ class LcdText(Control):
 
     def rendre(self):
         """Les lignes telles qu'elles s'affichent maintenant."""
-        champs = {k: (self.connues[k] if k in self.connues and self.sim_connected else _Absent())
-                  for k in self.valeurs}
+        if self.essai:
+            champs = {k: _Essai() for k in self.valeurs}
+        else:
+            champs = {k: (self.connues[k] if k in self.connues and self.sim_connected
+                          else _Absent()) for k in self.valeurs}
         out = []
         for modele in self.lignes:
             try:

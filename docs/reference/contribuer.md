@@ -8,10 +8,12 @@
 ## Tests
 
 ```sh
-.venv/bin/python -m unittest discover -s tests -t .
+QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -t .
 ```
 
-Les tests n'ont besoin ni des cartes ni d'X-Plane : ils rejouent des captures réelles (`tests/data/`) et simulent le simulateur.
+Les tests n'ont besoin ni des cartes ni d'X-Plane : ils rejouent des captures réelles (`tests/data/`) et simulent le simulateur. Les fenêtres se construisent hors écran (`offscreen`), avec des réglages Qt dans un dossier jetable : un test ne touche jamais aux réglages de votre Pepit.
+
+**Jamais de vrai matériel dans un test ni dans une capture d'écran.** Ouvrir le port série d'un Arduino le redémarre. `tests/test_largeurs.sans_materiel()` remplace tout ce qui ouvre un port (série, Nano, IOCP, serveur de la tablette) et le sondeur des Nano : à reprendre pour toute fenêtre qui charge un vrai profil.
 
 ## Structure du projet
 
@@ -28,8 +30,9 @@ pepit/diag/     bruit, assistants de test des entrées et des sorties
 pepit/logic/    configuration, dictionnaire des fonctions, types de commandes, moteur
 pepit/langues/  langue de l'interface : tr(), traductions (en.po), glossaire, extracteur
 pepit/sim/      liaison X-Plane (UDP et API web), lancement d'X-Plane
-pepit/gui/      pages Cartes (banc de test) et Périphériques
-pepit/panel/    page Simulateur (le cockpit, écran physique du CDU)
+pepit/gui/      coque de la fenêtre, thème (jetons, feuille de style), briques, galerie,
+                assistant d'assignation, pages Cartes (banc de test) et Périphériques
+pepit/panel/    page Simulateur (le cockpit, écrans, aperçus et mires)
 tests/          tests unitaires et captures réelles
 udev/           règle d'accès aux cartes, assistant d'autorisation et sa règle polkit
 ```
@@ -39,6 +42,57 @@ udev/           règle d'accès aux cartes, assistant d'autorisation et sa règl
 **L'affichage n'affiche que.** Les protocoles et les calculs vivent dans `pepit/hw/`, la logique et la liaison au simulateur dans `pepit/logic/` et le YAML. Les fenêtres (`gui/`, `panel/`) ne font qu'afficher et appeler ces fonctions. Les cartes Arduino suivent la même règle : elles dessinent ce qu'on leur envoie, les données restent dans le YAML.
 
 Si une fenêtre a besoin d'un calcul, il descend d'abord dans `hw/` ou `logic/`, avec un test.
+
+## L'interface : thème et briques
+
+Les couleurs, tailles de texte et espacements sont des **jetons** (`pepit/gui/jetons.py`), en deux thèmes, sombre et clair. La feuille de style (`pepit/gui/qss.py`) ne cite que des jetons (`@accent`, `@px_rayon`) ; une fenêtre ne donne jamais de couleur en dur, elle pose un rôle (`setProperty("role", "principal")`, `"secondaire"`, `"alerte"`…) que la feuille de style habille. Ce qui ne se fait pas en feuille de style se dessine avec les jetons du thème en cours (`theme.couleur("accent")`) : pastilles d'état, lignes de listes, cadrans, avant / après d'un fichier. Ces pièces communes sont dans `pepit/gui/briques.py`.
+
+Pour voir chaque composant dans ses états, en sombre et en clair :
+
+```sh
+.venv/bin/python -m pepit.gui.galerie            # ou : … galerie clair
+```
+
+Les tests vérifient les contrastes des jetons, et que la fenêtre entière tient dans l'écran de référence, 1280 × 800, en français et en anglais (`tests/test_largeurs.py`).
+
+### Captures d'écran
+
+Pour voir une modification d'un coup d'œil, ou refaire les images de la doc :
+
+```sh
+.venv/bin/python -m tests.captures                       # tout, dans reports/captures/
+.venv/bin/python -m tests.captures --langues en --themes clair --quoi assistant
+.venv/bin/python -m tests.captures --reduire             # PNG en 256 couleurs, comme la doc
+```
+
+En une dizaine de secondes, sans matériel ni X-Plane, le script capture :
+
+- **`fenetre`** : les trois pages dans la fenêtre de 1280 × 800, avec le profil `bae146-jf`. Chaque page est prise avec l'assistant replié, puis ouvert avec une réponse d'exemple ;
+- **`assistant`** : les trois étapes de l'assistant d'assignation (poussoir sur l'entrée 6, commande du phare anticollision).
+
+Les images sont prises en français et en anglais, en sombre et en clair, et nommées `fenetre-en-clair-cartes-assistant.png`, `assistant-fr-sombre-2-choisir.png`, etc.
+
+Le script ne lit ni n'écrit rien chez vous : réglages Qt jetables, profils copiés, ports et serveurs remplacés comme dans les tests. `reports/` n'est pas suivi par git. Recopiez à la main dans `docs/assets/images/` les images voulues. `--reduire` passe par Pillow, celui du venv ou à défaut celui du `python3` du système.
+
+## Ajouter un écran ou une jauge : sa mire
+
+Tout type d'instrument qui envoie une image ou des valeurs au matériel (écran, jauge, afficheur) a une **mire d'essai** : une image ou des valeurs connues, envoyées par une case de sa vue dans la page Simulateur, même sans X-Plane. Dans la classe du type (`pepit/logic/`) :
+
+- `ESSAI = N_("…")` : le libellé de la case ;
+- `essai` : vrai pendant la mire (une propriété si cocher doit déclencher quelque chose) ;
+- `sans_essai` : la raison pour laquelle la case est grisée, ou `None`.
+
+La vue pose la case avec `panel/outils.case_essai(ctrl)`. `tests/test_mires.py` échoue si un nouveau type d'écran ou de jauge n'a pas sa mire.
+
+## Le volet de l'assistant
+
+Le panneau de droite affiche ce que lui donne un **fournisseur** (`pepit/logic/assistant.py`, sans Qt) : des messages, des propositions de modification d'un fichier, des suggestions. Une proposition n'écrit rien sans « Appliquer », et refuse d'écrire si le fichier a changé depuis. Un mot d'un message écrit `[[13|entree_13]]` s'affiche « 13 » encadré ; cliqué, la page affichée le montre (`page.surligner("entree_13")`).
+
+Aucun assistant n'est branché pour l'instant. Pour voir le panneau avec des exemples, dont les propositions portent sur des copies jetables (le profil n'est jamais modifié) :
+
+```sh
+PEPIT_ASSISTANT=factice bin/pepit-simulateur
+```
 
 ## Ajouter une carte
 

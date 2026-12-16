@@ -313,6 +313,24 @@ def enregistrer(dossier, cid, nom, spec):
     l'assistant y avait mise sur les mêmes entrées est remplacée (une entrée ne sert qu'à
     une commande). Retourne (nom final, noms remplacés)."""
     chemin, data = _lire(dossier)
+    final, remplacees = _ajouter(data, cid, nom, spec)
+    _ecrire(chemin, data)
+    return final, remplacees
+
+
+def avant_apres(dossier, cid, nom, spec):
+    """Ce qu'enregistrer() ferait, sans rien écrire : (texte du fichier avant, ou None
+    s'il n'existe pas ; texte après ; nom final ; noms remplacés)."""
+    chemin, data = _lire(dossier)
+    avant = None
+    if os.path.exists(chemin):
+        with open(chemin, encoding="utf-8") as f:
+            avant = f.read()
+    final, remplacees = _ajouter(data, cid, nom, spec)
+    return avant, _texte(data), final, remplacees
+
+
+def _ajouter(data, cid, nom, spec):
     instruments = data.setdefault("instruments", {})
     iid = f"assignations_{cid}"
     inst = instruments.setdefault(iid, {"label": f"Assignations ({cid})", "card": cid,
@@ -326,7 +344,6 @@ def enregistrer(dossier, cid, nom, spec):
     while final in controls:
         final, k = f"{nom}_{k}", k + 1
     controls[final] = spec
-    _ecrire(chemin, data)
     return final, remplacees
 
 
@@ -349,10 +366,14 @@ def _lire(dossier):
         return chemin, yaml.safe_load(f) or {}
 
 
+def _texte(data):
+    return ENTETE + yaml.safe_dump(data, allow_unicode=True, sort_keys=False,
+                                   default_flow_style=False)
+
+
 def _ecrire(chemin, data):
     with open(chemin + ".tmp", "w", encoding="utf-8") as f:
-        f.write(ENTETE)
-        yaml.safe_dump(data, f, allow_unicode=True, sort_keys=False, default_flow_style=False)
+        f.write(_texte(data))
     os.replace(chemin + ".tmp", chemin)
 
 
@@ -490,5 +511,5 @@ def apercu(nom, spec):
 
 
 __all__ = ["construire", "carte_du_profil", "entrees_utilisees", "ajouter_carte",
-           "enregistrer", "apercu", "liste", "resume", "supprimer", "AssignError",
+           "enregistrer", "avant_apres", "apercu", "liste", "resume", "supprimer", "AssignError",
            "COMMANDE", "DATAREF", "FONCTION"]

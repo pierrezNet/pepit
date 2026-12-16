@@ -1,20 +1,21 @@
 """Ce qui est propre aux cartes Pepit (Nano, D1 mini) : programme, console série, écran."""
 
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QGridLayout, QGroupBox,
-                               QHBoxLayout, QLabel, QLineEdit, QPushButton, QRadioButton,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QGridLayout, QHBoxLayout,
+                               QLabel, QLineEdit, QPushButton, QRadioButton, QWidget)
 
 from ... import langues
 from ...hw import nano
 from ...langues import N_, tr
 from ..journal import Journal
+from .construction import section
 
 
 class VueNano:
     # ------------------------------------------------------------------ programme du Nano
     def _build_programme(self):
-        box = QGroupBox(tr("Programme de la carte"))
-        lay = QHBoxLayout(box)
+        box, vlay = section(tr("Programme de la carte"))
+        lay = QHBoxLayout()
+        vlay.addLayout(lay)
         self.programme_etat = QLabel()
         self.programme_etat.setWordWrap(True)
         lay.addWidget(self.programme_etat, 1)
@@ -50,8 +51,7 @@ class VueNano:
     def _build_console(self):
         """Lignes échangées avec la carte (programme générique), et une ligne à lui envoyer :
         pour comprendre ce qu'elle dit (« ? » : se présenter)."""
-        box = QGroupBox(tr("Console série"))
-        lay = QVBoxLayout(box)
+        box, lay = section(tr("Console série"))
         self.console = Journal(max_lignes=200, heure=True, en_bas=True, hauteur=140,
                                monospace=True)
         lay.addWidget(self.console)
@@ -103,8 +103,7 @@ class VueNano:
         """Écran d'un Nano Pepit : LCD 16 × 2 à module I2C (trouvé tout seul), LCD 16 × 2
         en direct (RS, E, DB4 à DB7) ou 12864 en série (RS, R/W, E ; PSB à la masse). Les
         broches choisies ici sont gardées dans config/nano.yaml pour cette prise USB."""
-        box = QGroupBox(tr("Écran"))
-        lay = QVBoxLayout(box)
+        box, lay = section(tr("Écran"))
         self.ecran_etat = QLabel()
         self.ecran_etat.setWordWrap(True)
         lay.addWidget(self.ecran_etat)

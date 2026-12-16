@@ -3,9 +3,11 @@ tablette, écran du PC) : la page Cartes ne peut pas l'ouvrir comme une carte US
 montre son état, ce que le cockpit en sait, et propose un essai (tout lui renvoyer)."""
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtWidgets import QGroupBox, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 
 from ..langues import tr
+from .briques import EnteteDetail
+from .carte import ETAT_BRIQUE
 
 
 class RelaisView(QWidget):
@@ -16,38 +18,38 @@ class RelaisView(QWidget):
         self.cid, self.ctx = cid, contexte
         self._etat = ("erreur", "")
         lay = QVBoxLayout(self)
-        self.titre = QLabel()
-        f = self.titre.font()
-        f.setPointSize(f.pointSize() + 6)
-        f.setBold(True)
-        self.titre.setFont(f)
-        self.titre.setAlignment(Qt.AlignCenter)
-        lay.addWidget(self.titre)
+        lay.setContentsMargins(20, 16, 20, 16)
+        lay.setSpacing(12)
+        self.entete = EnteteDetail(tr("Détails techniques : liaison, instruments"))
+        lay.addWidget(self.entete)
         aide = QLabel(tr("Cette carte est reliée par le cockpit (page Simulateur), pas par le"
                          " câble USB comme les cartes du haut de la liste : Pepit ne peut pas"
                          " la tester entrée par entrée. Voici ce que le cockpit en sait."))
+        aide.setProperty("role", "secondaire")
         aide.setWordWrap(True)
         lay.addWidget(aide)
-        boite = QGroupBox(tr("État"))
-        bl = QVBoxLayout(boite)
-        self.etat = QLabel()
+        self.etat = QLabel()                    # l'état complet, tel que le cockpit le dit
         self.etat.setWordWrap(True)
-        self.etat.setStyleSheet("font-size:16px; font-weight:bold;")
-        bl.addWidget(self.etat)
-        self.details = QLabel()
-        self.details.setWordWrap(True)
-        self.details.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        bl.addWidget(self.details)
-        lay.addWidget(boite)
+        self.etat.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        lay.addWidget(self.etat)
         self.essai = QPushButton(tr("Tout lui renvoyer (essai)"))
         self.essai.setToolTip(tr("Renvoie tout ce que le cockpit affiche sur cette carte :"
                                  " l'image du radar, les valeurs d'un afficheur"))
         self.essai.clicked.connect(self._renvoyer)
         lay.addWidget(self.essai, 0, Qt.AlignLeft)
         self.resultat = QLabel()
+        self.resultat.setProperty("role", "secondaire")
         lay.addWidget(self.resultat)
         lay.addStretch()
         self.timer = QTimer(self, interval=1000, timeout=self.rafraichir)
+
+    @property
+    def titre(self):
+        return self.entete.titre
+
+    @property
+    def details(self):
+        return self.entete.details
 
     def start(self):
         self.rafraichir()
@@ -62,24 +64,27 @@ class RelaisView(QWidget):
     def rafraichir(self):
         c = self._carte()
         if c is None:
-            self.titre.setText(self.cid)
-            self.etat.setText(tr("Plus dans le profil chargé."))
-            self.details.clear()
+            self.entete.regler(self.cid, "debranche", tr("plus dans le profil chargé"))
+            self.etat.clear()
             self.essai.hide()
             nouveau = ("erreur", tr("plus dans le profil"))
         else:
-            self.titre.setText(c["id"])
-            self.etat.setText(c["etat_affiche"] or "—")
+            relie = c["etat"].startswith("connectée")
+            etat = ("pilotée" if relie else
+                    "attente" if c["etat"].startswith("en attente") else "erreur")
             lignes = [tr("Liaison : {liaison} (produit {produit})").format(
                 liaison=c["liaison"], produit=c["produit"])]
             if c["instruments"]:
                 lignes.append(tr("Instruments : {liste}").format(
                     liste=", ".join(c["instruments"])))
             lignes += c["details"]
-            self.details.setText("\n".join(lignes))
+            self.entete.regler(c["id"], ETAT_BRIQUE[etat],
+                               tr("reliée par le cockpit") if relie else
+                               tr("en attente") if etat == "attente" else tr("pas reliée"),
+                               c["liaison"], "\n".join(lignes))
+            self.etat.setText(c["etat_affiche"] or "—")
             self.essai.setVisible(c["renvoyable"])
-            relie = c["etat"].startswith("connectée")
-            nouveau = ("pilotée" if relie else "erreur", c["etat_affiche"])
+            nouveau = (etat, c["etat_affiche"])
         if nouveau != self._etat:
             self._etat = nouveau
             self.health_changed.emit()

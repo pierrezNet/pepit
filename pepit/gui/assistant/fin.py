@@ -1,5 +1,6 @@
 """Étape 3 de l'assistant : aperçu du YAML, « Essayer » (logic/essai) et enregistrement."""
 
+import html
 import logging
 import os
 import time
@@ -7,14 +8,17 @@ import time
 from dataclasses import replace
 
 from PySide6.QtCore import QTimer
-from PySide6.QtGui import QFont
-from PySide6.QtWidgets import (QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
-                               QPushButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from ...langues import tr
-from ...logic import assign, essai
+from ...logic import assign, diff, essai
+from .. import jetons
+from ..briques import VueDiff
 
 from .communs import _usb
+from .vues import Encadre, dire
+
+ESP = jetons.ESPACES
 
 log = logging.getLogger(__name__)
 
@@ -24,41 +28,60 @@ class Fin:
     def _page_fin(self):
         w = QWidget()
         lay = QVBoxLayout(w)
-        form = QFormLayout()
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(ESP["entre_blocs"])
+        ligne = QHBoxLayout()
+        ligne.setSpacing(ESP["entre_blocs"])
+        nom_titre = QLabel(tr("Nom de la commande"))
+        nom_titre.setProperty("role", "secondaire")
         self.nom = QLineEdit()
-        form.addRow(tr("Nom de la commande :"), self.nom)
-        lay.addLayout(form)
-        self.ou = QLabel()
-        self.ou.setWordWrap(True)
+        nom_titre.setBuddy(self.nom)
+        ligne.addWidget(nom_titre)
+        ligne.addWidget(self.nom, 1)
+        lay.addLayout(ligne)
+        ecrit = QLabel(tr("Ce qui sera écrit"))
+        ecrit.setProperty("role", "section")
+        lay.addSpacing(4)
+        lay.addWidget(ecrit)
+        self.ou = Encadre()                 # la carte sera aussi ajoutée à materiel.yaml
         lay.addWidget(self.ou)
-        self.yaml = QPlainTextEdit()
-        self.yaml.setReadOnly(True)
-        self.yaml.setFont(QFont("monospace"))
-        lay.addWidget(self.yaml, 1)
+        self.vue_diff = VueDiff()
+        lay.addWidget(self.vue_diff)
+        self.essai_note = QLabel(tr("Essayez avant d'enregistrer : le bouton envoie la commande"
+                                    " à X-Plane."))
+        self.essai_note.setProperty("role", "discret")
+        self.essai_note.setWordWrap(True)
+        lay.addWidget(self.essai_note)
         actions = QHBoxLayout()
+        actions.setSpacing(8)
         self.essai_on = QPushButton(tr("Essayer"))
         self.essai_off = QPushButton(tr("Essayer OFF"))
+        for b in (self.essai_on, self.essai_off):
+            b.setAutoDefault(False)
         self.essai_on.pressed.connect(self._essai_appui)        # poussoir : tant qu'on
         self.essai_on.released.connect(self._essai_relache)     # appuie (trim répété)
         self.essai_on.clicked.connect(lambda: None if self._est_poussoir() else self._essayer(True))
         self._essai_timer = QTimer(self, interval=20, timeout=self._essai_repete)
         self.essai_off.clicked.connect(lambda: self._essayer(False))
+        # « Enregistrer » est posé dans le pied de la fenêtre, à la place de « Suivant »
         self.enregistrer_btn = QPushButton(tr("Enregistrer"))
-        self.enregistrer_btn.setDefault(True)
+        self.enregistrer_btn.setProperty("role", "principal")
+        self.enregistrer_btn.setAutoDefault(False)
         self.enregistrer_btn.clicked.connect(self._enregistrer)
         actions.addWidget(self.essai_on)
         actions.addWidget(self.essai_off)
         actions.addStretch()
         self.autre_btn = QPushButton(tr("Assigner une autre commande"))
+        self.autre_btn.setAutoDefault(False)
         self.autre_btn.setToolTip(tr("Retour à l'étape 1, sans fermer l'assistant"))
         self.autre_btn.clicked.connect(lambda: self._aller(0))
         self.autre_btn.hide()
         actions.addWidget(self.autre_btn)
-        actions.addWidget(self.enregistrer_btn)
         lay.addLayout(actions)
         self.resultat = QLabel()
         self.resultat.setWordWrap(True)
         lay.addWidget(self.resultat)
+        lay.addStretch()
         self.nom.textChanged.connect(lambda _t: self._apercu())
         return w
 
@@ -73,33 +96,48 @@ class Fin:
             nom, self.spec = assign.construire(detection, self.cible, options,
                                                self.view.detected.type.active_level)
         except assign.AssignError as e:
-            self.detail.setText(f"<span style='color:#e55'>{e}</span>")
+            dire(self.detail, html.escape(str(e)), "alerte")
             return False
         self.nom.setText(nom)
         d = self.view.detected
-        cid = self._carte()
-        profil = self.ctx.profile_path() if self.ctx else "?"
-        texte = tr("Sera ajoutée à <b>{fichier}</b>").format(
-            fichier=os.path.join(profil, assign.FICHIER))
-        if cid is None:
-            texte += "<br>" + tr("La carte n'est pas encore déclarée : elle sera ajoutée à"
-                                 " config/materiel.yaml (produit {produit}, port {port}).").format(
-                                     produit=d.info.product, port=d.info.usb_port)
-        self.ou.setText(texte)
+        self.ou.regler("" if self._carte() is not None else html.escape(
+            tr("La carte n'est pas encore déclarée : elle sera ajoutée à config/materiel.yaml"
+               " (produit {produit}, port {port}).").format(produit=d.info.product,
+                                                           port=d.info.usb_port)))
         kind = self.detection.kind
         self.essai_on.setText(tr("Essayer ON") if kind == "interrupteur" else
                               tr("Essayer (maintenir appuyé)") if self.spec.get("repeter")
                               or self._poussoir_valeur() else tr("Essayer"))
         self.essai_on.setVisible(kind in ("poussoir", "interrupteur"))
         self.essai_off.setVisible(kind == "interrupteur")
-        self.resultat.clear()
+        self.essai_note.setVisible(kind in ("poussoir", "interrupteur"))
+        dire(self.resultat, "")
         self.autre_btn.hide()
         self._apercu()
         return True
 
     def _apercu(self):
-        if hasattr(self, "spec"):
-            self.yaml.setPlainText(assign.apercu(self.nom.text().strip() or "commande", self.spec))
+        """Ce qu'« Enregistrer » changera dans assignations.yaml (commande remplacée
+        comprise) ; carte pas encore déclarée : la commande seule."""
+        if not hasattr(self, "spec"):
+            return
+        nom = self.nom.text().strip() or "commande"
+        profil = self.ctx.profile_path() if self.ctx else "?"
+        fichier = os.path.join(os.path.basename(os.path.normpath(profil)), assign.FICHIER)
+        cid = self._carte()
+        if cid is None:
+            self.vue_diff.montrer(diff.ajout(assign.apercu(nom, self.spec)),
+                                  tr("Ajout dans"), fichier)
+            return
+        try:
+            avant, apres, _final, remplacees = assign.avant_apres(profil, cid, nom, self.spec)
+        except (OSError, ValueError) as e:     # fichier illisible : on le dira à l'écriture
+            log.warning("aperçu de %s impossible : %s", fichier, e)
+            self.vue_diff.montrer(diff.ajout(assign.apercu(nom, self.spec)),
+                                  tr("Ajout dans"), fichier)
+            return
+        self.vue_diff.montrer(diff.lignes(avant, apres, contexte=2),
+                              tr("Modification de") if remplacees else tr("Ajout dans"), fichier)
 
     def _est_poussoir(self):
         return getattr(self, "spec", {}).get("type") == "commands" or self._poussoir_valeur()
@@ -116,7 +154,7 @@ class Fin:
         """Envoie à X-Plane les actions d'un essai (logic/essai) : l'utilisateur l'a demandé."""
         sim = self.ctx.sim() if self.ctx else None
         if sim is None or not getattr(sim, "connected", False):
-            self.resultat.setText(tr("X-Plane n'est pas relié : rien n'a été envoyé."))
+            dire(self.resultat, tr("X-Plane n'est pas relié : rien n'a été envoyé."), "attention")
             return False
         for a in actions:
             if a[0] == "cmd":
@@ -124,7 +162,7 @@ class Fin:
             else:
                 sim.write(a[1], a[2])
         if message:
-            self.resultat.setText(message)
+            dire(self.resultat, message)
         return True
 
     def _essai_appui(self):
@@ -170,13 +208,13 @@ class Fin:
             nom, remplacees = assign.enregistrer(ctx.profile_path(), cid,
                                                  self.nom.text().strip() or "commande", self.spec)
         except OSError as e:
-            self.resultat.setText(tr("<span style='color:#e55'>Impossible d'écrire : {erreur}</span>")
-                                  .format(erreur=e))
+            dire(self.resultat, html.escape(tr("Impossible d'écrire : {erreur}").format(erreur=e)),
+                 "alerte")
             return
         ctx.reload()
         remplace = " " + tr("Elle remplace : {noms}.").format(noms=', '.join(remplacees)) \
             if remplacees else ""
-        self.resultat.setText(tr("Enregistrée sous « {nom} ».{remplace} Le profil est rechargé :"
+        dire(self.resultat, tr("Enregistrée sous « {nom} ».{remplace} Le profil est rechargé :"
                                  " la commande fonctionne déjà.").format(nom=nom, remplace=remplace))
         self.autre_btn.show()
         self.autre_btn.setFocus()

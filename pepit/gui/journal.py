@@ -13,8 +13,8 @@ class Journal(QListWidget):
         self.max_lignes, self.heure, self.en_bas = max_lignes, heure, en_bas
         if hauteur:
             self.setMaximumHeight(hauteur)
-        if monospace:
-            self.setStyleSheet("font-family: monospace;")
+        if monospace:                       # trames, console : police mono (gui/qss.py)
+            self.setProperty("role", "journal")
 
     def ajouter(self, texte):
         """Ajoute une ligne (précédée de l'heure si demandé), et oublie la plus ancienne."""

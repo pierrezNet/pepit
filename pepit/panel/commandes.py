@@ -2,18 +2,19 @@
 de toute autre commande selon son type (ControlWidget)."""
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
-                               QWidget)
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QPushButton, QWidget
 
 from ..logic.controls import Encoder, OctalDigits, Selector, SpeedEncoder, Switch
 from ..logic.throttle import ThrottleAxis
 from ..logic.lever import LeverAxis
 from ..logic.iocp_outputs import IocpOutputs
 from ..logic.iocp_inputs import IocpInputs
+from ..logic.iocp_lookup import IocpLookup
 
+from ..gui.briques import FenetreAfficheur
 from ..langues import tr
 
-from .outils import LCD, POS_OFF, POS_ON, _titled, readable, virtual_section
+from .outils import LigneElement, _titled, case_essai, readable, virtual_section, voyant
 
 
 class SimLedsWidget(QWidget):
@@ -38,7 +39,7 @@ class SimLedsWidget(QWidget):
 
     def show_value(self, _value):
         for name, on in self.ctrl.led_states().items():
-            self.lamps[name].setStyleSheet(POS_ON if on else POS_OFF)
+            voyant(self.lamps[name], on)
 
 
 class ModesWidget(QWidget):
@@ -49,7 +50,7 @@ class ModesWidget(QWidget):
         self.ctrl = ctrl
         lay = _titled(self, ctrl)
         self.actuel = QLabel(ctrl.value)
-        self.actuel.setStyleSheet("font-size:22px; font-weight:bold; padding:4px;")
+        self.actuel.setProperty("role", "section")
         lay.addWidget(self.actuel)
         ligne = QHBoxLayout()
         self.boutons = {}
@@ -81,7 +82,7 @@ class CommandsWidget(QWidget):
         self.ctrl = ctrl
         lay = _titled(self, ctrl)
         self.last = QLabel("—")
-        self.last.setStyleSheet("font-size:18px; font-weight:bold; padding:4px;")
+        self.last.setProperty("role", "section")
         lay.addWidget(self.last)
         grid = QGridLayout()
         for k, (index, cmd) in enumerate(ctrl.commands.items()):
@@ -101,86 +102,81 @@ class CommandsWidget(QWidget):
                 touches=" + ".join(readable(t) for t in texte.split(" + "))))
 
 
-class ControlWidget(QWidget):
-    """Affichage d'une commande selon son type."""
+class ControlWidget(LigneElement):
+    """Un élément sur sa ligne : nom et description à gauche, à droite sa valeur selon son
+    type (afficheur, voyant ON / OFF, positions d'un sélecteur)."""
 
     def __init__(self, ctrl):
-        super().__init__()
-        self.ctrl = ctrl
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(4, 4, 4, 4)
         out = " → ".join(x for x in (
             ctrl.display and tr("afficheur {nom}").format(nom=ctrl.display),
             ctrl.led and tr("voyant {nom}").format(nom=ctrl.led)) if x)
         sortie = tr(" — sortie : {sorties}").format(sorties=out) if out else ""
-        title = QLabel(f"<b>{ctrl.name}</b> <span style='color:#888'>— {ctrl.describe()}"
-                       f"{sortie}</span>")
-        title.setWordWrap(True)               # sinon la fenêtre s'élargit pour tout afficher
-        lay.addWidget(title)
+        super().__init__(ctrl.name, f"{ctrl.describe()}{sortie}")
+        self.ctrl = ctrl
+        self.afficheur = None
         if isinstance(ctrl, (OctalDigits, Encoder)):
-            self.lcd = QLabel("----")
-            self.lcd.setStyleSheet(LCD if isinstance(ctrl, OctalDigits)
-                                   else LCD.replace("56px", "34px"))
-            self.lcd.setAlignment(Qt.AlignCenter)
-            lay.addWidget(self.lcd)
+            self._afficheur("----")
         elif isinstance(ctrl, Selector):
             row = QHBoxLayout()
+            row.setSpacing(4)
             self.pos = {}
             for name in ctrl.ordre():                  # dans l'ordre du bouton
                 lab = QLabel(name)
-                lab.setStyleSheet(POS_OFF)
+                voyant(lab, False)
                 row.addWidget(lab)
                 self.pos[name] = lab
-            row.addStretch()
-            lay.addLayout(row)
+            self.droite.addLayout(row)
+            self.droite.addStretch()
         elif isinstance(ctrl, Switch):
             self.ind = QLabel("—")
-            self.ind.setStyleSheet(POS_OFF)
-            lay.addWidget(self.ind)
-        elif isinstance(ctrl, IocpOutputs):
-            self.lcd = QLabel(ctrl.summary())
-            self.lcd.setStyleSheet(LCD.replace("56px", "22px"))
-            self.lcd.setWordWrap(True)
-            lay.addWidget(self.lcd)
+            self.ind.setMinimumWidth(64)
+            voyant(self.ind, False)
+            self.droite.addWidget(self.ind, 0, Qt.AlignRight)
+            self.droite.addStretch()
+        elif isinstance(ctrl, (IocpOutputs, IocpLookup)):
+            self._afficheur(ctrl.summary(), petit=True)
+        if ctrl.ESSAI is not None:                     # afficheur ou jauge : sa mire
+            self.essai = case_essai(ctrl)
+            self.gauche.insertWidget(2, self.essai)
         elif isinstance(ctrl, IocpInputs):              # la dernière entrée reçue
-            self.lcd = QLabel(tr("rien reçu de la carte"))
-            self.lcd.setStyleSheet(LCD.replace("56px", "15px"))
-            self.lcd.setMinimumHeight(70)
-            self.lcd.setWordWrap(True)
-            lay.addWidget(self.lcd)
+            self._afficheur(tr("rien reçu de la carte"), petit=True)
         elif isinstance(ctrl, (ThrottleAxis, LeverAxis)):
-            self.lcd = QLabel("— %" if isinstance(ctrl, ThrottleAxis) else "—")
-            self.lcd.setStyleSheet(LCD.replace("56px", "34px"))
-            self.lcd.setAlignment(Qt.AlignCenter)
-            lay.addWidget(self.lcd)
-            self.detail = QLabel(ctrl.summary())
-            lay.addWidget(self.detail)
+            self._afficheur("— %" if isinstance(ctrl, ThrottleAxis) else "—", ctrl.summary())
+
+    def _afficheur(self, valeur, legende="", petit=False):
+        self.afficheur = FenetreAfficheur(valeur, legende)
+        self.lcd = self.afficheur.valeur             # (nom d'avant, gardé)
+        if petit:                                    # du texte plutôt que des chiffres
+            self.lcd.setStyleSheet("font-size:14px; font-weight:normal;")
+            self.lcd.setWordWrap(True)
+        self.droite.addWidget(self.afficheur)
+        self.droite.addStretch()
 
     def show_value(self, value):
+        a = self.afficheur
         if isinstance(self.ctrl, SpeedEncoder):
-            self.lcd.setText(f"IAS {value}" if self.ctrl.mode == "IAS" else f"M .{value:02d}")
+            a.afficher(f"IAS {value}" if self.ctrl.mode == "IAS" else f"M .{value:02d}")
         elif isinstance(self.ctrl, Encoder):
             shown, _ = self.ctrl.shown(value)        # min_digits, blank_when, blank_unless
             width = len(str(self.ctrl.max)) if self.ctrl.leading_zeros else 0
             if shown is None:
-                self.lcd.setText("")
+                self.lcd.setText("")                 # afficheur éteint (blank_when)
             elif isinstance(shown, int) and width:
-                self.lcd.setText(f"{shown:0{width}d}")
+                a.afficher(f"{shown:0{width}d}")
             else:
-                self.lcd.setText(str(shown))
+                a.afficher(str(shown))
         elif isinstance(self.ctrl, OctalDigits):
-            self.lcd.setText(value)
+            a.afficher(value)
         elif isinstance(self.ctrl, Selector):
             for name, lab in self.pos.items():
-                lab.setStyleSheet(POS_ON if name == value else POS_OFF)
+                voyant(lab, name == value)
         elif isinstance(self.ctrl, Switch):
             self.ind.setText("ON" if value else "OFF")
-            self.ind.setStyleSheet(POS_ON if value else POS_OFF)
-        elif isinstance(self.ctrl, IocpOutputs):
-            self.lcd.setText(self.ctrl.summary())
+            voyant(self.ind, bool(value))
+        elif isinstance(self.ctrl, (IocpOutputs, IocpLookup)):
+            a.afficher(self.ctrl.summary())
         elif isinstance(self.ctrl, IocpInputs):
-            self.lcd.setText(str(value))
+            a.afficher(str(value))
         elif isinstance(self.ctrl, (ThrottleAxis, LeverAxis)) and self.ctrl.affichage():
             grand, detail = self.ctrl.affichage()
-            self.lcd.setText(grand)
-            self.detail.setText(detail)
+            a.afficher(grand, detail)

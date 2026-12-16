@@ -3,6 +3,47 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.9.0
+
+**Une nouvelle présentation**
+
+- **Une seule fenêtre pour les trois pages.**
+  - À gauche, un rail : Simulateur, Cartes, Périphériques (toujours Ctrl+1, 2, 3).
+  - En haut, une barre commune à toutes les pages : le profil chargé, l'état d'X-Plane et
+    des cartes, « Relire le profil », « Lancer X-Plane », et un menu **⋯** (mises à jour,
+    thème, langue, rapport de diagnostic, quitter).
+  - En bas, le journal replié et la légende des pastilles, la même partout.
+- **Le profil se choisit d'un clic** sur son nom, en haut. Le même menu porte « Suivre
+  l'avion d'X-Plane » (l'ancienne case « Changer de profil avec l'avion d'X-Plane ») et
+  « Nouveau profil… ».
+- **Mêmes couleurs, mêmes boutons partout**, en sombre comme en clair. Une erreur de
+  carte s'explique dans un encadré rouge, sous le nom de l'instrument.
+- **Rien n'est coupé sur un écran de 1280 × 800**, en français comme en anglais. Quand la
+  place manque, la page Cartes passe ses deux colonnes l'une sous l'autre.
+- **Page Simulateur : chaque écran et chaque jauge a sa mire d'essai**, envoyée au matériel
+  même sans X-Plane :
+  - la mire TEST du radar météo ;
+  - une page à la manière du FMC du 146 sur le CDU ;
+  - les repères d'étalonnage balayés par l'aiguille d'une jauge ;
+  - des valeurs fixes sur la planche et les cartes IOCP (nouvelle clé `essai:`) ;
+  - etc.
+- **La page Simulateur montre ce qui part au matériel** : l'écran du radar tel que la carte
+  le dessine, le cadran de chaque jauge avec son aiguille. Deux réglages facultatifs
+  accordent le dessin au vrai cadran : `course` et `rotation`. L'IVSI du 146 est tourné
+  d'un quart de tour.
+- **Page Périphériques** :
+  - onglets USB et Wi-Fi avec leur nombre ;
+  - « Simulation seule » et « Débranchés » ;
+  - un menu « Colonnes » pour montrer ou cacher des colonnes, retenu pour chaque onglet.
+- **Assistant d'assignation** :
+  - trois étapes nommées en haut : Actionner, Choisir, Vérifier ;
+  - l'origine de chaque résultat dite en clair (« X-Plane · commande ») ;
+  - avant d'enregistrer, **« Ce qui sera écrit »** montre le changement d'`assignations.yaml`
+    ligne à ligne, en vert ce qui s'ajoute, en rouge ce qui est remplacé.
+- **La place de l'assistant IA** : un panneau à droite, replié. Il arrive dans une
+  prochaine version (voir la feuille de route). Menu ⋯ → « Assistant » le retire.
+- Vos profils ne changent pas.
+
 ## 0.8.1
 
 **Une seule icône**

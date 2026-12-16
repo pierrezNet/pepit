@@ -1,31 +1,35 @@
 """Bancs propres à un équipement : clavier du CDU, radio Airbus, voyants du CDU, DME."""
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QCheckBox, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
-                               QLineEdit, QPushButton, QSpinBox, QVBoxLayout)
+from PySide6.QtWidgets import (QCheckBox, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
+                               QPushButton, QSpinBox)
 
 from ...hw import dme, radio_airbus, usbfmc
 from ... import langues
 from ...langues import tr
+from .. import theme
 
-from .communs import ACTIVE, REST
+from .communs import voyant
+from .construction import section
 
 
 class Equipements:
     def _build_keys(self):
         """Touches du CDU, groupées comme sur la façade ; une touche appuyée passe au vert."""
-        box = QGroupBox(tr("Touches du CDU — vert = vient d'être appuyée (la carte n'envoie"
-                           " rien au relâchement)"))
-        lay = QVBoxLayout(box)
+        box, lay = section(tr("Touches du CDU"), tr("vert : vient d'être appuyée (la carte"
+                                                     " n'envoie rien au relâchement)"))
         self.key_cells, self.key_pressed_at = {}, {}
         codes = {name: code for code, name in usbfmc.KEYS.items()}
         for title, names in usbfmc.LAYOUT.items():
-            lay.addWidget(QLabel(f"<b>{langues.tr(title)}</b>"))
+            titre = QLabel(langues.tr(title))
+            titre.setProperty("role", "groupe")
+            lay.addWidget(titre)
             grid = QGridLayout()
             grid.setSpacing(4)
             per_row = 6 if title.startswith("Lignes") else 10
             for k, name in enumerate(names):
                 cell = QLabel(name)
+                cell.setProperty("case", "repos")
                 cell.setAlignment(Qt.AlignCenter)
                 cell.setMinimumSize(44, 30)
                 cell.setWordWrap(True)
@@ -38,15 +42,15 @@ class Equipements:
         return box
 
     def _paint_key(self, code, pressed):
-        bg = ACTIVE if pressed else REST
-        self.key_cells[code].setStyleSheet(f"background:{bg}; color:white; font-weight:bold;"
-                                           " border-radius:4px; font-size:11px;")
+        cell, etat = self.key_cells[code], "active" if pressed else "repos"
+        if cell.property("case") != etat:
+            cell.setProperty("case", etat)
+            theme.polir(cell)
 
     def _build_radio(self):
         """Afficheurs ACTIVE / STANDBY et voyants de la radio Airbus."""
         self.radio_out = radio_airbus.RadioOutputs()
-        box = QGroupBox(tr("Afficheurs et voyants de la radio"))
-        lay = QVBoxLayout(box)
+        box, lay = section(tr("Afficheurs et voyants de la radio"))
         form = QGridLayout()
         self.radio_fields = {}
         for k, (name, example) in enumerate((("ACTIVE", "118.700"), ("STANDBY", "121.500"))):
@@ -64,9 +68,7 @@ class Equipements:
         grid = QGridLayout()
         self.radio_leds = {}
         for k, name in enumerate(radio_airbus.LEDS):
-            lb = QPushButton(name)
-            lb.setCheckable(True)
-            lb.setStyleSheet("QPushButton:checked { background:#2e9e44; color:white; font-weight:bold; }")
+            lb = voyant(QPushButton(name))
             lb.toggled.connect(self._send_radio_leds)
             grid.addWidget(lb, k // 4, k % 4)
             self.radio_leds[name] = lb
@@ -92,15 +94,13 @@ class Equipements:
         self._log(tr("radio voyants : {voyants}").format(voyants=", ".join(lit) or tr("aucun")))
 
     def _build_fmc_leds(self):
-        box = QGroupBox(tr("Voyants du CDU"))
-        lay = QHBoxLayout(box)
+        box, vlay = section(tr("Voyants du CDU"))
+        lay = QHBoxLayout()
+        vlay.addLayout(lay)
         self.fmc_leds = {}
-        colors = {"EXEC": "#2e9e44", "DSPY": "#c62828", "FAIL": "#c62828"}
+        teintes = {"EXEC": None, "DSPY": "erreur", "FAIL": "erreur"}   # les autres : orange
         for name in usbfmc.LEDS:
-            b = QPushButton(name)
-            b.setCheckable(True)
-            b.setStyleSheet(f"QPushButton:checked {{ background:{colors.get(name, '#e0a020')};"
-                            " color:white; font-weight:bold; }")
+            b = voyant(QPushButton(name), teintes.get(name, "attente"))
             b.toggled.connect(self._send_fmc_leds)
             lay.addWidget(b)
             self.fmc_leds[name] = b
@@ -115,8 +115,7 @@ class Equipements:
     def _build_dme(self):
         """Écran et voyants du DME EFDE."""
         self.dme_out = dme.DmeOutputs()
-        box = QGroupBox(tr("Écran et voyants du DME"))
-        lay = QVBoxLayout(box)
+        box, lay = section(tr("Écran et voyants du DME"))
         form = QGridLayout()
         self.dme_dist = QLineEdit()
         self.dme_dist.setPlaceholderText(tr("ex. 3.2 (NM)"))
@@ -142,10 +141,7 @@ class Equipements:
             row.addWidget(QLabel(titles[group]))
             buttons = []
             for label in values:
-                lb = QPushButton(label)
-                lb.setCheckable(True)
-                lb.setStyleSheet("QPushButton:checked { background:#2e9e44; color:white;"
-                                 " font-weight:bold; }")
+                lb = voyant(QPushButton(label))
                 lb.clicked.connect(lambda on, g=group, l=label: self._set_dme_annunciator(
                     g, l if on else None))
                 row.addWidget(lb)

@@ -17,11 +17,13 @@ instruments:
           231: avion.inclinaison        # positive aile droite basse
           232: avion.assiette           # positive nez haut
         echelle: 10                   # degrés → dixièmes de degré
+        essai: {230: 45, 231: 15, 232: 5}   # mire : cap 045, inclinaison 15°, assiette 5°
       lampe:
         type: iocp_outputs
         variables:
           233: eclairage.compas         # lampe du compas (bouton de rétroéclairage)
         echelle: 100                  # 0 à 1 → 0 à 100 %
+        essai: {233: 1}               # mire : lampe allumée
         alimentation: electricite.barre   # éteinte tant que la barre est sous 18 V
         seuil: 18
       jour:
@@ -29,3 +31,4 @@ instruments:
         variables:
           234: exterieur.lumiere        # lumière du jour
         echelle: 100
+        essai: {234: 0.2}             # mire : crépuscule, la lampe se voit

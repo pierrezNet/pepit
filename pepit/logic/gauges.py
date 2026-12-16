@@ -11,13 +11,42 @@ des modules trouvés (`attach`). La jauge produit ensuite ses trames de position
 
 Sans valeur du simulateur (X-Plane absent ou perdu), l'aiguille revient sur la valeur
 de repos du cadran (`rest`, 0 par défaut : 0 ft/min, volets rentrés).
+
+La page Simulateur dessine le cadran (`cadran()`, un cadran rond générique de
+logic/cadrans.py) : une graduation chiffrée à chaque repère d'étalonnage, placée à
+l'angle de sa position du moteur, et l'aiguille à la position envoyée. L'angle que
+parcourt l'aiguille d'un bout à l'autre des positions du module n'est pas connu de
+Pepit : `course` (degrés, 270 par défaut) le règle dans le profil, et `rotation` (degrés,
+sens horaire ; -90 : un quart de tour à gauche, le zéro de l'IVSI à 9 heures) tourne tout
+le cadran.
 """
 
+import math
+
 from ..hw import fdbus
-from ..langues import tr
+from ..langues import N_, tr
 from .controls import Control
 
 REPORT_EVERY = 0.25      # s : l'état affiché suit la valeur sans inonder le panneau
+PAUSE_ESSAI = 1.5        # s sur chaque repère pendant le balayage d'essai
+COURSE = 270.0           # degrés parcourus par l'aiguille sur toutes les positions du module
+TAILLE_CADRAN = 52       # mm : un instrument de 2 pouces
+
+
+def angle_moteur(position, lo, hi, course=COURSE, rotation=0.0):
+    """Position du moteur → angle de l'aiguille (degrés, sens horaire depuis le haut) :
+    la course centrée sur le haut du cadran, `lo` à gauche, `hi` à droite, puis tournée
+    de `rotation`."""
+    f = 0.5 if hi == lo else (position - lo) / (hi - lo)
+    return -course / 2 + f * course + rotation
+
+
+def chiffres_cadran(valeurs):
+    """Chiffres des repères : en milliers quand tous en sont (−5000 → « −5 ») ; rend
+    ({valeur: texte}, multiplicateur à écrire sur le cadran ou "")."""
+    if all(abs(v) >= 1000 or v == 0 for v in valeurs) and all(v % 1000 == 0 for v in valeurs):
+        return {v: f"{v / 1000:g}".replace("-", "−") for v in valeurs}, "×1000"
+    return {v: f"{v:g}".replace("-", "−") for v in valeurs}, ""
 
 
 def format_value(value, unit):
@@ -37,10 +66,47 @@ def format_value(value, unit):
 class Gauge(Control):
     type = "gauge"
     quiet = True         # change en continu : pas de ligne de journal à chaque valeur
+    ESSAI = N_("Balayer les repères d'étalonnage")
+    _essai = False
+    _essai_debut = None
+    _valeur_essai = None
 
-    def __init__(self, name, gauge, dataref=None, scale=1.0, rest=0.0, **kw):
+    @property
+    def essai(self):
+        return self._essai
+
+    @essai.setter
+    def essai(self, oui):
+        """Mire : l'aiguille va d'un repère d'étalonnage à l'autre, aller et retour, et
+        s'arrête PAUSE_ESSAI sur chacun (de quoi vérifier l'étalonnage sur le cadran)."""
+        self._essai, self._essai_debut, self._valeur_essai = bool(oui), None, None
+        self._render()
+
+    def _balayer(self, t):
+        if self._essai_debut is None:
+            self._essai_debut = t
+        valeurs = sorted(self.calibration.points)
+        tour = valeurs + valeurs[-2:0:-1]
+        v = tour[int((t - self._essai_debut) / PAUSE_ESSAI) % len(tour)]
+        if v != self._valeur_essai:
+            self._valeur_essai = v
+            self._render()
+
+    def cible(self):
+        """Valeur que l'aiguille doit indiquer : repère du balayage, simulateur ou repos."""
+        if self._essai and self._valeur_essai is not None:
+            return self._valeur_essai
+        return self.rest if self.sim_value is None else self.sim_value
+
+    def __init__(self, name, gauge, dataref=None, scale=1.0, rest=0.0, course=COURSE,
+                 rotation=0.0, **kw):
         super().__init__(name, [], **kw)
         self.gauge = str(gauge)
+        self.course = float(course)
+        self.rotation = float(rotation)
+        if not 0 < self.course <= 360:
+            raise ValueError(tr("{nom} : course = degrés parcourus par l'aiguille, de 1 à 360")
+                             .format(nom=name))
         self.dataref = dataref
         self.scale = float(scale)
         self.rest = float(rest)
@@ -139,12 +205,55 @@ class Gauge(Control):
             return None
         return self.calibration.value(self.position)
 
+    @property
+    def position_voulue(self):
+        """Position du moteur envoyée, ou qui le serait sans module (page Simulateur sans
+        la carte) ; None sans étalonnage."""
+        if self.module is not None:
+            return self.position
+        if self.calibration is None or len(self.calibration) < 2:
+            return None
+        target = self.cible()
+        lo, hi = self.limites()
+        return max(lo, min(hi, self.calibration.position(target)))
+
+    def limites(self):
+        """Positions extrêmes du moteur : celles du module, 0-255 sans lui."""
+        return self.module.limits(self.channel) if self.module is not None else (0, 255)
+
+    def cadran(self):
+        """Le cadran à dessiner (logic/cadrans.Cadran) : un chiffre par repère
+        d'étalonnage, à l'angle de sa position du moteur."""
+        from .cadrans import Cadran
+        lo, hi = self.limites()
+        points = sorted(self.calibration.points.items())
+        angles = [[v, angle_moteur(p, lo, hi, self.course)] for v, p in points]
+        if angles[-1][1] < angles[0][1]:          # moteur monté à l'envers : même dessin
+            angles = [[v, -a] for v, a in angles]
+        angles = [[v, a + self.rotation] for v, a in angles]
+        chiffres, multiple = chiffres_cadran([v for v, _ in points])
+        # inscriptions dans le vide que laisse la course (en bas, tourné avec le cadran)
+        vide = math.radians(180 + self.rotation)
+        x, y = 0.45 * math.sin(vide), -0.45 * math.cos(vide)
+        textes = [{"texte": self.unit, "position": [x, y - (0.09 if multiple else 0)],
+                   "taille": 3.2, "gras": False}]
+        if multiple:
+            textes.append({"texte": multiple, "position": [x, y + 0.09], "taille": 2.8,
+                           "gras": False})
+        return Cadran({"echelles": {"jauge": {"angles": angles, "chiffres": chiffres}},
+                       "aiguilles": {"jauge": "jauge"}, "textes": textes},
+                      self.gauge, taille=[TAILLE_CADRAN, TAILLE_CADRAN])
+
+    def etat_cadran(self, cadran):
+        """Ce que dessine `cadran` : l'aiguille à la position voulue."""
+        p = self.position_voulue
+        return cadran.etat({"jauge": None if p is None else self.calibration.value(p)}, True)
+
     def _render(self):
         self._changed = True
         if self.module is None:
             return
-        target = self.rest if self.sim_value is None else self.sim_value
-        position = self.calibration.position(target)
+        position = self.calibration.position(self.cible())
         lo, hi = self.module.limits(self.channel)
         self.position = max(lo, min(hi, position))
         frames = self._outputs.position(self.module, self.position, self.channel)
@@ -158,6 +267,8 @@ class Gauge(Control):
 
     # ------------------------------------------------------------ temps
     def poll(self, t):
+        if self._essai and self.calibration is not None and len(self.calibration) >= 2:
+            self._balayer(t)
         if not self._changed:
             return None
         if self._reported is not None and t - self._reported < REPORT_EVERY:

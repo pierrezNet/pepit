@@ -5,7 +5,7 @@ pas des promesses : l'ordre peut changer selon vos retours sur le
 [forum](https://avrobb.org/forum/15-pepit). Ce qui est déjà publié est dans
 [CHANGELOG.md](CHANGELOG.md).
 
-Version actuelle : **0.8.1**.
+Version actuelle : **0.9.0**.
 
 ## 0.5 : la fiabilité (faite, 0.5.0)
 
@@ -71,12 +71,15 @@ des fenêtres pour être testée à part.
 - **Les profils YAML et le dictionnaire des fonctions restent en français** : c'est le
   format des fichiers, le même pour tout le monde, pas une question de langue d'affichage.
 
-## 0.9 : l'ergonomie, la préparation de la 1.0
+## 0.9 : l'ergonomie, la préparation de la 1.0 (commencée, 0.9.0)
 
-- **Une présentation commune** : mêmes couleurs, mêmes fenêtres, mêmes boutons sur toutes
-  les pages. *(premier pas en 0.6.1 : le thème clair ou sombre au choix, identique sur
-  toutes les machines)*
-- **Des tests de l'interface**, page par page.
+- **Une présentation commune** : une seule fenêtre, mêmes couleurs, mêmes boutons sur
+  toutes les pages, en sombre comme en clair ; rien de coupé sur un écran de 1280 × 800.
+  *(fait, 0.9.0)*
+- **Une mire d'essai pour chaque écran et chaque jauge**, envoyée même sans X-Plane.
+  *(fait, 0.9.0)*
+- **Des tests de l'interface**, page par page, et des captures d'écran refaites en une
+  commande. *(fait, 0.9.0)*
 - **Le format des profils relu une dernière fois** avant d'être figé.
 
 ## 1.0 : le format des profils garanti
@@ -87,7 +90,8 @@ Une fois la 1.0 publiée, une mise à jour ne vous obligera plus à réécrire v
 ## Après la 1.0 : un assistant IA, en option
 
 Une fois le format des profils garanti, Pepit aura tout ce qu'il faut pour qu'une IA aide
-chacun à paramétrer son cockpit.
+chacun à paramétrer son cockpit. Sa place est prête depuis la 0.9.0 : le panneau replié à
+droite de la fenêtre.
 
 - **Dire ce que l'on veut, en français** : « le bouton 3 de la TCA allume les phares
   d'atterrissage », « affiche les volets sur l'écran de la planche ». L'assistant propose

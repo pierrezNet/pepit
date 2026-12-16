@@ -1,0 +1,273 @@
+"""Captures d'écran de Pepit, hors écran et sans matériel : pour la doc, le forum, ou
+vérifier une modification de l'interface d'un coup d'œil.
+
+    .venv/bin/python -m tests.captures                     # tout, dans reports/captures/
+    .venv/bin/python -m tests.captures --quoi assistant --langues en --themes clair
+    .venv/bin/python -m tests.captures --reduire           # PNG 256 couleurs (Pillow)
+
+Ce qui est capturé :
+- fenetre : les trois pages dans la coque (profil bae146-jf), assistant replié puis
+  ouvert, avec des exemples dans le volet ;
+- assistant : les trois étapes de l'assistant d'assignation (faux X-Plane, fausse carte,
+  profil jetable).
+
+Rien n'est lu ni écrit chez l'utilisateur : réglages Qt dans un dossier jetable, aucun
+port série ni serveur ouvert (tests/test_largeurs.sans_materiel), profils copiés. Les
+images vont dans un dossier à part (reports/ est ignoré par git) : on recopie à la main
+celles qu'on veut dans docs/assets/images/.
+"""
+
+import argparse
+import importlib.util
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+INSTRUMENT = "planche"         # l'instrument montré par la page Simulateur (bae146-jf)
+RACINE = Path(__file__).resolve().parent.parent
+SORTIE = RACINE / "reports" / "captures"
+LANGUES = ("fr", "en")
+THEMES = ("sombre", "clair")
+QUOI = ("fenetre", "assistant")
+
+# ce que l'on demande à l'assistant d'exemple, page par page (le volet ouvert)
+QUESTIONS = {
+    "fr": {"simulateur": "Le OFF de la manette gauche arrive trop tôt",
+           "cartes": "À quoi sert l'entrée 13 ?",
+           "peripheriques": "Que faire de ce périphérique ?"},
+    "en": {"simulateur": "The left lever's OFF comes too early",
+           "cartes": "What is input 13 for?",
+           "peripheriques": "What should I do with this device?"}}
+
+RECHERCHE, CIBLE = "beacon", "sim/lights/beacon_lights_toggle"   # l'étape Choisir
+COMMANDES = [{"name": n, "description": d} for n, d in (
+    ("sim/lights/beacon_lights_toggle", "Beacon lights toggle."),
+    ("sim/lights/strobe_lights_toggle", "Strobe lights toggle."),
+    ("sim/lights/landing_lights_on", "Landing lights on."),
+    ("sim/lights/landing_lights_off", "Landing lights off."),
+    ("sim/lights/landing_lights_toggle", "Landing lights toggle."))]
+
+
+REDUIRE = """
+import sys
+from PIL import Image
+for chemin in sys.argv[1:]:
+    with Image.open(chemin) as img:
+        petite = img.convert("RGB").quantize(256)
+    petite.save(chemin, optimize=True)
+"""
+
+
+def reduire_couleurs(chemins):
+    """PNG en 256 couleurs (Pillow), comme ceux de la doc : dans ce Python s'il a Pillow,
+    sinon dans le python3 du système. Faux si aucun des deux ne l'a."""
+    chemins = [str(c) for c in chemins]
+    if not chemins:
+        return True
+    python = sys.executable
+    if importlib.util.find_spec("PIL") is None:
+        python = shutil.which("python3")
+        if python is None:
+            return False
+    return subprocess.run([python, "-I", "-c", REDUIRE, *chemins]).returncode == 0
+
+
+class Capteur:
+    """Enregistre les images du widget demandé, et la liste de ce qui est écrit."""
+
+    def __init__(self, sortie):
+        self.sortie, self.faites = Path(sortie), []
+        self.sortie.mkdir(parents=True, exist_ok=True)
+
+    def __call__(self, widget, nom):
+        chemin = self.sortie / f"{nom}.png"
+        if not widget.grab().save(str(chemin)):
+            raise OSError(f"impossible d'écrire {chemin}")
+        self.faites.append(chemin)
+        return chemin
+
+
+def _sans_bruit(genre, _contexte, message):
+    """Les avertissements de la plateforme hors écran (« propagateSizeHints ») : sans
+    intérêt ici ; le reste passe."""
+    if "propagateSizeHints" not in message:
+        sys.stderr.write(message + "\n")
+
+
+def _pointeur_ailleurs(fenetre):
+    """Hors écran, le pointeur est en (0, 0) : sur le premier bouton du rail, survolé sur
+    chaque image. Avant d'afficher la fenêtre (après, aucun événement de sortie ne
+    vient), on le pose hors de la fenêtre."""
+    from PySide6.QtGui import QCursor
+    g = fenetre.frameGeometry()
+    QCursor.setPos(g.right() + 10, g.bottom() + 10)
+
+
+def _vider(app):
+    from PySide6.QtCore import QEvent
+    app.processEvents()
+    app.sendPostedEvents(None, QEvent.DeferredDelete)
+
+
+def fenetre(app, capter, prefixe, dossier):
+    """Les trois pages, assistant replié puis ouvert (avec la réponse d'exemple)."""
+    from pepit import langues
+    from pepit.logic import assistant
+    from tests import test_largeurs
+
+    win, coque, pages = test_largeurs.fenetre(dossier)
+    exemples = assistant.Factice(os.path.join(dossier, "exemples"))
+    os.makedirs(exemples.dossier, exist_ok=True)
+    pages["simulateur"].surligner(INSTRUMENT)
+    _pointeur_ailleurs(win)
+    win.show()
+    app.processEvents()
+    if app.focusWidget() is not None:           # le premier bouton du rail, sinon
+        app.focusWidget().clearFocus()
+    try:
+        for ouvert in (False, True):
+            coque.ouvrir_assistant(ouvert)
+            for nom, page in pages.items():
+                coque.pages.setCurrentWidget(page)
+                coque.rail.cocher(nom)
+                if ouvert:
+                    coque.panneau.brancher(exemples, lambda nom=nom: assistant.Contexte(page=nom))
+                    _vider(app)                   # les bulles de la page précédente
+                    coque.panneau.question.setText(QUESTIONS[langues.langue()][nom])
+                    coque.panneau.envoyer.click()
+                app.processEvents()
+                capter(win, f"{prefixe}-{nom}-{'assistant' if ouvert else 'replie'}")
+    finally:
+        for p in pages.values():
+            p.close()
+        win.close()
+        win.deleteLater()
+        _vider(app)
+
+
+def assistant_assignation(app, capter, prefixe, dossier):
+    """Les étapes Actionner (en attente, puis poussoir reconnu), Choisir (la commande du
+    phare anticollision, la suggestion d'exemple dans le volet) et Vérifier."""
+    import yaml
+    from unittest import mock
+    from pepit.gui.assistant import AssignDialog
+    from pepit.logic.assistant import Factice
+    from tests.test_assistant_fenetre import Contexte, FausseVue, attendre
+
+    profil = os.path.join(dossier, "c172-perso")
+    os.makedirs(profil, exist_ok=True)
+    with open(os.path.join(profil, "sim.yaml"), "w") as f:
+        yaml.safe_dump({"sim": {"type": "xplane", "host": "127.0.0.1", "port": 49000}}, f)
+    with open(os.path.join(profil, "materiel.yaml"), "w") as f:
+        yaml.safe_dump({"cards": {"io32": {"product": "USB32I04AD"}}}, f)
+    exemples = Factice(os.path.join(dossier, "exemples-assignation"))
+    os.makedirs(exemples.dossier, exist_ok=True)
+    ctx = Contexte(profil)
+    ctx.fournisseur = lambda: exemples
+    vue = FausseVue()
+    with mock.patch("pepit.sim.xplane_catalog.lister", return_value=(COMMANDES, [])):
+        d = AssignDialog(vue, ctx)
+        try:
+            d.volet.ouvrir(False)
+            _pointeur_ailleurs(d)
+            d.show()
+            attendre(lambda: d.catalogue is not None)
+            app.processEvents()
+            capter(d, f"{prefixe}-1-actionner")
+            vue.input_seen.emit(6, 1, 1.0)
+            vue.input_seen.emit(6, 0, 1.2)
+            app.processEvents()
+            capter(d, f"{prefixe}-1-reconnu")
+            d.suivant.click()
+            d.volet.ouvrir(True)
+            app.processEvents()
+            # la suggestion d'exemple reste dans le volet ; on cherche comme un utilisateur
+            d.recherche.setText(RECHERCHE)
+            d._chercher()
+            attendre(lambda: d.resultats.count() > 0)
+            noms = [d.resultats.item(i).text() for i in range(d.resultats.count())]
+            d.resultats.setCurrentRow(next((i for i, t in enumerate(noms) if CIBLE in t), 0))
+            app.processEvents()
+            capter(d, f"{prefixe}-2-choisir")
+            d.volet.ouvrir(False)
+            d.suivant.click()
+            app.processEvents()
+            capter(d, f"{prefixe}-3-verifier")
+        finally:
+            d.close()
+            d.deleteLater()
+            _vider(app)
+
+
+ETAPES = {"fenetre": fenetre, "assistant": assistant_assignation}
+
+
+def capturer(sortie=SORTIE, langues=LANGUES, themes=THEMES, quoi=QUOI, reduire=False):
+    """Fait les captures demandées ; rend la liste des fichiers écrits."""
+    from PySide6.QtCore import QSettings, qInstallMessageHandler
+    from PySide6.QtWidgets import QApplication
+    from pepit import langues as lg
+    from pepit.gui import theme
+
+    app = QApplication.instance() or QApplication([])
+    avant = qInstallMessageHandler(_sans_bruit)
+    capter = Capteur(sortie)
+    jetable = tempfile.mkdtemp(prefix="pepit-captures-")
+    langue_avant = lg.langue()
+    try:
+        from tests.test_largeurs import sans_materiel
+        with sans_materiel():
+            for langue in langues:
+                lg.choisir(langue)                # avant les fenêtres : tr() à la construction
+                for nom_theme in themes:
+                    theme.appliquer(app, nom_theme)
+                    for q in quoi:
+                        dossier = tempfile.mkdtemp(dir=jetable)
+                        # réglages neufs à chaque fois : assistant actif, rien de retenu
+                        QSettings.setPath(QSettings.NativeFormat, QSettings.UserScope,
+                                          os.path.join(dossier, "reglages"))
+                        ETAPES[q](app, capter, f"{q}-{langue}-{nom_theme}", dossier)
+    finally:
+        qInstallMessageHandler(avant)
+        lg.choisir(langue_avant)
+        shutil.rmtree(jetable, ignore_errors=True)
+    if reduire and not reduire_couleurs(capter.faites):
+        print("Pillow introuvable (ni ici ni dans python3) : images non réduites",
+              file=sys.stderr)
+    return capter.faites
+
+
+def _liste(valeurs, permises):
+    choix = tuple(v.strip() for v in valeurs.split(",") if v.strip())
+    inconnues = [v for v in choix if v not in permises]
+    if inconnues:
+        raise argparse.ArgumentTypeError(
+            f"{', '.join(inconnues)} : à choisir parmi {', '.join(permises)}")
+    return choix
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="python -m tests.captures",
+                                description="Captures d'écran de Pepit, sans matériel.")
+    p.add_argument("--sortie", default=str(SORTIE), help=f"dossier (défaut : {SORTIE})")
+    p.add_argument("--langues", default=",".join(LANGUES),
+                   type=lambda v: _liste(v, LANGUES), help="fr,en")
+    p.add_argument("--themes", default=",".join(THEMES),
+                   type=lambda v: _liste(v, THEMES), help="sombre,clair")
+    p.add_argument("--quoi", default=",".join(QUOI),
+                   type=lambda v: _liste(v, QUOI), help="fenetre,assistant")
+    p.add_argument("--reduire", action="store_true",
+                   help="PNG en 256 couleurs, comme ceux de la doc (Pillow)")
+    a = p.parse_args(argv)
+    faites = capturer(a.sortie, a.langues, a.themes, a.quoi, a.reduire)
+    print(f"{len(faites)} images dans {a.sortie}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

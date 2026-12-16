@@ -6,7 +6,7 @@ La logique du cockpit se décrit en YAML : transpondeur, pilote automatique, rad
 
 **Documentation : https://pierreznet.github.io/pepit/**
 
-*Pepit's interface is available in English (tray menu → Language); the documentation is in French for now.*
+*Pepit's interface is available in English (⋯ menu → Language); the documentation is in French for now.*
 
 **Forum (questions, montages, idées) : https://avrobb.org/forum/15-pepit**
 

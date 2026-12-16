@@ -23,6 +23,7 @@ Codage, établi en comparant ces lignes à une capture de l'écran de l'avion (2
 """
 
 from ..langues import tr
+from .cdu_screen import AvecPageEssai
 from .controls import Control
 
 ROWS, COLUMNS = 14, 25
@@ -87,7 +88,7 @@ def decode_line(raw: bytes, row: int):
     return "".join(chars) + " " * pad, styles + [GREEN] * pad
 
 
-class UfmcScreen(Control):
+class UfmcScreen(AvecPageEssai, Control):
     type = "ufmc_screen"
     rows, columns = ROWS, COLUMNS
 
@@ -114,7 +115,7 @@ class UfmcScreen(Control):
             self.raw[row] = bytes(value)
             self._changed = True
 
-    def lines(self):
+    def lignes_lues(self):
         return [decode_line(raw, row) for row, raw in enumerate(self.raw)]
 
     def poll(self, t):

@@ -7,12 +7,14 @@
     echelle: 1                       # valeur envoyée = valeur du simulateur × echelle
     alimentation: electricite.barre  # facultatif : 0 envoyé tant que cette tension (V)
     seuil: 18                        # reste sous le seuil (lampe d'un avion hors tension)
+    essai: {201: 4200, 202: 4200}    # mire : valeurs envoyées par la case d'essai (unités
+                                     # du simulateur, avant echelle), même sans X-Plane
 
 Les valeurs sont arrondies à l'entier (IOCP ne transporte que des entiers) ; le serveur
 (hw/iocp.py) ne les renvoie à une carte que si elles changent.
 """
 
-from ..langues import tr
+from ..langues import N_, tr
 from .controls import Control
 
 REPORT_EVERY = 1.0       # s : rafraîchissement de l'état affiché
@@ -21,12 +23,23 @@ REPORT_EVERY = 1.0       # s : rafraîchissement de l'état affiché
 class IocpOutputs(Control):
     type = "iocp_outputs"
     quiet = True
+    ESSAI = N_("Envoyer les valeurs d'essai du profil")
+    _essai = False
 
-    def __init__(self, name, variables, echelle=1.0, alimentation=None, seuil=18.0, **kw):
+    def __init__(self, name, variables, echelle=1.0, alimentation=None, seuil=18.0, essai=None,
+                 **kw):
         super().__init__(name, [], **kw)
         self.variables = {int(var): ref for var, ref in dict(variables).items()}
         if not self.variables:
             raise ValueError(tr("{nom} : au moins une variable IOCP").format(nom=name))
+        try:
+            self.valeurs_essai = {int(var): float(v) for var, v in dict(essai or {}).items()}
+        except (TypeError, ValueError):
+            raise ValueError(tr("{nom} : essai = {{variable: valeur}}").format(nom=name)) from None
+        inconnues = sorted(set(self.valeurs_essai) - set(self.variables))
+        if inconnues:
+            raise ValueError(tr("{nom} : essai : variables {inconnues} absentes de variables")
+                             .format(nom=name, inconnues=inconnues))
         self.scale = float(echelle)
         self.supply, self.threshold = alimentation, float(seuil)
         self.powered = alimentation is None          # sans alimentation déclarée : toujours
@@ -35,6 +48,30 @@ class IocpOutputs(Control):
         self._pending = {}
         self._changed = False
         self._reported = None
+
+    @property
+    def sans_essai(self):
+        if not self.valeurs_essai:
+            return tr("Pas de valeurs d'essai dans le profil : ajoutez « essai: {variable:"
+                      " valeur} » à cette commande.")
+        return None
+
+    @property
+    def essai(self):
+        return self._essai
+
+    @essai.setter
+    def essai(self, oui):
+        """Mire : valeurs_essai envoyées à la carte ; décochée, la carte retrouve les
+        valeurs du simulateur (0 sans elles)."""
+        self._essai = bool(oui)
+        for var in self.valeurs_essai:
+            if self._essai:
+                self._poser(var, int(round(self.valeurs_essai[var] * self.scale)))
+            elif var in self._raw:
+                self._send(var)
+            else:
+                self._poser(var, 0)
 
     def update(self, active, t):
         pass
@@ -54,7 +91,11 @@ class IocpOutputs(Control):
                 self._send(var)
 
     def _send(self, var):
-        v = int(round(self._raw[var] * self.scale)) if self.powered else 0
+        if self._essai and var in self.valeurs_essai:
+            return                                   # la mire garde la carte
+        self._poser(var, int(round(self._raw[var] * self.scale)) if self.powered else 0)
+
+    def _poser(self, var, v):
         if self.values.get(var) != v:
             self.values[var] = v
             self._pending[var] = v

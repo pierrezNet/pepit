@@ -638,6 +638,12 @@ class Engine:
                 if link.ready:
                     for f in frames:
                         link.send(f)
+        for inst in self.cockpit.instruments.values():     # carte absente : trames perdues
+            if inst.card not in self.links:                 # (tout est renvoyé quand elle
+                for ctrl in inst.controls.values():         # arrive), plutôt qu'entassées
+                    take = getattr(ctrl, "take_serial", None)
+                    if take is not None:
+                        take()
 
     def _card_controls(self, card_id):
         for inst in self.cockpit.instruments.values():

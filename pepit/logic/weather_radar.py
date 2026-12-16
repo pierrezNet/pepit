@@ -34,7 +34,8 @@ que si l'image en a besoin (pas en OFF, STBY ni TEST).
 import math
 
 from ..hw import radar_card
-from ..langues import tr
+from ..hw.radar_miroir import SurEcranRadar
+from ..langues import N_, tr
 from .controls import Control
 
 LAT = "sim/flightmodel/position/latitude"
@@ -164,10 +165,23 @@ def vide():
     return [[0] * radar_card.COLONNES for _ in range(radar_card.LIGNES)]
 
 
-class WeatherRadar(Control):
+class WeatherRadar(SurEcranRadar, Control):
     type = "weather_radar"
     quiet = True
     needs_radar = True
+    ESSAI = N_("Mire de TEST (bandes vert, jaune, rouge, magenta)")
+    _essai = False
+
+    @property
+    def essai(self):
+        return self._essai
+
+    @essai.setter
+    def essai(self, oui):
+        """Mire du TEST, quels que soient les boutons et X-Plane."""
+        if bool(oui) != self._essai:
+            self._essai = bool(oui)
+            self._reglage()
 
     def __init__(self, name, portee=40, niveaux=(0.2, 0.5, 0.8, 0.97), points=400,
                  bouton_mode=None, modes=None, bouton_portee=None, portees=None,
@@ -231,7 +245,7 @@ class WeatherRadar(Control):
             tilt = round(interpoler(self.table_tilt, float(value)), 1)
             if tilt != self.tilt:
                 self.tilt = tilt
-                self._trames.append(self._parametres())
+                self._poster([self._parametres()])
                 self._derniere = -1e9                         # nouvelle image tout de suite
         else:
             self.position[name] = float(value)
@@ -240,12 +254,15 @@ class WeatherRadar(Control):
         pass
 
     def _parametres(self):
+        if self._essai:                       # la mire se voit même bouton sur OFF ou STBY
+            return radar_card.parametres(None, self.mode if self.mode in AVEC_ECHOS else "wx",
+                                         self.tilt)
         return radar_card.parametres(None if self.test else self.portee, self.mode, self.tilt)
 
     @property
     def wants_radar(self):
         """L'image a-t-elle besoin du flux d'X-Plane ?"""
-        return self.mode in AVEC_ECHOS and not self.test
+        return self.mode in AVEC_ECHOS and not self.test and not self._essai
 
     def _reglage(self):
         """Mode ou portée changés : écran effacé, nouvelle image tout de suite."""
@@ -255,7 +272,12 @@ class WeatherRadar(Control):
     def reset_display(self):
         """Écran à (re)partir de zéro : il efface ses échos (E), puis tout est renvoyé."""
         self._envoyees = vide()
-        self._trames = [radar_card.effacer(), self._parametres()]
+        self._trames = []
+        self._poster([radar_card.effacer(), self._parametres()])
+
+    def ecran_actuel(self):
+        return ([radar_card.effacer(), self._parametres()]
+                + [radar_card.ligne(n, l) for n, l in enumerate(self._envoyees) if any(l)])
 
     def _faisceau(self):
         if self.tilt is None or ALT not in self.position:
@@ -265,11 +287,11 @@ class WeatherRadar(Control):
                 "ouverture": self.ouverture}
 
     def poll(self, t):
-        if self.radar is None or not {LAT, LON, CAP} <= set(self.position):
+        if not self._essai and (self.radar is None or not {LAT, LON, CAP} <= set(self.position)):
             return None
         if t - self._derniere >= PERIODE:
             self._derniere = t
-            if self.test and self.mode != "arret":
+            if self._essai or (self.test and self.mode != "arret"):
                 self._image = mire()
             elif self.mode in AVEC_ECHOS and self.radar.grille:
                 echo = getattr(self.radar, "echo", None) or self.radar.precipitations
@@ -279,17 +301,16 @@ class WeatherRadar(Control):
             else:
                 self._image = vide()
             self._phase = None                                # renvoyer selon l'image
-        phase = int(t / CLIGNOTEMENT) % 2 if self.mode == "cyc" else 0
+        phase = int(t / CLIGNOTEMENT) % 2 if self.mode == "cyc" and not self._essai else 0
         if phase == self._phase:
             return None
         self._phase = phase
         montree = self._image if not phase else [[v if v < 3 else 0 for v in l] for l in self._image]
-        for n, l in enumerate(montree):
-            if self._envoyees[n] != l:
-                self._trames.append(radar_card.ligne(n, l))
+        self._poster([radar_card.ligne(n, l) for n, l in enumerate(montree)
+                      if self._envoyees[n] != l])
         self._envoyees = montree
         echos = sum(1 for l in self._image for v in l if v)
-        portee = "TEST" if self.test else tr("portée {portee:g} NM").format(portee=self.portee)
+        portee = "TEST" if self.test or self._essai else tr("portée {portee:g} NM").format(portee=self.portee)
         if self.tilt is not None:
             value = tr("{mode}, {portee}, tilt {tilt:+.1f}°, {n} cellules d'échos").format(
                 mode=NOMS[self.mode], portee=portee, tilt=self.tilt, n=echos)

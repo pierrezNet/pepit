@@ -6,7 +6,31 @@ from PySide6.QtWidgets import (QCheckBox, QGridLayout, QGroupBox, QHBoxLayout, Q
 from ...hw import mastercard, mcp, nano
 from ...langues import tr
 
-from .communs import Cell, OutputCell, nano_pin, nano_tip
+from .communs import OutputCell, case, nano_pin, nano_tip, voyant
+
+
+def section(titre, sous_titre=None):
+    """Bloc titré sans cadre (QGroupBox `role` section) ; sa mise en page, verticale, porte
+    déjà le sous-titre discret s'il y en a un. Rend (bloc, mise en page)."""
+    box = QGroupBox(titre)
+    box.setProperty("role", "section")
+    lay = QVBoxLayout(box)
+    lay.setContentsMargins(0, 0, 0, 0)
+    lay.setSpacing(8)
+    if sous_titre:
+        sous = QLabel(sous_titre)
+        sous.setProperty("role", "discret")
+        sous.setWordWrap(True)
+        lay.addWidget(sous)
+        box.sous_titre = sous
+    return box, lay
+
+
+def _nom_ligne(texte):
+    """« octet 0 », « D0 à D9 » : en mono, jamais coupé."""
+    nom = QLabel(texte)
+    nom.setProperty("role", "mono")
+    return nom
 
 
 class Construction:
@@ -19,14 +43,17 @@ class Construction:
         carte = self.carte
         d1 = carte == "d1mini"
         keys = list(getattr(self.card.dev, "keys", ())) if is_evdev else []
-        entrees = (tr("Boutons et interrupteurs") if is_evdev else
-                   tr("Broches de la D1 mini (entrée n = GPIO n : D5 = 14)") if d1 else
-                   tr("Broches du Nano (entrée n = broche n : D2 = 2, A0 = 14)") if is_nano else
-                   tr("Entrées (numéros SIOC)"))
-        box = QGroupBox(tr("{entrees} — vert = écartée du repos, orange = vient de changer")
-                        .format(entrees=entrees))
-        grid = QGridLayout(box)
-        grid.setSpacing(4)
+        numeros = (tr("boutons et interrupteurs") if is_evdev else
+                   tr("broches de la D1 mini : entrée n = GPIO n (D5 = 14)") if d1 else
+                   tr("broches du Nano : entrée n = broche n (D2 = 2, A0 = 14)") if is_nano else
+                   tr("numéros SIOC"))
+        box, lay = section(tr("Entrées"),
+                           tr("{numeros} · vert : hors repos · orange : vient de changer")
+                           .format(numeros=numeros))
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(4)
+        grid.setVerticalSpacing(6)
+        lay.addLayout(grid)
         self.cells = []
         # Master/EFDE : 8 groupes de 9 entrées ; MCP (bitmap) : 8 octets de 8 bits ;
         # joystick (evdev) : ses boutons, 8 par ligne, numérotés dans l'ordre des codes
@@ -37,10 +64,10 @@ class Construction:
                     min(len(keys), mastercard.INPUTS) if is_evdev else
                     min(detected.type.inputs, mastercard.INPUTS))
         if d1:                                  # D0 à D8 sur une ligne, dans l'ordre de la carte
-            grid.addWidget(QLabel(tr("D0 à D8")), 0, 0)
+            grid.addWidget(_nom_ligne(tr("D0 à D8")), 0, 0)
             ordre = list(nano.BROCHES_D1MINI)
             for i in range(n_inputs):
-                cell = Cell(nano_pin(i, carte))
+                cell = case(i, nano_pin(i, carte))
                 cell.setToolTip(nano_tip(i, carte))
                 if i in ordre:
                     grid.addWidget(cell, 0, ordre.index(i) + 1)
@@ -51,7 +78,7 @@ class Construction:
         for row in range(0 if d1 else -(-n_inputs // per_row)):
             is_dme = detected.type.protocol == "dme"
             first = per_row * row
-            grid.addWidget(QLabel("SEL, PWR" if is_dme else
+            grid.addWidget(_nom_ligne("SEL, PWR" if is_dme else
                                   tr("{debut} à {fin}").format(
                                       debut=first, fin=min(first + per_row, n_inputs) - 1)
                                   if is_evdev
@@ -59,7 +86,7 @@ class Construction:
                                   else f"{row_name} {row}"), row, 0)
             for b in range(min(per_row, n_inputs - per_row * row)):
                 i = per_row * row + b
-                cell = Cell(nano_pin(i) if is_nano else str(i))
+                cell = case(i, nano_pin(i) if is_nano else None)
                 cell.setToolTip(tr("Bouton {n} (code evdev {code}, {code:#x})").format(
                                     n=i, code=keys[i]) if is_evdev
                                 else nano_tip(i) if is_nano
@@ -72,17 +99,22 @@ class Construction:
             rest_btn.setToolTip(tr("Prend l'état actuel comme état de repos : une entrée passe"
                                    " au vert quand elle s'en écarte, quelle que soit sa polarité."))
             rest_btn.clicked.connect(self._memorize_rest)
-            grid.addWidget(rest_btn, 9, 0, 1, 4)
+            ligne = QHBoxLayout()
+            ligne.addWidget(rest_btn)
+            ligne.addStretch()
+            lay.addLayout(ligne)
+        grid.setColumnStretch(grid.columnCount(), 1)
         if detected.type.protocol == "dme":
-            box.setTitle(tr("Boutons : entrée 0 = SEL, entrée 1 = PWR"))
+            box.sous_titre.setText(tr("entrée 0 = SEL, entrée 1 = PWR · vert : hors repos"))
         return box
 
     def _build_axes(self):
         """Entrées analogiques (axes), de 0 à 255 ou de 0 à 1000."""
         detected = self.detected
         is_evdev = detected.type.protocol == "evdev"
-        abox = QGroupBox(tr("Entrées analogiques"))
-        alay = QGridLayout(abox)
+        abox, lay = section(tr("Entrées analogiques"))
+        alay = QGridLayout()
+        lay.addLayout(alay)
         self.axes = {}
         # Master/EFDE : axes n° 1 à N, de 0 à 255 ; joystick : axes evdev (n° 0…), de 0 à 1
         numbers = (sorted(getattr(self.card.dev, "ranges", {})) if is_evdev
@@ -91,7 +123,7 @@ class Construction:
             bar = QProgressBar()
             bar.setRange(0, 1000 if is_evdev else 255)
             bar.setFormat("%v")
-            alay.addWidget(QLabel(tr("axe {n}").format(n=n) if is_evdev else f"#{n}"), row, 0)
+            alay.addWidget(_nom_ligne(tr("axe {n}").format(n=n) if is_evdev else f"#{n}"), row, 0)
             alay.addWidget(bar, row, 1)
             self.axes[n] = bar
         return abox
@@ -99,8 +131,7 @@ class Construction:
     def _build_sorties(self):
         """Sorties SIOC, verrouillées tant qu'on n'autorise pas l'écriture."""
         detected = self.detected
-        obox = QGroupBox(tr("Sorties (numéros SIOC)"))
-        olay = QVBoxLayout(obox)
+        obox, olay = section(tr("Sorties"), tr("numéros SIOC"))
         self.allow = QCheckBox(tr("Autoriser l'écriture (sorties et afficheurs)"))
         self.allow.setToolTip(tr("Codage non vérifié sur votre carte : ne cochez que si des LED"
                                  " (avec résistance) sont branchées."))
@@ -119,6 +150,7 @@ class Construction:
         brow.addStretch()
         olay.addLayout(brow)
         og = QGridLayout()
+        og.setSpacing(4)
         self.out_cells = []
         for k in range(detected.type.outputs):
             n = mastercard.FIRST_OUTPUT + k
@@ -127,19 +159,17 @@ class Construction:
             c.clicked.connect(lambda _=False, c=c: self._toggle_output(c))
             og.addWidget(c, k // 8, k % 8)
             self.out_cells.append(c)
+        og.setColumnStretch(8, 1)
         olay.addLayout(og)
         return obox
 
     def _build_afficheurs(self):
         """Afficheurs 7 segments : retrouver quelle position est quel chiffre."""
         detected = self.detected
-        dbox = QGroupBox(tr("Afficheurs — trouver quelle position correspond à quel chiffre"))
-        dlay = QVBoxLayout(dbox)
-        help_ = QLabel(tr("1) Effacer tout  2) Motif « unités » : notez les chiffres lus"
-                          "  3) Motif « dizaines » : notez à nouveau.\nPosition d'un chiffre ="
-                          " dizaines × 10 + unités."))
-        help_.setWordWrap(True)
-        dlay.addWidget(help_)
+        dbox, dlay = section(tr("Afficheurs"), tr(
+            "1) Effacer tout  2) Motif « unités » : notez les chiffres lus"
+            "  3) Motif « dizaines » : notez à nouveau.\nPosition d'un chiffre ="
+            " dizaines × 10 + unités."))
         row = QHBoxLayout()
         self.disp_btns = []
         n = detected.type.displays
@@ -179,31 +209,33 @@ class Construction:
     def _build_mcp(self):
         """Afficheurs et voyants nommés du MCP OpenCockpits."""
         self.mcp_out = mcp.McpOutputs()
-        mbox = QGroupBox(tr("Afficheurs et voyants du MCP"))
-        mlay = QVBoxLayout(mbox)
+        mbox, mlay = section(tr("Afficheurs et voyants"))
         dgrid = QGridLayout()
+        dgrid.setHorizontalSpacing(8)
+        dgrid.setVerticalSpacing(4)
         self.mcp_fields = {}
         for k, name in enumerate(mcp.DISPLAYS):
             field = QLineEdit()
-            field.setPlaceholderText(tr("{n} chiffres max").format(n=len(mcp.DISPLAYS[name])))
+            field.setPlaceholderText(tr("{n} chiffres").format(n=len(mcp.DISPLAYS[name])))
             field.setMaxLength(len(mcp.DISPLAYS[name]))
             field.returnPressed.connect(self._send_mcp_displays)
-            dgrid.addWidget(QLabel(name), k // 3 * 2, k % 3)
+            nom = QLabel(name)
+            nom.setProperty("role", "secondaire")
+            dgrid.addWidget(nom, k // 3 * 2, k % 3)
             dgrid.addWidget(field, k // 3 * 2 + 1, k % 3)
             self.mcp_fields[name] = field
         mlay.addLayout(dgrid)
-        b = QPushButton(tr("Afficher (ou touche Entrée dans un champ)"))
+        b = QPushButton(tr("Afficher"))
+        b.setToolTip(tr("Envoie les six afficheurs (ou touche Entrée dans un champ)"))
         b.clicked.connect(self._send_mcp_displays)
         mlay.addWidget(b)
         lgrid = QGridLayout()
+        lgrid.setSpacing(6)
         self.mcp_leds = {}
         for k, name in enumerate(mcp.LEDS):
-            lb = QPushButton(name)
-            lb.setCheckable(True)
-            lb.setStyleSheet("QPushButton:checked { background:#2e9e44; color:white;"
-                             " font-weight:bold; }")
+            lb = voyant(QPushButton(name))
             lb.toggled.connect(lambda on, name=name: self._toggle_mcp_led(name, on))
-            lgrid.addWidget(lb, k // 5, k % 5)
+            lgrid.addWidget(lb, k // 3, k % 3)
             self.mcp_leds[name] = lb
         mlay.addLayout(lgrid)
         row = QHBoxLayout()
@@ -213,8 +245,9 @@ class Construction:
             row.addWidget(bb)
         row.addStretch()
         mlay.addLayout(row)
-        note = QLabel(tr("Les afficheurs ne restent allumés que tant que Pepit lit la carte"
-                         " (fenêtre fermée comprise, jusqu'à « Quitter Pepit »)."))
-        note.setStyleSheet("color:#999;")
+        note = QLabel(tr("Allumés tant que Pepit tourne (fenêtre fermée comprise, jusqu'à"
+                         " « Quitter Pepit »)."))
+        note.setProperty("role", "discret")
+        note.setWordWrap(True)
         mlay.addWidget(note)
         return mbox
