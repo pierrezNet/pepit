@@ -242,6 +242,16 @@ class Engine:
             actions += ctrl.take_sim_actions()
         return actions
 
+    def realigner(self):
+        """« Réaligner le cockpit » : renvoyer au simulateur la position de tout le matériel
+        (interrupteurs, leviers…), comme à la connexion. Les actions partent au prochain
+        tour. Retourne False si le simulateur n'est pas là."""
+        if not self.sim_connected:
+            return False
+        for ctrl in self._controls():
+            ctrl.sim_sync()
+        return True
+
     def connect_sim(self):
         """Ouvre la liaison X-Plane si la configuration en déclare une."""
         if self.cockpit.sim and self.sim is None:

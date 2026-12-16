@@ -5,7 +5,7 @@ pas des promesses : l'ordre peut changer selon vos retours sur le
 [forum](https://avrobb.org/forum/15-pepit). Ce qui est déjà publié est dans
 [CHANGELOG.md](CHANGELOG.md).
 
-Version actuelle : **0.7.0**.
+Version actuelle : **0.7.1**.
 
 ## 0.5 : la fiabilité (faite, 0.5.0)
 

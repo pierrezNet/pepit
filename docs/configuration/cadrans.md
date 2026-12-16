@@ -53,9 +53,11 @@ cadrans:
     avion: BAe 146-200
     dessin: radioaltimetre        # le modèle de dessin
     maximum: 2500                 # un réglage du modèle
+    pas: 100
     entrees:                      # ce que lit le cadran
       hauteur: radioaltimetre.hauteur
       dh: radioaltimetre.dh
+      allume: null
 ```
 
 | Champ | Rôle |
@@ -77,7 +79,7 @@ Le nom suit la forme `<famille>.<instrument>` : `bae146.hsi`, `c172.anemometre`�
 | `anemometre` | `vitesse`, `consigne`, `altitude` | `echelle` (vitesse → angle), `butee`, `exterieure`, `interieure` (graduations, chiffres), `mach` |
 | `hsi` | `cap`, `route`, `consigne`, `ecart`, `ecart_affiche`, `vers`, `glide`, `glide_affiche`, `miles`, `miles_recu`, `vitesse_sol` | — |
 | `rmi` | `cap`, `aiguille1`, `aiguille2`, `dme1`, `dme1_recu`, `dme2`, `dme2_recu` | `libelles` |
-| `radioaltimetre` | `hauteur`, `dh` | `maximum` |
+| `radioaltimetre` | `hauteur`, `dh`, `allume` (fenêtre éteinte à 0) | `maximum`, `pas` (hauteur tronquée : 100 pour les centaines) |
 | `cadran` | une par aiguille | `echelles`, `aiguilles`, `textes` |
 | `colonnes` | une par colonne | `echelle`, `colonnes`, `titre` |
 | `voyants` | une par voyant (ou moitié de voyant) | `colonnes`, `pas`, `voyants` |

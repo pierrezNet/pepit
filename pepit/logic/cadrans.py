@@ -101,6 +101,13 @@ def ecart_angle(a, b):
     return d - 360.0 if d > 180.0 else d
 
 
+def dans_le_tour(v, depuis):
+    """Un angle ramené dans le tour qui commence à `depuis` : [depuis, depuis + 360[.
+    Le lissage d'un angle donne 0..360 ; une échelle de -180 à 180 (roulis) attend −43,
+    pas 317."""
+    return None if v is None else depuis + (v - depuis) % 360.0
+
+
 def lisser(actuel, cible, dt, angle=False, constante=LISSAGE):
     """Un pas de glissement de `actuel` vers `cible` après `dt` secondes."""
     if actuel is None or cible is None or dt <= 0:
@@ -131,11 +138,12 @@ def vitesse_sol(kt):
     return "" if kt is None else f"{max(0.0, kt):.0f}"
 
 
-def radioaltimetre(ft, maximum):
-    """Fenêtre du radioaltimètre : vide au-dessus de `maximum` (comme l'instrument)."""
+def radioaltimetre(ft, maximum, pas=1):
+    """Fenêtre du radioaltimètre : vide au-dessus de `maximum` (comme l'instrument) ;
+    la hauteur tronquée au `pas` (146 : les centaines de pieds seulement)."""
     if ft is None or ft > maximum:
         return ""
-    return f"{max(0.0, ft):.0f}"
+    return f"{math.floor(max(0.0, ft) / pas) * pas:.0f}"
 
 
 def libelle(v):
@@ -381,13 +389,15 @@ class Radioaltimetre(Modele):
     dessin = "radioaltimetre"
     resume = "radioaltimètre à chiffres : hauteur, DH affichée, voyant DH"
     TAILLE = (51.0, 24.0)
-    ENTREES = {"hauteur": B, "dh": B}
-    REGLAGES = {"maximum": 2500}
-    ESSAI = {"hauteur": 850.0, "dh": 200.0}
+    ENTREES = {"hauteur": B, "dh": B, "allume": B}
+    REGLAGES = {"maximum": 2500, "pas": 1}
+    ESSAI = {"hauteur": 850.0, "dh": 200.0, "allume": 1}
 
     def etat(self, v, connecte):
         h, dh = v["hauteur"], v["dh"]
-        return {"hauteur": radioaltimetre(h, float(self.r["maximum"])) if connecte else "",
+        allume = connecte and v.get("allume") != 0    # « allume » non branché : allumé
+        return {"hauteur": radioaltimetre(h, float(self.r["maximum"]), float(self.r["pas"]))
+                if allume else "",
                 "dh": "---" if dh is None else f"{max(0.0, dh):03.0f}",
                 "minimum": connecte and None not in (h, dh) and h <= dh}
 
@@ -985,6 +995,7 @@ class Svg(Modele):
                 _montrer(lueur, nom)
                 self.lueurs[nom] = texte(lueur)
 
+        self.cycliques = cycliques
         self.ENTREES = {}
         for m in self.mouvements:
             lisse = m.sorte in ("rotation", "translation") or self.ENTREES.get(m.entree, B).lisse
@@ -1017,6 +1028,9 @@ class Svg(Modele):
                         (x is None or not m.points[0] <= x <= m.points[1]):
                     caches.add(m.element)
                 continue
+            if m.entree in self.cycliques and m.sorte in ("rotation", "translation") \
+                    and x is not None and not m.points[0][0] <= x <= m.points[-1][0]:
+                x = dans_le_tour(x, m.points[0][0])     # lissé en 0..360 : dans l'échelle
             if m.sorte == "rotation":
                 ops[m.element].append(("rotation", angle_echelle(m.points, x)) + m.pivot)
             else:

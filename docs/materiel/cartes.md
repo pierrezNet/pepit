@@ -35,7 +35,7 @@ Une carte OpenCockpits ou EFDE dont le modèle est inconnu est quand même déte
 - **Sans le 5 V du bus**, le module X27 s'annonce avec un type 0.
 - **L'étalonnage** se fait au [banc de test](../utilisation/banc.md#les-jauges-du-bus-fdbus) et reste sur le PC.
 
-**Thrustmaster TCA Q-Eng 1&2.** Lu par l'interface joystick de Linux (evdev), sans règle udev, et jamais écrit. Manette gauche = axe 0, droite = axe 1 ; 0 = plein gaz (tout en avant), 1 = fond de la reverse ; le cran de reverse tombe vers 0,72. Voir le type [`throttle_axis`](../configuration/types.md#manettes-des-gaz-throttle_axis) pour répartir deux manettes sur quatre moteurs.
+**Thrustmaster TCA Q-Eng 1&2.** Lu par l'interface joystick de Linux (evdev), sans règle udev, et jamais écrit. Manette gauche = axe 0, droite = axe 1 ; 0 = plein gaz (tout en avant), 1 = fond de la reverse ; le cran de reverse tombe vers 0,72. Levier des volets = axe 2, cinq crans à 0, 0,257, 0,493, 0,744 et 1 (type [`lever_axis`](../configuration/types.md#leviers-a-crans-lever_axis)). Voir le type [`throttle_axis`](../configuration/types.md#manettes-des-gaz-throttle_axis) pour répartir deux manettes sur quatre moteurs.
 
 **Manette USB (`JOYSTICK`).** Tout joystick que Pepit ne connaît pas par son nom (une paire de MFD Thrustmaster, un boîtier de boutons, un palonnier) apparaît dans la page Cartes sous son vrai nom, suivi de « (manette USB) ». Ses boutons s'assignent comme les entrées de n'importe quelle carte (« Assigner une commande… ») ; ils sont numérotés à partir de 0, dans l'ordre où le noyau les déclare. Comme la TCA, elle est lue par evdev, sans règle udev, et jamais écrite. L'assistant l'ajoute au profil sous son nom, reconnue par sa puce USB et sa prise :
 

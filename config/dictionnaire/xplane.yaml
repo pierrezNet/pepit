@@ -58,6 +58,11 @@ fonctions:
     unite: °
     dataref: sim/flightmodel2/wing/flap1_deg[0]
     verifie: 2026-11-17, BAe 146 Just Flight (24° au cran 24)
+  volets.levier:
+    description: levier des volets, demandé (0 rentré, 1 plein braquage ; un cran par fraction)
+    unite: 0 à 1
+    dataref: sim/cockpit2/controls/flap_handle_request_ratio
+    verifie: 2026-12-16, BAe 146 Just Flight (crans 0, 0,25, 0,5, 0,75, 1 pour 0°, 18°, 24°, 30°, 33°)
 
   # --- Instruments du commandant, tels qu'il les lit (lus par les cadrans dessinés à
   # l'écran, config/cadrans/). Noms relevés dans Resources/plugins/DataRefs.txt
@@ -135,6 +140,11 @@ fonctions:
     description: distance DME de la source du HSI
     unite: NM
     dataref: sim/cockpit2/radios/indicators/hsi_dme_distance_nm_pilot
+  hsi.dme.vitesse:
+    description: vitesse calculée par le DME de la source du HSI (fenêtre GND SPEED)
+    unite: kt
+    dataref: sim/cockpit2/radios/indicators/hsi_dme_speed_kts_pilot
+    verifie: 2026-12-16, BAe 146 Just Flight (157 kt comme le HSI, vitesse sol GPS 203 kt)
   hsi.dme.recu:
     description: DME de la source du HSI reçu (1) ou non (0)
     dataref: sim/cockpit2/radios/indicators/hsi_has_dme_pilot

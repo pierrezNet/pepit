@@ -5,12 +5,15 @@
 # Le 146 n'a pas d'inverseur : derrière son ralenti se trouve la position OFF (carburant
 # coupé). Le cran du TQ sert de ralenti ; bien derrière (au-delà de 0,80), la manette
 # passe sur OFF ; on démarre l'injection en ramenant la manette de OFF au cran.
-# À faire dans X-Plane : désaffecter les deux axes du TQ (Réglages → Joystick), sinon
-# X-Plane et Pepit écrivent tous deux la poussée.
+# Levier des volets : l'axe 2 du TQ, ses cinq crans relevés le 2026-12-16, sur les cinq crans
+# du 146 (0°, 18°, 24°, 30°, 33°). Pepit écrit le cran du TQ au démarrage et à chaque
+# changement : le simulateur suit le levier physique, même avant qu'on y touche.
+# À faire dans X-Plane : désaffecter les trois axes du TQ (Réglages → Joystick), sinon
+# X-Plane et Pepit écrivent tous deux la poussée et les volets.
 
 instruments:
   manettes:
-    label: Manettes des gaz
+    label: Manettes des gaz et volets
     card: tq
     controls:
       gauche:
@@ -29,3 +32,13 @@ instruments:
         plein_gaz: 0.03
         coupure: 0.80
         valeur_coupure: -0.1
+      volets:
+        type: lever_axis
+        axis: 2
+        dataref: volets.levier
+        crans:                  # nom: [position de l'axe, valeur écrite]
+          "0°": [0.00, 0]
+          "18°": [0.257, 0.25]
+          "24°": [0.493, 0.5]
+          "30°": [0.744, 0.75]
+          "33°": [1.00, 1]

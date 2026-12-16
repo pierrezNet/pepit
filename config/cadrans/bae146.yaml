@@ -35,9 +35,12 @@ cadrans:
          cyclique: true, repos: 0}
       # directeur de vol : barres croisées quand il est en service
       - {element: barre_fd_tangage, entree: fd_mode, visible: [1, 2]}
+      # barre garée hors de l'échelle (Thranda : −50 et −80 sans mode à suivre) : cachée
+      - {element: barre_fd_tangage, entree: fd_assiette, visible: [-40, 40]}
       - {element: barre_fd_tangage, entree: fd_assiette, translation: [[-15, [0, 15]], [15, [0, -15]]],
          repos: 0}
       - {element: barre_fd_roulis, entree: fd_mode, visible: [1, 2]}
+      - {element: barre_fd_roulis, entree: fd_inclinaison, visible: [-60, 60]}
       - {element: barre_fd_roulis, entree: fd_inclinaison, translation: [[-30, [-23, 0]], [30, [23, 0]]],
          repos: 0}
       # ou barre en V (autres avions) : brancher v_mode
@@ -90,12 +93,15 @@ cadrans:
     mouvements:
       - {element: aiguille_limite, entree: maximale, pivot: [41.5, 41.5], rotation: &noeuds
           [[0, -11.66], [60, 5.2], [70, 19.5], [80, 35.2], [90, 51.4], [100, 67.1], [110, 82.2], [120, 96.2], [130, 109.1], [140, 121.1], [150, 132.4], [160, 143.5], [170, 154.1], [180, 164.5], [190, 174.4], [200, 183.8], [250, 225.5], [300, 260.1], [350, 289.6], [400, 315.6], [420, 325.3]]}
-      - {element: aiguille_consigne, entree: consigne, pivot: [41.5, 41.5], rotation: *noeuds}
-      # index réglables : 0 à 1 pour 330° de tour depuis le repère 0 kt (loi de Thranda,
-      # point de départ à vérifier)
-      - {element: index_rouge, entree: index1, pivot: [41.5, 41.5], rotation: &index [[0, -11.66], [1, 318.34]]}
-      - {element: index_jaune_bas, entree: index2, pivot: [41.5, 41.5], rotation: *index}
-      - {element: index_jaune_haut, entree: index3, pivot: [41.5, 41.5], rotation: *index}
+      # comme chez Thranda (objects/I1.obj, relevé le 2026-12-16) : la consigne est le
+      # triangle jaune, à l'intérieur ; les trois index réglables sont les pinules du bord,
+      # blanche (1), orange (2) et jaune (3). Index : 0 à 1 pour 330° de tour, chacun depuis
+      # son point de départ (+20,9°, +15,2°, +9,6° ; le 0 kt de Thranda est à −11,3°,
+      # comme sur le dessin). Noms des éléments : ceux du dessin d'origine.
+      - {element: index_jaune_haut, entree: consigne, pivot: [41.5, 41.5], rotation: *noeuds}
+      - {element: aiguille_consigne, entree: index1, pivot: [41.5, 41.5], rotation: [[0, 20.93], [1, 350.93]]}
+      - {element: index_rouge, entree: index2, pivot: [41.5, 41.5], rotation: [[0, 15.21], [1, 345.21]]}
+      - {element: index_jaune_bas, entree: index3, pivot: [41.5, 41.5], rotation: [[0, 9.56], [1, 339.56]]}
       - {element: aiguille_vitesse, entree: vitesse, pivot: [41.5, 41.5], rotation: *noeuds}
       # le bouton de l'index de consigne : un tour pour 100 kt
       - {element: bouton_consigne, entree: consigne, pivot: [9.5, 72.3], rotation: [[0, 0], [400, 1440]]}
@@ -146,9 +152,10 @@ cadrans:
       # glide à droite : 6,5 mm par point, monte quand l'avion est sous le glide
       - {element: aiguille_gs, entree: glide_affiche, visible: [1, 1]}
       - {element: aiguille_gs, entree: glide, translation: [[-2.5, [0, 16.25]], [2.5, [0, -16.25]]]}
-      # fenêtres : MILES vide sans DME, GND SPEED vide sans X-Plane
+      # fenêtres : MILES et GND SPEED (vitesse calculée par le DME) vides sans DME
       - {element: texte_distance, entree: miles_recu, visible: [1, 1]}
       - {element: texte_distance, entree: miles, texte: "0.0"}
+      - {element: texte_vitesse_sol, entree: miles_recu, visible: [1, 1]}
       - {element: texte_vitesse_sol, entree: vitesse_sol, texte: "0"}
       # drapeaux : HDG sans X-Plane, NAV sans signal (ni X-Plane) ; VERT à brancher
       - {element: drapeau_hdg, entree: cap, visible: absent}
@@ -171,7 +178,7 @@ cadrans:
       glide_affiche: hsi.glide.affiche
       miles: hsi.dme
       miles_recu: hsi.dme.recu
-      vitesse_sol: vitesse.sol
+      vitesse_sol: hsi.dme.vitesse
       vert_panne: null
       ils: null
       rnav_mode: null
@@ -233,9 +240,12 @@ cadrans:
     avion: BAe 146-200 (cadran relevé sur l'add-on Just Flight / Thranda)
     dessin: radioaltimetre
     maximum: 2500
+    pas: 100                         # les centaines de pieds seulement (Thranda : 1738 → 1700)
     entrees:
       hauteur: radioaltimetre.hauteur
       dh: radioaltimetre.dh
+      allume: null                   # fenêtre éteinte à 0. Thranda : allumée au démarrage par
+                                     # thranda/buttons/Button118, état pas encore trouvé
 
   bae146.frein:
     description: >-
@@ -308,7 +318,7 @@ cadrans:
       - haut: {texte: AIRWAY, couleur: blanc, entree: airway}
         bas: {texte: MIDDLE, couleur: ambre, entree: middle}
       - {texte: OUTER, couleur: blanc, entree: outer}
-      - ~
+      - {texte: YD, couleur: ambre, entree: yd_fma}   # FMA : amortisseur de lacet hors service
     entrees:                         # chaque voyant : 0 éteint, 1 allumé (fonction ou dataref)
       att: null
       hdg: null
@@ -316,6 +326,7 @@ cadrans:
       cat3: null
       yd1: null
       yd2: null
+      yd_fma: null
       pain: null
       ap_deconnecte: null
       ga: null

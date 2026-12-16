@@ -86,6 +86,8 @@ class TestCalculs(unittest.TestCase):
         self.assertEqual(radioaltimetre(850.4, 2500), "850")
         self.assertEqual(radioaltimetre(-3, 2500), "0")
         self.assertEqual(radioaltimetre(3000, 2500), "")            # au-dessus : éteint
+        self.assertEqual(radioaltimetre(1738.6, 2500, 100), "1700")  # 146 : les centaines
+        self.assertEqual(radioaltimetre(60, 2500, 100), "0")
 
 
 class TestCatalogue(unittest.TestCase):
@@ -220,7 +222,8 @@ class TestModeles(unittest.TestCase):
         self.assertEqual(rmi.etat(v, True)["dme"], ("0073", "----"))
         ra = self.c.modeles["bae146.radioaltimetre"]
         e = ra.etat({"hauteur": 180.0, "dh": 200.0}, True)
-        self.assertEqual((e["hauteur"], e["dh"], e["minimum"]), ("180", "200", True))
+        self.assertEqual((e["hauteur"], e["dh"], e["minimum"]), ("100", "200", True))
+        self.assertEqual(ra.etat({"hauteur": 180.0, "dh": 200.0, "allume": 0}, True)["hauteur"], "")
         self.assertEqual(ra.etat({"hauteur": 180.0, "dh": 200.0}, False)["hauteur"], "")
 
     def test_voyants(self):
@@ -424,6 +427,20 @@ class TestSvg(unittest.TestCase):
         e = dict(m.etat(v, True)["mobiles"])
         self.assertNotIn("drapeau_att", e)
         self.assertEqual(e["boule"], [("translation", 0.0, 10.0), ("rotation", -20.0, 63.5, 63.5)])
+        # aile gauche basse : le lissage des angles rend 317 pour −43, la boule tourne de 43°
+        # (et pas d'un demi-tour, butée de l'échelle −180..180 : horizon à l'envers)
+        for roulis in (-43.0, 317.0):
+            v.update(assiette=22.0, inclinaison=roulis)
+            e = dict(m.etat(v, True)["mobiles"])
+            self.assertEqual(e["boule"][1][:2], ("rotation", 43.0))
+            self.assertEqual(e["aiguille_roulis"][0][:2], ("rotation", 43.0))
+        self.assertEqual(cadrans.dans_le_tour(317.0, -180), -43.0)
+        # barres du directeur de vol garées hors échelle par Thranda : cachées
+        v.update(fd_mode=1, fd_assiette=-50.0, fd_inclinaison=-80.0)
+        self.assertFalse({"barre_fd_tangage", "barre_fd_roulis"} & set(dict(m.etat(v, True)["mobiles"])))
+        v.update(fd_assiette=7.0, fd_inclinaison=9.0)
+        self.assertLessEqual({"barre_fd_tangage", "barre_fd_roulis"}, set(dict(m.etat(v, True)["mobiles"])))
+        self.assertEqual(cadrans.dans_le_tour(10.0, 0), 10.0)
 
     def test_texte(self):
         """Un <text> du dessin affiche une valeur (« 0.0 » : 12.4) ; vide sans valeur."""

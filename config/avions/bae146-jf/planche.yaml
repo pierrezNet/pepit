@@ -34,6 +34,7 @@ instruments:
               cat3: thranda/TCAS/AnnLtA[84]
               yd1: amortisseur_lacet.engage.voyant   # témoins YD 1 et YD 2 de Thranda
               yd2: thranda/TCAS/AnnLtA[352]
+              yd_fma: thranda/TCAS/AnnLtA[118]     # YD orange du FMA (relevé en vol le 2026-12-16)
               pain: pa.engage.voyant               # PA engagé (triangle AP, AnnLtA[326])
               ap_deconnecte: thranda/TCAS/AnnLtA[101]   # AP rouge du FMA : PA déconnecté
               spoiler_y: thranda/TCAS/AnnLtA[85]
@@ -69,7 +70,14 @@ instruments:
               index1: anemometre.index.1
               index2: anemometre.index.2
               index3: anemometre.index.3
-          horizon: {cadran: bae146.horizon, position: [86.5, 50]}
+          horizon:
+            cadran: bae146.horizon
+            position: [86.5, 50]
+            # les barres du directeur de vol telles que Thranda les dessine : garées hors de
+            # l'échelle (−50, −80) quand il n'y a rien à suivre, alors cachées
+            entrees:
+              fd_assiette: thranda/instruments/FD_Pitch_Pilot
+              fd_inclinaison: thranda/instruments/FD_Roll_Pilot
           radioaltimetre: {cadran: bae146.radioaltimetre, position: [217, 159]}
           rmi: {cadran: bae146.rmi, position: [1, 197]}
           hsi: {cadran: bae146.hsi, position: [86.5, 189]}

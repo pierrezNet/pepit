@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QGridLayout, QHBoxLayout, QLabel, QPushButton, QV
 
 from ..logic.controls import Encoder, OctalDigits, Selector, SpeedEncoder, Switch
 from ..logic.throttle import ThrottleAxis
+from ..logic.lever import LeverAxis
 from ..logic.iocp_outputs import IocpOutputs
 from ..logic.iocp_inputs import IocpInputs
 
@@ -141,12 +142,12 @@ class ControlWidget(QWidget):
             self.lcd.setMinimumHeight(70)
             self.lcd.setWordWrap(True)
             lay.addWidget(self.lcd)
-        elif isinstance(ctrl, ThrottleAxis):
-            self.lcd = QLabel("— %")
+        elif isinstance(ctrl, (ThrottleAxis, LeverAxis)):
+            self.lcd = QLabel("— %" if isinstance(ctrl, ThrottleAxis) else "—")
             self.lcd.setStyleSheet(LCD.replace("56px", "34px"))
             self.lcd.setAlignment(Qt.AlignCenter)
             lay.addWidget(self.lcd)
-            self.detail = QLabel("manette pas encore lue")
+            self.detail = QLabel(ctrl.summary())
             lay.addWidget(self.detail)
 
     def show_value(self, value):
@@ -173,7 +174,7 @@ class ControlWidget(QWidget):
             self.lcd.setText(self.ctrl.summary())
         elif isinstance(self.ctrl, IocpInputs):
             self.lcd.setText(str(value))
-        elif isinstance(self.ctrl, ThrottleAxis) and self.ctrl.affichage():
+        elif isinstance(self.ctrl, (ThrottleAxis, LeverAxis)) and self.ctrl.affichage():
             grand, detail = self.ctrl.affichage()
             self.lcd.setText(grand)
             self.detail.setText(detail)

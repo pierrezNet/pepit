@@ -538,6 +538,7 @@ def make(name, spec):
     from .gauges import Gauge
     from .ufmc_screen import UfmcScreen
     from .throttle import ThrottleAxis
+    from .lever import LeverAxis
     from .iocp_outputs import IocpOutputs
     from .iocp_lookup import IocpLookup
     from .iocp_inputs import IocpInputs
@@ -549,7 +550,7 @@ def make(name, spec):
     from .planche import Planche
     for cls in (DmeIndicator, RjAutopilot, Commands, Keypad, SimLeds, RadioPanel, CduScreen, Gauge,
                 UfmcScreen, ThrottleAxis, IocpOutputs, IocpLookup, IocpInputs, WeatherRadar,
-                AnnunciatorPanel, LcdText, Modes, Gns430Page, Planche):
+                AnnunciatorPanel, LcdText, Modes, Gns430Page, Planche, LeverAxis):
         TYPES.setdefault(cls.type, cls)
     spec = dict(spec)
     kind = spec.pop("type", None)

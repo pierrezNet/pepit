@@ -105,6 +105,13 @@ class PanelWindow(QMainWindow):
         self.nouveau_btn.clicked.connect(self.nouveau_profil)
         tools.addWidget(self.nouveau_btn)
         tools.addStretch()
+        self.realigner_btn = QPushButton("Réaligner le cockpit")
+        self.realigner_btn.setToolTip("Renvoie à X-Plane la position de tout le matériel du"
+                                      " cockpit (interrupteurs, leviers…), comme à la connexion :"
+                                      " après un rechargement de l'avion, par exemple.")
+        self.realigner_btn.setEnabled(False)
+        self.realigner_btn.clicked.connect(self.realigner)
+        tools.addWidget(self.realigner_btn)
         self.xplane_btn = QPushButton("Lancer X-Plane")
         self.xplane_btn.clicked.connect(self.launch_xplane)
         tools.addWidget(self.xplane_btn)
@@ -308,7 +315,12 @@ class PanelWindow(QMainWindow):
             self._suivre_adresse()
             self._watch_xplane()
 
+    def realigner(self):
+        if self.engine and self.engine.realigner():
+            self._log("cockpit réaligné : position du matériel renvoyée à X-Plane")
+
     def _watch_xplane(self):
+        self.realigner_btn.setEnabled(bool(self.engine and self.engine.sim_connected))
         if self._xplane is not None and self._xplane.poll() is not None:
             self._xplane = None                    # X-Plane lancé par Pepit puis quitté
         self._suivre_adresse()

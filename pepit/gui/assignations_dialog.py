@@ -16,7 +16,8 @@ COLONNES = ("Entrée", "Sorte", "Ce que ça fait dans X-Plane", "Nom", "Fichier"
 # types du YAML → ce que c'est, en clair
 SORTES = {"commands": "poussoir", "switch": "interrupteur", "encoder": "encodeur",
           "selector": "sélecteur", "octal_digits": "chiffres (transpondeur)",
-          "lcd_text": "écran", "throttle_axis": "manette (axe)", "sim_leds": "voyants",
+          "lcd_text": "écran", "throttle_axis": "manette (axe)", "lever_axis": "levier à crans (axe)",
+          "sim_leds": "voyants",
           "iocp_inputs": "entrées IOCP", "iocp_outputs": "sorties IOCP", "gauge": "jauge",
           "keypad": "clavier", "dme_indicator": "DME", "radio_panel": "radio",
           "annunciator_panel": "panneau d'annonces", "weather_radar": "radar météo",

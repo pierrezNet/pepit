@@ -27,6 +27,8 @@ La page Simulateur, c'est le cockpit : elle ouvre les cartes déclarées par le 
 
 L'instrument choisi, la largeur de la liste et le journal déplié ou non sont retenus d'une séance à l'autre.
 
+Le matériel fait foi : à la connexion d'X-Plane, Pepit lui envoie la position de chaque interrupteur, sélecteur, manette et levier du cockpit. **« Réaligner le cockpit »** refait cet envoi à la demande, par exemple quand X-Plane recharge l'avion et remet ses commandes à sa façon.
+
 Un fichier du profil modifié dans un éditeur est relu tout seul : le profil se recharge, et le journal le dit. **« Relire le profil »** force la relecture (après avoir corrigé une erreur, par exemple). Pour développer Pepit lui-même, lancez-le en mode développement :
 
 ```sh

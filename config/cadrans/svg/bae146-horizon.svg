@@ -45,7 +45,6 @@
 <text x="50.108" y="24.742" font-size="3.456" fill="#d6ecea" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">40</text>
 <text x="76.892" y="24.742" font-size="3.456" fill="#d6ecea" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif">40</text>
 <line x1="-8.5" y1="63.5" x2="135.5" y2="63.5" stroke="#ecece6" stroke-width="0.864"/>
-<line x1="63.5" y1="8.5" x2="63.5" y2="63.5" stroke="#15181a" stroke-width="0.648"/>
 </g>
 </g>
 <g id="fond" inkscape:groupmode="layer" inkscape:label="fond">

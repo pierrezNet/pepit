@@ -20,6 +20,7 @@ Chaque commande d'un instrument a un `type`, qui dit comment lire les entrées d
 | `dme_indicator` | indicateur DME Collins IND-42C sur le DME EFDE | `channel`, `self_test`, `backlight` |
 | `gauge` | jauge du bus FDBUS | `gauge`, `dataref`, `scale`, `rest` |
 | `throttle_axis` | manette des gaz : un axe pilote la poussée d'un ou plusieurs moteurs | `axis`, `datarefs`, `ralenti`, `plein_gaz`, `coupure`, `valeur_coupure` |
+| `lever_axis` | levier à crans : un axe pose un levier de l'avion (volets…) sur un cran | `axis`, `dataref`, `crans` |
 | `iocp_outputs` | valeurs du simulateur envoyées à une carte IOCP (wifi ou USB) | `variables`, `echelle` |
 | `iocp_lookup` | page d'un livret choisie selon une valeur du simulateur, envoyée à une carte IOCP | `source`, `choix`, `variables`, `pages` |
 | `iocp_inputs` | entrées d'une carte IOCP (encodeurs, poussoirs) → commandes du simulateur | `entrees` |
@@ -124,6 +125,28 @@ La position de l'axe (0 à 1) devient une poussée entre `ralenti` (0) et `plein
 
 !!! warning "Désaffecter les axes dans X-Plane"
     Les axes utilisés par Pepit doivent être sur « None » dans les réglages joystick d'X-Plane, sinon les deux écrivent la poussée.
+
+## Leviers à crans : `lever_axis`
+
+```yaml
+volets:
+  type: lever_axis
+  axis: 2
+  dataref: volets.levier
+  crans:                  # nom: [position de l'axe, valeur écrite]
+    "0°": [0.00, 0]
+    "18°": [0.257, 0.25]
+    "24°": [0.493, 0.5]
+    "30°": [0.744, 0.75]
+    "33°": [1.00, 1]
+```
+
+L'axe choisit le cran le plus proche, et Pepit écrit sa valeur. Près de la limite entre deux crans, le levier reste sur son cran : une vibration ne fait pas osciller les volets. Pour relever la position de chaque cran, ouvrez la carte dans la page Cartes et passez les crans un à un.
+
+Le levier physique fait foi. Pepit écrit son cran à la connexion d'X-Plane, à chaque changement et au bouton « Réaligner le cockpit » de la page Simulateur. Si X-Plane affiche un autre cran (avion rechargé, levier bougé à la souris), Pepit le réécrit jusqu'à trois fois. Ensuite il laisse faire, et le panneau montre l'écart.
+
+!!! warning "Désaffecter l'axe dans X-Plane"
+    Comme pour les manettes des gaz, l'axe doit être sur « None » dans les réglages joystick d'X-Plane.
 
 ## Cartes IOCP : `iocp_outputs`, `iocp_lookup`, `iocp_inputs`
 

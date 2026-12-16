@@ -3,6 +3,31 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.7.1
+
+**Le cockpit physique fait foi, volets compris**
+
+- **Levier à crans** (`lever_axis`) : un axe d'une manette pose un levier de l'avion sur
+  un cran. Sur le 146, le levier des volets de la TCA Q-Eng (axe 2) pilote ses cinq crans,
+  0°, 18°, 24°, 30° et 33°. Au démarrage, X-Plane prend la position du levier physique sans
+  qu'on ait à y toucher. Si l'avion se recharge sur un autre cran, Pepit le corrige, et le
+  panneau montre un écart qui persiste. À faire une fois : désaffecter l'axe des volets
+  dans les réglages joystick d'X-Plane.
+- **« Réaligner le cockpit »** (page Simulateur) : renvoie à X-Plane la position de tout
+  le matériel (interrupteurs, sélecteurs, manettes, leviers), comme à la connexion.
+- Corrigé : l'horizon du 146 se retournait d'un demi-tour quand l'avion penchait à gauche
+  (inclinaison négative). L'aiguille de roulis aussi.
+- Planche du 146, comparée au cockpit de Thranda en vol :
+  - la croix du directeur de vol n'apparaît que lorsqu'il y a un mode à suivre ;
+  - la fenêtre GND SPEED du HSI montre la vitesse calculée par le DME, et s'éteint sans DME ;
+  - le voyant YD orange du FMA (amortisseur de lacet hors service) rejoint le bloc de voyants ;
+  - les index de l'anémomètre sont ceux de Thranda : la consigne est le triangle jaune,
+    les trois pinules du bord (blanche, orange, jaune) sont à leur place, chacune avec son
+    point de départ relevé dans le cockpit 3D ;
+  - la ligne verticale en trop de l'horizon est retirée ;
+  - le radioaltimètre n'affiche que les centaines de pieds, et peut s'éteindre (entrée
+    `allume`, à brancher).
+
 ## 0.7.0
 
 **Un code plus propre : la logique sort des fenêtres**
