@@ -1,0 +1,4 @@
+#!/bin/sh
+# Pepit, sur la dernière page affichée (l'icône « Pepit » du menu). Si Pepit est déjà
+# ouvert, sa fenêtre revient au premier plan.
+cd "$(dirname "$0")/.." && exec .venv/bin/python -m pepit.app "$@"

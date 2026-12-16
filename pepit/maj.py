@@ -7,8 +7,8 @@ Une installation faite par installer-pepit.sh (pas un clone git) :
         versions/0.2.0/
         courante -> versions/0.2.0
         venv/                l'environnement Python (PySide6, PyYAML, esptool)
-    ~/.local/bin/pepit, pepit-cartes, pepit-simulateur, pepit-peripheriques
-    ~/.local/share/applications/pepit-*.desktop    (menu d'Ubuntu)
+    ~/.local/bin/pepit, pepit-app, pepit-cartes, pepit-simulateur, pepit-peripheriques
+    ~/.local/share/applications/pepit.desktop      (menu d'Ubuntu, voir app/bureau.py)
 
 Les réglages de l'utilisateur sont ailleurs (~/Pepit, voir chemins.py) : une mise à jour
 n'y touche jamais. Mettre à jour = télécharger l'archive de la nouvelle version, la
@@ -39,6 +39,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import __version__
+from .app import bureau
 from .chemins import PROGRAMME
 from .langues import tr
 
@@ -46,12 +47,12 @@ DEPOT_GITHUB = "pierrezNet/pepit"
 API_DERNIERE = f"https://api.github.com/repos/{DEPOT_GITHUB}/releases/latest"
 AGENT = f"Pepit/{__version__}"          # rien d'autre sur l'utilisateur
 GARDER = 2                               # versions gardées : la courante et la précédente
-LANCEURS = {                             # ~/.local/bin : nom → (arguments, titre du menu)
-    "pepit-simulateur": (["-m", "pepit.app", "--page", "simulateur"], "Pepit — Simulateur"),
-    "pepit-cartes": (["-m", "pepit.app", "--page", "cartes"], "Pepit — Cartes"),
-    "pepit-peripheriques": (["-m", "pepit.app", "--page", "peripheriques"],
-                            "Pepit — Périphériques"),
-    "pepit": (["-m", "pepit"], None),    # ligne de commande : pas dans le menu
+LANCEURS = {                             # ~/.local/bin : nom → arguments
+    "pepit-app": ["-m", "pepit.app"],    # la dernière page : l'icône du menu (app/bureau.py)
+    "pepit-simulateur": ["-m", "pepit.app", "--page", "simulateur"],
+    "pepit-cartes": ["-m", "pepit.app", "--page", "cartes"],
+    "pepit-peripheriques": ["-m", "pepit.app", "--page", "peripheriques"],
+    "pepit": ["-m", "pepit"],            # ligne de commande
 }
 
 
@@ -186,17 +187,6 @@ def _lanceur(racine, args):
             f'PYTHONPATH="{code}" exec "{python}" {" ".join(args)} "$@"\n')
 
 
-def _menu(racine, nom, titre):
-    return ("[Desktop Entry]\nType=Application\n"
-            f"Name={titre}\nComment=Pepit : cockpit de simulateur sous Linux\n"
-            f"Exec={Path.home() / '.local' / 'bin' / nom}\n"
-            f"Icon={racine / 'courante' / 'docs' / 'assets' / 'favicon.svg'}\n"
-            "Terminal=false\nCategories=Game;Simulation;\nStartupWMClass=Pepit\n"
-            # pas de curseur d'attente : quand Pepit tourne déjà, le lanceur lui passe la main
-            # sans ouvrir de fenêtre, et GNOME attendrait celle-ci en vain (sablier)
-            "StartupNotify=false\n")
-
-
 def finir(version_dir, racine=None, bin_dir=None, menu_dir=None, pip=True, ecrire=print):
     """Finit l'installation de la version extraite dans `version_dir` : ses dépendances
     dans le venv commun, les lanceurs, le menu, puis bascule « courante » ; retire les
@@ -217,12 +207,11 @@ def finir(version_dir, racine=None, bin_dir=None, menu_dir=None, pip=True, ecrir
     os.replace(tmp, lien)                                   # bascule d'un coup
     bin_dir.mkdir(parents=True, exist_ok=True)
     menu_dir.mkdir(parents=True, exist_ok=True)
-    for nom, (args, titre) in LANCEURS.items():
+    for nom, args in LANCEURS.items():
         f = bin_dir / nom
         f.write_text(_lanceur(racine, args), encoding="utf-8")
         f.chmod(0o755)
-        if titre:
-            (menu_dir / f"{nom}.desktop").write_text(_menu(racine, nom, titre), encoding="utf-8")
+    bureau.installer(menu_dir, version_dir, bin_dir)        # une icône « Pepit » au menu
     versions = sorted((p for p in (racine / "versions").iterdir()
                        if p.is_dir() and not p.name.startswith(".")),
                       key=lambda p: cle(p.name), reverse=True)

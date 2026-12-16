@@ -3,6 +3,17 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.8.1
+
+**Une seule icône**
+
+- Le menu d'Ubuntu n'a plus qu'une icône, **« Pepit »**, au lieu de trois : elle ouvre la
+  dernière page affichée (ou ramène la fenêtre au premier plan si Pepit tourne déjà). Un
+  **clic droit** sur l'icône propose Simulateur, Cartes et Périphériques. Les anciennes
+  entrées disparaissent à la mise à jour.
+- Les commandes `pepit-simulateur`, `pepit-cartes`, `pepit-peripheriques` ne changent pas ;
+  `pepit-app` ouvre la dernière page.
+
 ## 0.8.0
 
 **Pepit parle anglais**

@@ -13,7 +13,7 @@ less installer-pepit.sh                 # lire le script (touche q pour quitter)
 bash installer-pepit.sh
 ```
 
-Pepit apparaît dans le menu d'Ubuntu (« Pepit — Simulateur », « Pepit — Cartes », « Pepit — Périphériques ») et en ligne de commande : `pepit-simulateur`, `pepit-cartes`, `pepit-peripheriques`, `pepit`. Si ces commandes sont introuvables juste après l'installation, fermez puis rouvrez votre session : Ubuntu n'ajoute `~/.local/bin` au chemin des commandes qu'à l'ouverture de la session.
+Pepit apparaît dans le menu d'Ubuntu, avec une seule icône « Pepit » (clic droit : les trois pages), et en ligne de commande : `pepit-simulateur`, `pepit-cartes`, `pepit-peripheriques`, `pepit-app`, `pepit`. Si ces commandes sont introuvables juste après l'installation, fermez puis rouvrez votre session : Ubuntu n'ajoute `~/.local/bin` au chemin des commandes qu'à l'ouverture de la session.
 
 | Où | Quoi |
 |---|---|

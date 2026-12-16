@@ -7,17 +7,21 @@ msgstr ""
 "Language: en\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: pepit/app/main.py
+#: pepit/app/bureau.py pepit/app/main.py
 msgid "Simulateur"
 msgstr "Simulator"
 
-#: pepit/app/main.py
+#: pepit/app/bureau.py pepit/app/main.py
 msgid "Cartes"
 msgstr "Cards"
 
-#: pepit/app/main.py
+#: pepit/app/bureau.py pepit/app/main.py
 msgid "Périphériques"
 msgstr "Devices"
+
+#: pepit/app/bureau.py
+msgid "Cockpit de simulateur de vol sous Linux"
+msgstr "Flight simulator cockpit on Linux"
 
 #: pepit/app/main.py
 msgid "Voir les nouveautés et mettre à jour"
@@ -160,6 +164,10 @@ msgstr "Pepit {version} is up to date."
 #: pepit/app/main.py
 msgid "carte « {carte} » du profil {profil}"
 msgstr "card “{carte}” of profile {profil}"
+
+#: pepit/app/main.py
+msgid "Pepit est déjà ouvert : fenêtre au premier plan."
+msgstr "Pepit is already open: window brought to the front."
 
 #: pepit/app/main.py
 msgid "Pepit est déjà ouvert : page « {page} » affichée."

@@ -11,12 +11,12 @@
 #      et vérifie son empreinte SHA-256 ;
 #   3. l'extrait dans ~/.local/share/pepit/versions/X.Y.Z/ et crée l'environnement Python
 #      ~/.local/share/pepit/venv (PySide6, PyYAML, esptool : téléchargés par pip) ;
-#   4. crée les lanceurs pepit, pepit-cartes, pepit-simulateur, pepit-peripheriques dans
-#      ~/.local/bin et les entrées du menu d'Ubuntu.
+#   4. crée les lanceurs pepit, pepit-app, pepit-cartes, pepit-simulateur,
+#      pepit-peripheriques dans ~/.local/bin et l'icône « Pepit » du menu d'Ubuntu.
 # Vos réglages iront dans ~/Pepit (créé au premier lancement). Relancer ce script installe
 # la dernière version ; Pepit sait aussi se mettre à jour lui-même.
 # Désinstaller : rm -r ~/.local/share/pepit ~/.local/bin/pepit* \
-#                      ~/.local/share/applications/pepit-*.desktop   (~/Pepit est gardé)
+#                      ~/.local/share/applications/pepit*.desktop   (~/Pepit est gardé)
 set -euo pipefail
 
 RACINE="${PEPIT_INSTALLATION:-$HOME/.local/share/pepit}"
@@ -96,9 +96,9 @@ PYTHONPATH="$DOSSIER" "$RACINE/venv/bin/python" -m pepit.maj finir "$DOSSIER"
 
 cat <<FIN
 
-Pepit est installé. Il est dans le menu d'Ubuntu (« Pepit — Cartes »…), et en ligne de
-commande : pepit-cartes, pepit-simulateur, pepit-peripheriques (si ~/.local/bin n'est pas
-encore dans votre PATH, fermez puis rouvrez votre session).
+Pepit est installé. Il est dans le menu d'Ubuntu (icône « Pepit » ; clic droit : les trois
+pages), et en ligne de commande : pepit-cartes, pepit-simulateur, pepit-peripheriques (si
+~/.local/bin n'est pas encore dans votre PATH, fermez puis rouvrez votre session).
 
 Deux étapes facultatives, avec sudo, une seule fois :
   - l'accès aux cartes sans mot de passe (bouton « Autoriser » de la page Périphériques) :

@@ -17,8 +17,8 @@ Les tests n'ont besoin ni des cartes ni d'X-Plane : ils rejouent des captures r�
 
 ```
 arduino/        programmes des cartes Arduino / ESP (identifiants wifi dans secrets.h, non publié)
-bin/            lanceurs : pepit (ligne de commande), pepit-simulateur, pepit-cartes,
-                pepit-peripheriques ; pepit-installer (droits matériels, une fois, sudo)
+bin/            lanceurs : pepit (ligne de commande), pepit-app (dernière page), pepit-simulateur,
+                pepit-cartes, pepit-peripheriques ; pepit-installer (droits matériels, une fois, sudo)
 config/         configuration : matériel, dictionnaire, un dossier par avion
 docs/           ce site (MkDocs Material)
 pepit/app/      l'application : une seule instance, trois pages, icône de la barre du haut

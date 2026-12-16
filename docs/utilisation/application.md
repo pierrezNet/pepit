@@ -1,11 +1,14 @@
 # L'application Pepit
 
-Pepit est **une seule application**, qui tourne en fond, avec trois pages. Chaque lanceur ouvre une page :
+Pepit est **une seule application**, qui tourne en fond, avec trois pages. Dans le menu d'Ubuntu, une seule icône, **« Pepit »** : elle ouvre la dernière page affichée, et un **clic droit** sur l'icône propose les trois pages.
+
+En ligne de commande, chaque lanceur ouvre une page :
 
 ```sh
 pepit-simulateur      # le cockpit, relié à X-Plane
 pepit-cartes          # le banc de test des cartes
 pepit-peripheriques   # les périphériques USB, leur accès et leur historique
+pepit-app             # la dernière page affichée (c'est l'icône du menu)
 ```
 
 Les trois pages se partagent **une seule fenêtre**. Si Pepit tourne déjà, le lanceur n'ouvre pas un second programme : il affiche sa page dans la fenêtre de Pepit, puis s'arrête.

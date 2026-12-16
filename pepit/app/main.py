@@ -11,7 +11,8 @@ l'icône de la barre du haut (une coche marque la page affichée), ou Ctrl+1, 2,
 la fenêtre la cache ; seul « Quitter Pepit » arrête tout. Sans barre d'icônes, la fenêtre
 a son propre menu « Pages », et la fermer arrête Pepit.
 
-Lancement : python -m pepit.app --page cartes|simulateur|peripheriques [--fond] [profil]
+Lancement : python -m pepit.app [--page cartes|simulateur|peripheriques] [--fond] [profil]
+(sans --page : la dernière page affichée ; c'est l'icône « Pepit » du menu)
 """
 
 import argparse
@@ -45,13 +46,14 @@ ICON = PROGRAMME / "docs" / "assets" / "favicon.svg"
 PAGES = {"simulateur": N_("Simulateur"), "cartes": N_("Cartes"),
          "peripheriques": N_("Périphériques")}
 DEFAULT_PROFILE = "config/avions/rj85-simule"
+DERNIERE = "derniere"                  # message à l'instance : garder la page affichée
 log = logging.getLogger(__name__)
 
 
 def parse(argv):
     p = argparse.ArgumentParser(prog="pepit", description="Pepit : cockpit de simulateur sous Linux")
-    p.add_argument("--page", choices=sorted(PAGES), default="simulateur",
-                   help="page à afficher (défaut : simulateur)")
+    p.add_argument("--page", choices=sorted(PAGES),
+                   help="page à afficher (défaut : la dernière affichée)")
     p.add_argument("--fond", action="store_true",
                    help="démarrer sans fenêtre (icône dans la barre du haut seulement)")
     p.add_argument("profil", nargs="?", help="dossier d'avion pour le simulateur")
@@ -60,6 +62,12 @@ def parse(argv):
 
 def settings():
     return QSettings("pepit", "app")
+
+
+def page_derniere(defaut="simulateur"):
+    """La dernière page affichée (retenue d'un lancement à l'autre), sinon `defaut`."""
+    page = settings().value("page")
+    return page if page in PAGES else defaut
 
 
 def traduire_qt(app, langue="fr"):
@@ -382,7 +390,7 @@ class Pepit(QObject):
         if name == "simulateur" and profile and not same_profile(profile, page.path):
             page.set_profile(profile)                # → _remember_profile
         self.current = name
-        settings().setValue("page", name)            # mode développement : retrouvée à la relance
+        settings().setValue("page", name)            # retrouvée au prochain lancement
         self.window.stack.setCurrentWidget(page)
         self._actions[name].setChecked(True)         # la coche du menu suit la page
         w = self.window
@@ -430,8 +438,9 @@ class Pepit(QObject):
     def on_message(self, line):
         """Message d'un autre lanceur : « afficher<TAB>page[<TAB>profil] »."""
         fields = instance.decode(line)
-        if len(fields) >= 2 and fields[0] == "afficher" and fields[1] in PAGES:
-            self.show(fields[1], fields[2] if len(fields) > 2 else None)
+        if len(fields) >= 2 and fields[0] == "afficher" and fields[1] in (*PAGES, DERNIERE):
+            page = self.current if fields[1] == DERNIERE else fields[1]
+            self.show(page, fields[2] if len(fields) > 2 else None)
 
     def _nano_found(self):
         """Nano reconnu quelques secondes après son branchement : la page Cartes le montre
@@ -697,8 +706,9 @@ class Pepit(QObject):
 
 def main(argv=None):
     args = parse(sys.argv[1:] if argv is None else argv)
-    if os.environ.get(devmode.RELANCE) and settings().value("page") in PAGES:
-        args.page = settings().value("page")         # relance du mode développement
+    derniere = args.page is None             # l'icône « Pepit » du menu : la dernière page
+    if os.environ.get(devmode.RELANCE) or derniere:   # (et la relance du mode développement)
+        args.page = page_derniere(args.page or "simulateur")
     from .lenteurs import CHRONO
     debut = getattr(sys.modules.get("__main__"), "DEBUT", None)   # app/__main__.py
     if debut is not None:
@@ -722,9 +732,11 @@ def main(argv=None):
                profil_demande.is_relative_to(ROOT) else
                str(profil_demande) if profil_demande is not None else None)
     CHRONO.etape("préparation")
-    message = instance.encode("afficher", args.page, *([profile] if profile else []))
+    message = instance.encode("afficher", DERNIERE if derniere else args.page,
+                              *([profile] if profile else []))
     if not args.fond and instance.send(message):
-        print(tr("Pepit est déjà ouvert : page « {page} » affichée.")
+        print(tr("Pepit est déjà ouvert : fenêtre au premier plan.") if derniere else
+              tr("Pepit est déjà ouvert : page « {page} » affichée.")
               .format(page=langues.tr(PAGES[args.page])), flush=True)
         return 0
     if args.fond and instance.send(instance.encode("rien")):

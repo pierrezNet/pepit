@@ -121,16 +121,26 @@ class TestIdentifier(unittest.TestCase):
 
 class TestIconeBureau(unittest.TestCase):
     def test_pepit_desktop(self):
+        """Une seule entrée « Pepit » au menu : la dernière page, les trois pages au clic
+        droit ; les anciennes entrées (une par page) sont retirées."""
         from pepit.app import bureau
         with tempfile.TemporaryDirectory() as d:
+            Path(d, "pepit-cartes.desktop").write_text("[Desktop Entry]\n")
+            Path(d, "autre.desktop").write_text("[Desktop Entry]\n")
             self.assertTrue(bureau.installer(d))
             texte = Path(d, "pepit.desktop").read_text()
             self.assertIn("StartupWMClass=Pepit", texte)
-            self.assertIn("NoDisplay=true", texte)
+            self.assertNotIn("NoDisplay", texte)
             self.assertIn("favicon.svg", texte)
+            self.assertIn("/bin/pepit-app\n", texte)
+            self.assertIn("Actions=simulateur;cartes;peripheriques;", texte)
+            self.assertIn("[Desktop Action cartes]\nName=Cartes\nName[en]=Cards\n", texte)
+            self.assertEqual(sorted(p.name for p in Path(d).iterdir()),
+                             ["autre.desktop", "pepit.desktop"])
             self.assertFalse(bureau.installer(d))               # déjà à jour : rien
-        installe = bureau.contenu(Path("/x/.local/share/pepit/versions/0.3.0"), False)
+        installe = bureau.contenu(Path("/x/.local/share/pepit/versions/0.3.0"), "/x/.local/bin")
         self.assertIn("/x/.local/share/pepit/courante/docs/assets/favicon.svg", installe)
+        self.assertIn("Exec=/x/.local/bin/pepit-simulateur\n", installe)
 
 
 class FausseCarte:
@@ -248,8 +258,9 @@ class TestMaj(unittest.TestCase):
             self.assertIn(f'PYTHONPATH="{racine / "courante"}"', lanceur)
             self.assertIn("--page cartes", lanceur)
             self.assertTrue(os.access(bin_dir / "pepit", os.X_OK))
-            self.assertTrue((menu / "pepit-simulateur.desktop").is_file())
-            self.assertFalse((menu / "pepit.desktop").exists())
+            self.assertTrue(os.access(bin_dir / "pepit-app", os.X_OK))
+            self.assertEqual([p.name for p in menu.iterdir()], ["pepit.desktop"])
+            self.assertIn(f"Exec={bin_dir / 'pepit-app'}", (menu / "pepit.desktop").read_text())
             self.assertEqual(sorted(p.name for p in (racine / "versions").iterdir()),
                              ["0.2.0", "0.3.0"])          # la précédente est gardée
 
