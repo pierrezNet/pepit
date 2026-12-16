@@ -4,6 +4,7 @@ et l'essai « tout lui renvoyer »."""
 import unittest
 from types import SimpleNamespace as NS
 
+from pepit import langues
 from pepit.hw.iocp import IocpServer
 from pepit.logic import config
 from pepit.logic.engine import Engine
@@ -36,6 +37,21 @@ class TestRelais(unittest.TestCase):
         self.assertEqual(cartes["radar"]["liaison"], "port série")
         self.assertEqual(cartes["carbu"]["instruments"], ["Carburant"])
         self.assertTrue(cartes["radar"]["renvoyable"])
+
+    def test_etat_traduit(self):
+        """L'état reste en français dans status (journal, comparaisons, rapport) ; la page
+        Cartes et la page Simulateur montrent sa traduction."""
+        e = moteur()
+        texte = "erreur : port {port} indisponible ({erreur})"
+        langues._textes[texte] = "error: port {port} unavailable ({erreur})"
+        try:
+            e._etat("carbu", texte, port=8099, erreur="occupé")
+            self.assertEqual(e.status["carbu"], "erreur : port 8099 indisponible (occupé)")
+            cartes = {c["id"]: c for c in e.relais()}
+            self.assertEqual(cartes["carbu"]["etat_affiche"], "error: port 8099 unavailable (occupé)")
+        finally:
+            langues._textes.pop(texte)
+        self.assertEqual(e.etat_affiche("non trouvée"), "non trouvée")
 
     def test_renvoyer(self):
         e = moteur()

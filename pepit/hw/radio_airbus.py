@@ -12,6 +12,8 @@ Trame des VOYANTS (octet 6 = 0x80) :
   octet 0    : un bit par voyant (voir LEDS) ; la radio les garde jusqu'à la trame suivante.
 """
 
+from ..langues import tr
+
 DIGIT_BLANK = 0x0A
 DIGIT_MINUS = 0x0B
 WIDTH = 6                       # chiffres par afficheur
@@ -34,10 +36,10 @@ def parse(text):
     """
     text = "" if text is None else str(text)
     if text.count(".") > 1:
-        raise ValueError(f"« {text} » : un seul point décimal")
+        raise ValueError(tr("« {texte} » : un seul point décimal").format(texte=text))
     digits = text.replace(".", "")
     if len(digits) > WIDTH:
-        raise ValueError(f"« {text} » ne tient pas sur {WIDTH} chiffres")
+        raise ValueError(tr("« {texte} » ne tient pas sur {n} chiffres").format(texte=text, n=WIDTH))
     codes = []
     for ch in digits.rjust(WIDTH):
         if ch.isdigit():
@@ -47,12 +49,13 @@ def parse(text):
         elif ch == "-":
             codes.append(DIGIT_MINUS)
         else:
-            raise ValueError(f"caractère non affichable : {ch!r}")
+            raise ValueError(tr("caractère non affichable : {car}").format(car=repr(ch)))
     dot = None
     if "." in text:
         dot = WIDTH - len(digits) + text.index(".")
         if dot not in (3, 4, 5):
-            raise ValueError(f"« {text} » : point possible seulement après le 3e, 4e ou 5e chiffre")
+            raise ValueError(tr("« {texte} » : point possible seulement après le 3e, 4e ou 5e"
+                                " chiffre").format(texte=text))
     return codes, dot
 
 

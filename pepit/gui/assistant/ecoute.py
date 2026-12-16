@@ -7,11 +7,12 @@ import time
 
 from PySide6.QtCore import Qt
 
+from ...langues import tr
 from ...logic.catalogue import COMMANDE, DATAREF, FONCTION, acceptables
 from ...sim import xplane_catalog
 from ...sim.xplane_web import XPlaneCommandes, XPlaneWeb
 
-from .communs import ETIQUETTES, REPERAGE_MAX
+from .communs import ETIQUETTES, ORIGINES_AFFICHEES, REPERAGE_MAX, _affiche
 
 log = logging.getLogger(__name__)
 
@@ -38,11 +39,11 @@ class Ecoute:
         self._nb_refs = len(refs)
         if not refs:
             self._arreter_suivi()
-            self.source.setText("Cliquez la commande dans le cockpit d'X-Plane : elle apparaît en"
-                                " tête. Sans commande (un interrupteur qui ne fait que changer une"
-                                " valeur), tapez un ou deux mots du bouton en anglais (« fuel"
-                                " pump », « beacon ») : Pepit écoute ces valeurs, et celle qui"
-                                " bouge s'affiche en tête.")
+            self.source.setText(tr("Cliquez la commande dans le cockpit d'X-Plane : elle apparaît en"
+                                   " tête. Sans commande (un interrupteur qui ne fait que changer"
+                                   " une valeur), tapez un ou deux mots du bouton en anglais"
+                                   " (« fuel pump », « beacon ») : Pepit écoute ces valeurs, et"
+                                   " celle qui bouge s'affiche en tête."))
             return
         refs = refs[:REPERAGE_MAX]
         if self._suivi is not None and self._suivi.names == refs:
@@ -55,9 +56,10 @@ class Ecoute:
         self._suivi.start()
         self.reperage.repartir()     # nouvelle référence ; ce qui a bougé reste affiché
         self._suivi_timer.start()
-        trop = f" (les {REPERAGE_MAX} premiers sur {self._nb_refs} : précisez la recherche)" \
-            if self._nb_refs > REPERAGE_MAX else ""
-        self.source.setText(f"Écoute de {len(refs)} valeurs de la recherche{trop}…")
+        trop = " " + tr("(les {max} premiers sur {n} : précisez la recherche)").format(
+            max=REPERAGE_MAX, n=self._nb_refs) if self._nb_refs > REPERAGE_MAX else ""
+        self.source.setText(tr("Écoute de {n} valeurs de la recherche{trop}…").format(
+            n=len(refs), trop=trop))
 
     def _suivi_poll(self):
         if self._suivi is None:
@@ -66,14 +68,17 @@ class Ecoute:
         bouge = self.reperage.valeurs(self._suivi.poll(), maintenant)
         if self.reperage.calage_fini(maintenant):
             bruit = self.reperage.bruit
-            ecartes = f" ({len(bruit)} écartés : ils bougent tout seuls)" if bruit else ""
-            trop = f" (les {REPERAGE_MAX} premières sur {self._nb_refs} : précisez la" \
-                " recherche)" if self._nb_refs > REPERAGE_MAX else ""
-            self.source.setText(f"À l'écoute de {len(self._suivi.names)} valeurs{trop}{ecartes}."
-                                " Actionnez la commande à la souris dans le cockpit d'X-Plane :"
-                                " ce qui bouge s'affiche en tête.")
+            ecartes = " " + tr("({n} écartés : ils bougent tout seuls)").format(n=len(bruit)) \
+                if bruit else ""
+            trop = " " + tr("(les {max} premières sur {n} : précisez la recherche)").format(
+                max=REPERAGE_MAX, n=self._nb_refs) if self._nb_refs > REPERAGE_MAX else ""
+            self.source.setText(tr("À l'écoute de {n} valeurs{trop}{ecartes}. Actionnez la"
+                                   " commande à la souris dans le cockpit d'X-Plane : ce qui"
+                                   " bouge s'affiche en tête.").format(
+                                       n=len(self._suivi.names), trop=trop, ecartes=ecartes))
         if self._suivi.error and not self._suivi.connected:
-            self.source.setText(f"Écoute des valeurs : X-Plane ne répond pas ({self._suivi.error}).")
+            self.source.setText(tr("Écoute des valeurs : X-Plane ne répond pas ({erreur}).").format(
+                erreur=self._suivi.error))
         if bouge:
             self._chercher()
 
@@ -125,7 +130,8 @@ class Ecoute:
             self.detail.clear()
             self._valeur_timer.stop()
             return
-        self.detail.setText(f"<b>{e.name}</b> ({e.origine}, {ETIQUETTES[e.kind]})"
+        self.detail.setText(f"<b>{e.name}</b> ({_affiche(ORIGINES_AFFICHEES, e.origine)},"
+                            f" {_affiche(ETIQUETTES, e.kind)})"
                             + (f"<br>{e.description}" if e.description else ""))
         self._valeur_dataref = self._dataref_de(e)
         if self._valeur_dataref:
@@ -154,12 +160,13 @@ class Ecoute:
             except Exception as err:
                 if not isinstance(err, OSError):
                     log.exception("valeur de %s illisible", nom)
-                v = f"illisible ({err})"
+                v = tr("illisible ({erreur})").format(erreur=err)
             self._arrivee.valeur.emit(nom, v)
 
         threading.Thread(target=lire, daemon=True).start()
 
     def _valeur_lue(self, nom, v):
         if nom == getattr(self, "_valeur_dataref", None) and self.cible is not None:
-            base = self.detail.text().split("<br><i>valeur")[0]
-            self.detail.setText(f"{base}<br><i>valeur actuelle dans X-Plane : {v}</i>")
+            valeur = tr("<br><i>valeur actuelle dans X-Plane : {valeur}</i>")
+            base = self.detail.text().split(valeur.partition("{valeur}")[0])[0]
+            self.detail.setText(base + valeur.format(valeur=v))

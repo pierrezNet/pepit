@@ -6,6 +6,8 @@ de la lecture de xpiocards (libiocards.c) et restent à confirmer.
 
 from dataclasses import dataclass
 
+from ..langues import N_
+
 
 @dataclass(frozen=True)
 class CardType:
@@ -94,7 +96,7 @@ OC_USBFMC = CardType(
 
 EFDE_FDBUS = CardType(
     key="efde_fdbus",
-    label="EFDE FDBUS (jauges)",
+    label=N_("EFDE FDBUS (jauges)"),
     products=("FDBUS",),
     protocol="fdbus",          # vérifié : exploration du bus puis paramètres de chaque module
     active_level=1,
@@ -106,7 +108,7 @@ EFDE_FDBUS = CardType(
 
 TCA_QENG = CardType(
     key="tca_qeng",
-    label="Thrustmaster TCA Q-Eng 1&2 (manettes des gaz)",
+    label=N_("Thrustmaster TCA Q-Eng 1&2 (manettes des gaz)"),
     products=("TCA Q-Eng 1&2",),
     protocol="evdev",          # joystick standard : axes lus par evdev (hw/evdev.py)
     active_level=1,
@@ -118,7 +120,7 @@ TCA_QENG = CardType(
 
 JOYSTICK = CardType(
     key="joystick",
-    label="Manette USB (joystick, boutons du commerce)",
+    label=N_("Manette USB (joystick, boutons du commerce)"),
     # tout joystick que Pepit ne connaît pas par son nom (Thrustmaster MFD, boîtier de
     # boutons…) : reconnu par sa puce USB (« usb: VID:PID »), comme une carte série
     products=("JOYSTICK",),
@@ -132,7 +134,7 @@ JOYSTICK = CardType(
 
 IOCP = CardType(
     key="iocp",
-    label="Carte réseau IOCP (Arduino / ESP8266 écrit pour SIOC)",
+    label=N_("Carte réseau IOCP (Arduino / ESP8266 écrit pour SIOC)"),
     products=("IOCP",),
     protocol="iocp",           # serveur TCP : la carte se connecte à nous (hw/iocp.py)
     active_level=1,
@@ -143,7 +145,7 @@ IOCP = CardType(
 
 SERIE = CardType(
     key="serie",
-    label="Carte série (Arduino) par le câble USB",
+    label=N_("Carte série (Arduino) par le câble USB"),
     products=("SERIE",),
     protocol="serie",          # port série : trames avec accusé de réception (hw/serial_link.py)
     active_level=1,
@@ -154,7 +156,7 @@ SERIE = CardType(
 
 IOCP_USB = CardType(
     key="iocp_usb",
-    label="Carte IOCP par le câble USB (Arduino sans wifi : Nano, Uno, Mega)",
+    label=N_("Carte IOCP par le câble USB (Arduino sans wifi : Nano, Uno, Mega)"),
     products=("IOCP-USB",),
     protocol="iocp_serie",     # protocole IOCP de SIOC sur le port série (hw/iocp_serie.py)
     active_level=1,
@@ -165,7 +167,7 @@ IOCP_USB = CardType(
 
 PEPIT_NANO = CardType(
     key="pepit_nano",
-    label="Arduino Nano (programme générique Pepit)",
+    label=N_("Arduino Nano (programme générique Pepit)"),
     # PEPIT-GENERIQUE : toute carte au programme générique (Nano, D1 mini) ; PEPIT-NANO,
     # l'ancien nom, reste accepté dans les profils (voir canonique)
     products=("PEPIT-GENERIQUE", "PEPIT-NANO"),
@@ -181,7 +183,7 @@ PEPIT_NANO = CardType(
 
 ECRAN = CardType(
     key="ecran",
-    label="Écran du PC (HDMI, DisplayPort) : Pepit y dessine un instrument",
+    label=N_("Écran du PC (HDMI, DisplayPort) : Pepit y dessine un instrument"),
     products=("ECRAN",),
     protocol="ecran",          # rien à ouvrir : sortie vidéo réglée dans config/ecrans.yaml
     active_level=1,
@@ -191,7 +193,7 @@ ECRAN = CardType(
 
 WEB = CardType(
     key="web",
-    label="Écran en réseau : une tablette affiche la page que Pepit sert (wifi)",
+    label=N_("Écran en réseau : une tablette affiche la page que Pepit sert (wifi)"),
     products=("WEB",),
     protocol="web",            # serveur HTTP : la tablette vient chercher l'image (hw/page_web.py)
     active_level=1,
@@ -200,7 +202,7 @@ WEB = CardType(
 )
 
 UNKNOWN = CardType(
-    key="unknown", label="Carte inconnue", products=(), protocol="unknown",
+    key="unknown", label=N_("Carte inconnue"), products=(), protocol="unknown",
     active_level=1, inputs=0, outputs=0, axes=0, send_init=False,
 )
 

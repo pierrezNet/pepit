@@ -16,9 +16,11 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QHBoxLayout, QHeade
                                QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
                                QVBoxLayout, QWidget)
 
+from .. import langues
 from ..hw import authorize, usb
 from ..hw.names import Names
 from ..hw.uevent import UeventMonitor
+from ..langues import N_, tr
 from .winstate import remember
 from .journal import Journal
 
@@ -27,17 +29,22 @@ ACL_DELAY = 2000     # ms : udev pose les droits un peu après le noyau, on reli
 NETWORK_POLL = 2000  # ms : relevé des cartes wifi connectées
 
 # pastille : état -> (couleur, texte)
-STATES = {"ok": ("#2e9e44", "accessible"), "partiel": ("#f0a020", "accès partiel"),
-          "refusé": ("#e05555", "accès refusé"), "": ("#7b8a92", "branché (pas de nœud utile)"),
-          "absent": ("#4a5257", "débranché")}
-COLUMNS = ["", "Périphérique", "Accès", "Pour Pepit", "VID:PID", "Port", "Vitesse", "Courant",
-           "Branché", "Première fois", "Dernière fois", "Nœuds (✓ accessible)"]
+STATES = {"ok": ("#2e9e44", N_("accessible")), "partiel": ("#f0a020", N_("accès partiel")),
+          "refusé": ("#e05555", N_("accès refusé")),
+          "": ("#7b8a92", N_("branché (pas de nœud utile)")),
+          "absent": ("#4a5257", N_("débranché"))}
+COLUMNS = ["", N_("Périphérique"), N_("Accès"), N_("Pour Pepit"), "VID:PID", N_("Port"),
+           N_("Vitesse"), N_("Courant"), N_("Branché"), N_("Première fois"), N_("Dernière fois"),
+           N_("Nœuds (✓ accessible)")]
 # cartes wifi : état -> (couleur, texte)
-NET_STATES = {"ok": ("#2e9e44", "connectée, sert le profil chargé"),
-              "inconnue": ("#f0a020", "connectée, mais le profil chargé ne la déclare pas"),
-              "absent": ("#4a5257", "déconnectée")}
-NET_COLUMNS = ["", "Carte", "Sert (profil chargé)", "Variables IOCP", "Adresse IP", "Adresse MAC",
-               "Fabricant", "Connectée", "Première fois", "Dernière fois"]
+NET_STATES = {"ok": ("#2e9e44", N_("connectée, sert le profil chargé")),
+              "inconnue": ("#f0a020", N_("connectée, mais le profil chargé ne la déclare pas")),
+              "absent": ("#4a5257", N_("déconnectée"))}
+NET_COLUMNS = ["", N_("Carte"), N_("Sert (profil chargé)"), N_("Variables IOCP"),
+               N_("Adresse IP"), N_("Adresse MAC"), N_("Fabricant"), N_("Connectée"),
+               N_("Première fois"), N_("Dernière fois")]
+# événements de l'historique (hw/usb.py) : nom -> texte du journal
+EVENEMENTS = {"branché": N_("branché"), "accès": N_("accès"), "débranché": N_("débranché")}
 
 
 class UsbWatcher(QObject):
@@ -93,7 +100,7 @@ class UsbWatcher(QObject):
 
 def _table(columns):
     t = QTableWidget(0, len(columns))
-    t.setHorizontalHeaderLabels(columns)
+    t.setHorizontalHeaderLabels([langues.tr(c) for c in columns])
     t.verticalHeader().hide()
     t.setSelectionBehavior(QAbstractItemView.SelectRows)
     t.setAlternatingRowColors(True)
@@ -117,29 +124,30 @@ class PeripheriquesPage(QMainWindow):
     # un périphérique a été renommé (clé) : les autres pages mettent leurs noms à jour
     renamed = Signal(str)
 
-    def __init__(self, watcher, hub=None, utilisation=None):
+    def __init__(self, watcher, hub=None, utilisation=None, carte_du_port=None):
         super().__init__()
         self.watcher = watcher
         self.utilisation = utilisation or (lambda _port: "")   # port → qui l'utilise dans Pepit
+        self.carte_du_port = carte_du_port or (lambda _port: None)   # port → (carte, présentation)
         self.hub = hub              # concentrateur : réserver le port d'une carte à programmer
         self.settings = QSettings("pepit", "app")
-        self.setWindowTitle("Pepit — périphériques")
+        self.setWindowTitle(tr("Pepit — périphériques"))
         remember(self, "peripheriques", (1150, 600))
 
         body = QWidget()
         lay = QVBoxLayout(body)
         bar = QHBoxLayout()
         self.summary = QLabel()
-        self.only_cockpit = QCheckBox("Matériel de simulation seulement")
+        self.only_cockpit = QCheckBox(tr("Matériel de simulation seulement"))
         self.only_cockpit.setChecked(self.settings.value("peripheriques/cockpit", False, bool))
-        self.show_absent = QCheckBox("Montrer les débranchés")
+        self.show_absent = QCheckBox(tr("Montrer les débranchés"))
         self.show_absent.setChecked(self.settings.value("peripheriques/debranches", True, bool))
         for box, key in ((self.only_cockpit, "cockpit"), (self.show_absent, "debranches")):
             box.toggled.connect(lambda on, k=key: (
                 self.settings.setValue(f"peripheriques/{k}", on), self.fill()))
-        again = QPushButton("Actualiser")
-        again.setToolTip("La liste se met à jour toute seule à chaque branchement. Ce bouton la"
-                         " relit à la demande.")
+        again = QPushButton(tr("Actualiser"))
+        again.setToolTip(tr("La liste se met à jour toute seule à chaque branchement. Ce bouton la"
+                            " relit à la demande."))
         again.clicked.connect(watcher.refresh)
         bar.addWidget(self.summary, 1)
         bar.addWidget(self.only_cockpit)
@@ -147,10 +155,10 @@ class PeripheriquesPage(QMainWindow):
         bar.addWidget(again)
         lay.addLayout(bar)
         self.setup_note = QLabel(
-            "Le bouton « Autoriser » ouvre l'accès à un périphérique sans mot de passe. Il"
-            " demande une installation unique, à lancer dans un terminal après avoir lu le"
-            f" script :  <b>{html.escape(authorize.script_installation())}</b>  puis relancer"
-            " Pepit.")
+            tr("Le bouton « Autoriser » ouvre l'accès à un périphérique sans mot de passe. Il"
+               " demande une installation unique, à lancer dans un terminal après avoir lu le"
+               " script :  <b>{script}</b>  puis relancer Pepit.")
+            .format(script=html.escape(authorize.script_installation())))
         self.setup_note.setWordWrap(True)
         self.setup_note.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.setup_note.setStyleSheet("background:#f0c040; color:#111; padding:6px;")
@@ -175,7 +183,7 @@ class PeripheriquesPage(QMainWindow):
                 lambda row, col, t=table: self.rename(self._key_at(t, row)) if col == 1 else None)
         self.tabs = QTabWidget()
         self.tabs.addTab(self.table, "USB")
-        self.tabs.addTab(net_page, "Wifi (IOCP)")
+        self.tabs.addTab(net_page, tr("Wifi (IOCP)"))
         self.tabs.setCurrentIndex(int(self.settings.value("peripheriques/onglet", 0)))
         self.tabs.currentChanged.connect(
             lambda i: self.settings.setValue("peripheriques/onglet", i))
@@ -185,16 +193,17 @@ class PeripheriquesPage(QMainWindow):
         holder = QWidget()
         jl = QVBoxLayout(holder)
         jl.setContentsMargins(0, 0, 0, 0)
-        jl.addWidget(QLabel("Journal (depuis le lancement de Pepit)"))
+        jl.addWidget(QLabel(tr("Journal (depuis le lancement de Pepit)")))
         jl.addWidget(self.journal)
         split.addWidget(holder)
         split.setStretchFactor(0, 4)
         split.setStretchFactor(1, 1)
         lay.addWidget(split, 1)
-        legend = QLabel("USB : " + "   ".join(f"<span style='color:{c}'>●</span> {t}"
-                                            for c, t in STATES.values())
-                        + "<br>Wifi : " + "   ".join(f"<span style='color:{c}'>●</span> {t}"
-                                                     for c, t in NET_STATES.values()))
+        def pastilles(etats):
+            return "   ".join(f"<span style='color:{c}'>●</span> {langues.tr(t)}"
+                              for c, t in etats.values())
+        legend = QLabel(tr("USB : {usb}<br>Wifi : {wifi}")
+                        .format(usb=pastilles(STATES), wifi=pastilles(NET_STATES)))
         lay.addWidget(legend)
         self.setCentralWidget(body)
 
@@ -205,12 +214,16 @@ class PeripheriquesPage(QMainWindow):
     def on_update(self, changes):
         for kind, seen, dev in changes:
             port = dev.port if dev is not None else (seen.ports[-1] if seen.ports else "?")
+            quoi = langues.tr(EVENEMENTS.get(kind, kind))
             if seen.kind == "wifi":
-                verb = {"branché": "connectée", "débranché": "déconnectée"}.get(kind, kind)
-                self._journal(f"wifi {verb} : {self.display(seen)} ({port})")
+                verb = {"branché": N_("connectée"), "débranché": N_("déconnectée")}.get(kind)
+                self._journal(tr("wifi {etat} : {nom} ({port})").format(
+                    etat=langues.tr(verb) if verb else quoi, nom=self.display(seen), port=port))
                 continue
-            extra = f", {STATES[dev.access][1]}" if dev is not None and dev.nodes else ""
-            self._journal(f"{kind} : {self.display(seen)} (port {port}{extra})")
+            extra = (f", {langues.tr(STATES[dev.access][1])}"
+                     if dev is not None and dev.nodes else "")
+            self._journal(tr("{quoi} : {nom} (port {port}{suite})").format(
+                quoi=quoi, nom=self.display(seen), port=port, suite=extra))
         self.fill()
 
     def rows(self, kind="usb"):
@@ -248,9 +261,9 @@ class PeripheriquesPage(QMainWindow):
         from ..hw import nano
         noeuds = [n.path for n in dev.nodes if n.kind == "serie"]
         for path in noeuds:
-            qui = self.utilisation(path)
-            if qui.startswith("carte « "):
-                return qui.split("« ", 1)[1].split(" »", 1)[0]      # « radar »
+            trouve = self.carte_du_port(path)
+            if trouve is not None:
+                return trouve[0]                                    # « radar »
         trouves = getattr(self, "_trouves", None)
         if trouves is None:                     # hors d'une mise à jour du tableau
             trouves = nano.sondeur().trouves()
@@ -263,8 +276,9 @@ class PeripheriquesPage(QMainWindow):
         custom = self.watcher.names.get(key)
         reconnu = "" if custom else self._nom_reconnu(dev)
         if reconnu:
-            it = _item(reconnu, f"Reconnu par Pepit. Nom de la puce USB : {seen.name}\n"
-                       + tip + "\nDouble-clic ou clic droit : renommer", color)
+            it = _item(reconnu, tr("Reconnu par Pepit. Nom de la puce USB : {nom}").format(
+                nom=seen.name) + "\n" + tip + "\n" + tr("Double-clic ou clic droit : renommer"),
+                color)
             it.setData(Qt.UserRole, key)
             return it
         # sans numéro de série (CH340…), Linux ne distingue deux cartes du même modèle que
@@ -272,13 +286,15 @@ class PeripheriquesPage(QMainWindow):
         # modèle branchée là le porte aussi (le radar pris pour la D1 mini)
         par_prise = bool(custom) and not seen.serial and "@" in key
         prise = key.rsplit("@", 1)[-1] if par_prise else ""
-        texte = f"{custom} (nom de la prise {prise})" if par_prise else (custom or seen.name)
+        texte = (tr("{nom} (nom de la prise {prise})").format(nom=custom, prise=prise)
+                 if par_prise else (custom or seen.name))
         it = _item(texte,
-                   ((f"Nom choisi. Nom annoncé : {seen.name}\n" if custom else "")
-                    + (f"Ce modèle n'a pas de numéro de série : le nom est attaché à la prise"
-                       f" USB {prise}. Une autre carte du même modèle branchée sur cette prise"
-                       " le portera aussi.\n" if par_prise else "")
-                    + tip + "\nDouble-clic ou clic droit : renommer"), color)
+                   ((tr("Nom choisi. Nom annoncé : {nom}").format(nom=seen.name) + "\n"
+                     if custom else "")
+                    + (tr("Ce modèle n'a pas de numéro de série : le nom est attaché à la prise"
+                          " USB {prise}. Une autre carte du même modèle branchée sur cette prise"
+                          " le portera aussi.").format(prise=prise) + "\n" if par_prise else "")
+                    + tip + "\n" + tr("Double-clic ou clic droit : renommer")), color)
         if custom:
             font = it.font()
             font.setBold(True)
@@ -295,20 +311,20 @@ class PeripheriquesPage(QMainWindow):
         if key is None:
             return
         menu = QMenu(self)
-        menu.addAction("Renommer…", lambda: self.rename(key))
+        menu.addAction(tr("Renommer…"), lambda: self.rename(key))
         dev = next((d for d in self.watcher.devices if d.key == key), None)
         if dev is not None and dev.access in ("refusé", "partiel") and \
                 authorize.command(dev) is not None and authorize.installed():
-            menu.addAction("Autoriser l'accès", lambda: self.authorize(dev))
+            menu.addAction(tr("Autoriser l'accès"), lambda: self.authorize(dev))
         arduino = self._port_arduino(key)
         if arduino is not None:
-            menu.addAction("Programmer en carte Pepit…", lambda: self.programmer(*arduino))
+            menu.addAction(tr("Programmer en carte Pepit…"), lambda: self.programmer(*arduino))
         if self.watcher.names.get(key):
-            menu.addAction("Reprendre le nom annoncé", lambda: self._set_name(key, ""))
+            menu.addAction(tr("Reprendre le nom annoncé"), lambda: self._set_name(key, ""))
         seen = self.watcher.history.seen.get(key)
         if seen is not None and not seen.plugged:      # débranché : on peut l'oublier
             menu.addSeparator()
-            menu.addAction("Oublier ce périphérique", lambda: self._forget(key))
+            menu.addAction(tr("Oublier ce périphérique"), lambda: self._forget(key))
         menu.exec(table.viewport().mapToGlobal(pos))
 
     def _pepit_cell(self, seen, dev):
@@ -318,7 +334,8 @@ class PeripheriquesPage(QMainWindow):
             if n.kind == "serie":
                 qui = self.utilisation(n.path)
                 if qui:
-                    return _item(qui, f"{n.path} : ouvert par le cockpit de Pepit")
+                    return _item(qui, tr("{port} : ouvert par le cockpit de Pepit").format(
+                        port=n.path))
         return _item(seen.pepit)
 
     def _port_arduino(self, key):
@@ -336,14 +353,15 @@ class PeripheriquesPage(QMainWindow):
         dialogue = ProgrammerDialog(port, self.hub, parent=self, vid_pid=vid_pid,
                                     utilisation=self.utilisation(port))
         dialogue.termine.connect(lambda ok, p=port: self._journal(
-            f"{'programmé' if ok else 'échec de la programmation'} : {p}"))
+            (tr("programmé : {port}") if ok else tr("échec de la programmation : {port}"))
+            .format(port=p)))
         dialogue.exec()
 
     def _forget(self, key):
         seen = self.watcher.history.seen.get(key)
         name = self.display(seen, key) if seen else key
         if self.watcher.history.forget(key):
-            self._journal(f"oublié : {name}")
+            self._journal(tr("oublié : {nom}").format(nom=name))
             self.fill()
 
     def rename(self, key):
@@ -351,8 +369,8 @@ class PeripheriquesPage(QMainWindow):
         if key is None or seen is None:
             return
         name, ok = QInputDialog.getText(
-            self, "Renommer le périphérique",
-            f"Nom pour « {seen.name} » (vide : reprendre ce nom annoncé) :",
+            self, tr("Renommer le périphérique"),
+            tr("Nom pour « {nom} » (vide : reprendre ce nom annoncé) :").format(nom=seen.name),
             text=self.watcher.names.get(key, seen.name))
         if ok:
             self._set_name(key, "" if name.strip() == seen.name else name)
@@ -361,10 +379,11 @@ class PeripheriquesPage(QMainWindow):
         try:
             self.watcher.names.set(key, name)
         except OSError as e:
-            self._journal(f"nom non enregistré : {e}")
+            self._journal(tr("nom non enregistré : {err}").format(err=e))
             return
         seen = self.watcher.history.seen.get(key)
-        self._journal(f"renommé : {seen.name if seen else key} → {self.display(seen, key)}")
+        self._journal(tr("renommé : {avant} → {apres}").format(
+            avant=seen.name if seen else key, apres=self.display(seen, key)))
         self.fill()
         self.renamed.emit(key)
 
@@ -379,39 +398,40 @@ class PeripheriquesPage(QMainWindow):
     def _remplir(self):
         rows = self.rows()
         n, w = len(self.watcher.devices), len(self.watcher.net_devices)
-        mode = ("surveillance en direct" if self.watcher.live
-                else "relecture chaque seconde (événements du noyau indisponibles)")
-        self.summary.setText(f"{n} périphérique(s) USB branché(s), {w} carte(s) wifi"
-                             f" connectée(s) — {mode}")
+        mode = (tr("surveillance en direct") if self.watcher.live
+                else tr("relecture chaque seconde (événements du noyau indisponibles)"))
+        self.summary.setText(tr("{n} périphérique(s) USB branché(s), {w} carte(s) wifi"
+                                " connectée(s) — {mode}").format(n=n, w=w, mode=mode))
         self.tabs.setTabText(0, f"USB ({n})")
-        self.tabs.setTabText(1, f"Wifi (IOCP) ({w})")
+        self.tabs.setTabText(1, tr("Wifi (IOCP) ({n})").format(n=w))
         self.fill_network()
         self.table.setRowCount(len(rows))
         for r, (key, seen, dev) in enumerate(rows):
             state = dev.access if dev is not None else "absent"
             color, label = STATES[state]
             grey = STATES["absent"][0] if dev is None else None
-            dot = _item("●", label, color)
+            dot = _item("●", langues.tr(label), color)
             dot.setTextAlignment(Qt.AlignCenter)
             if dev is not None:
                 nodes = ", ".join(f"{x.name} {'✓' if x.access else '✗'}" for x in dev.nodes)
-                tip = "\n".join(f"{x.path} ({x.kind}) : {'accessible' if x.access else 'refusé'}"
-                                f"{'' if x in dev.useful_nodes else ' — non utilisé par Pepit'}"
-                                for x in dev.nodes)
-                cells = [dot, self._name_cell(key, seen, f"clé : {key}", dev=dev),
+                tip = "\n".join(self._noeud(x, dev) for x in dev.nodes)
+                cells = [dot, self._name_cell(key, seen, tr("clé : {cle}").format(cle=key),
+                                              dev=dev),
                          self._access_cell(dev),
                          self._pepit_cell(seen, dev), _item(seen.vid_pid), _item(dev.port),
                          _item(dev.speed_label), _item(f"{dev.max_power} mA"),
-                         _item(f"{seen.plugs} fois"), _item(seen.first), _item("maintenant"),
-                         _item(nodes, tip or None)]
+                         _item(tr("{n} fois").format(n=seen.plugs)), _item(seen.first),
+                         _item(tr("maintenant")), _item(nodes, tip or None)]
             else:
                 ports = ", ".join(seen.ports)
-                cells = [dot, self._name_cell(key, seen, f"ports vus : {ports}", grey),
+                vus = tr("ports vus : {ports}").format(ports=ports)
+                cells = [dot, self._name_cell(key, seen, vus, grey),
                          _item("", None, grey),
                          _item(seen.pepit, None, grey), _item(seen.vid_pid, None, grey),
-                         _item(seen.ports[-1] if seen.ports else "", f"ports vus : {ports}", grey),
+                         _item(seen.ports[-1] if seen.ports else "", vus, grey),
                          _item("", None, grey), _item("", None, grey),
-                         _item(f"{seen.plugs} fois", None, grey), _item(seen.first, None, grey),
+                         _item(tr("{n} fois").format(n=seen.plugs), None, grey),
+                         _item(seen.first, None, grey),
                          _item(seen.last, None, grey), _item("", None, grey)]
             self.table.removeCellWidget(r, 2)
             for c, it in enumerate(cells):
@@ -421,36 +441,50 @@ class PeripheriquesPage(QMainWindow):
                 if button is not None:
                     self.table.setCellWidget(r, 2, button)
 
+    @staticmethod
+    def _noeud(x, dev):
+        """Une ligne de l'infobulle des nœuds : chemin, type, accès."""
+        ligne = tr("{chemin} ({type}) : {acces}").format(
+            chemin=x.path, type=x.kind, acces=tr("accessible") if x.access else tr("refusé"))
+        if x not in dev.useful_nodes:
+            ligne = tr("{ligne} — non utilisé par Pepit").format(ligne=ligne)
+        return ligne
+
     def fill_network(self):
         ports = self.watcher.iocp_ports
         self.net_note.setText(
-            f"Cartes wifi connectées au cockpit (serveur IOCP, port {', '.join(map(str, ports))})."
-            " Une carte est reconnue par son adresse MAC : son adresse IP peut changer."
+            tr("Cartes wifi connectées au cockpit (serveur IOCP, port {ports})."
+               " Une carte est reconnue par son adresse MAC : son adresse IP peut changer.")
+            .format(ports=", ".join(map(str, ports)))
             if ports else
-            "Aucun serveur IOCP ouvert : le profil chargé dans la page Simulateur ne déclare pas"
-            " de carte wifi. Les cartes déjà vues restent dans l'historique.")
+            tr("Aucun serveur IOCP ouvert : le profil chargé dans la page Simulateur ne déclare"
+               " pas de carte wifi. Les cartes déjà vues restent dans l'historique."))
         rows = self.rows("wifi")
         self.net_table.setRowCount(len(rows))
         for r, (key, seen, dev) in enumerate(rows):
             x = seen.extra
             if dev is not None:
                 color, label = NET_STATES["ok" if dev.cards else "inconnue"]
-                cells = [_item("●", label, color), self._name_cell(key, seen, f"clé : {key}"),
+                cells = [_item("●", langues.tr(label), color),
+                         self._name_cell(key, seen, tr("clé : {cle}").format(cle=key)),
                          _item(", ".join(dev.cards) or "—"), _item(x.get("variables", "")),
-                         _item(dev.ip, f"ports IOCP : {dev.tcp_port}"), _item(dev.mac),
-                         _item(dev.vendor), _item(f"{seen.plugs} fois"), _item(seen.first),
-                         _item("maintenant")]
+                         _item(dev.ip, tr("ports IOCP : {port}").format(port=dev.tcp_port)),
+                         _item(dev.mac), _item(dev.vendor),
+                         _item(tr("{n} fois").format(n=seen.plugs)), _item(seen.first),
+                         _item(tr("maintenant"))]
             else:
                 grey, label = NET_STATES["absent"]
                 ips = ", ".join(seen.ports)
-                cells = [_item("●", label, grey),
-                         self._name_cell(key, seen, f"adresses vues : {ips}", grey),
+                vues = tr("adresses vues : {ips}").format(ips=ips)
+                cells = [_item("●", langues.tr(label), grey),
+                         self._name_cell(key, seen, vues, grey),
                          _item(x.get("cartes", ""), None, grey),
                          _item(x.get("variables", ""), None, grey),
-                         _item(seen.ports[-1] if seen.ports else "", f"adresses vues : {ips}", grey),
+                         _item(seen.ports[-1] if seen.ports else "", vues, grey),
                          _item(x.get("mac", ""), None, grey),
                          _item(x.get("fabricant", ""), None, grey),
-                         _item(f"{seen.plugs} fois", None, grey), _item(seen.first, None, grey),
+                         _item(tr("{n} fois").format(n=seen.plugs), None, grey),
+                         _item(seen.first, None, grey),
                          _item(seen.last, None, grey)]
             cells[0].setTextAlignment(Qt.AlignCenter)
             for c, it in enumerate(cells):
@@ -460,10 +494,12 @@ class PeripheriquesPage(QMainWindow):
     def _access_cell(self, dev):
         allowed = authorize.authorized().get((dev.vid.lower(), dev.pid.lower()))
         if dev.access == "ok" and allowed:
-            return _item("autorisé", "Ouvert par le bouton « Autoriser » (règle udev :"
-                         f" {authorize.RULES}, types : {', '.join(sorted(allowed))})")
+            return _item(tr("autorisé"),
+                         tr("Ouvert par le bouton « Autoriser » (règle udev : {regle},"
+                            " types : {types})").format(regle=authorize.RULES,
+                                                         types=", ".join(sorted(allowed))))
         if dev.access == "ok":
-            return _item("ouvert")
+            return _item(tr("ouvert"))
         return _item("")
 
     def _access_button(self, dev):
@@ -471,22 +507,23 @@ class PeripheriquesPage(QMainWindow):
         if dev.access not in ("refusé", "partiel") or authorize.command(dev) is None:
             return None
         busy = dev.vid_pid in self.running
-        button = QPushButton("En cours…" if busy else "Autoriser")
+        button = QPushButton(tr("En cours…") if busy else tr("Autoriser"))
         kinds = ", ".join(authorize.kinds_needed(dev))
         if not authorize.installed():
             button.setEnabled(False)
-            button.setToolTip("Installez d'abord l'assistant : "
-                              + authorize.script_installation())
+            button.setToolTip(tr("Installez d'abord l'assistant : {script}").format(
+                script=authorize.script_installation()))
         else:
             button.setEnabled(not busy)
-            button.setToolTip(f"Ouvrir l'accès ({kinds}) à tous les « {dev.name} »"
-                              f" ({dev.vid_pid}) pour l'utilisateur de cette session")
+            button.setToolTip(tr("Ouvrir l'accès ({types}) à tous les « {nom} » ({vidpid}) pour"
+                                 " l'utilisateur de cette session").format(
+                types=kinds, nom=dev.name, vidpid=dev.vid_pid))
         button.clicked.connect(lambda _=False, d=dev: self.authorize(d))
         return button
 
     def authorize(self, dev):
         text = authorize.warning(dev)
-        if text and QMessageBox.question(self, "Autoriser ce périphérique ?", text,
+        if text and QMessageBox.question(self, tr("Autoriser ce périphérique ?"), text,
                                          QMessageBox.Yes | QMessageBox.No,
                                          QMessageBox.No) != QMessageBox.Yes:
             return
@@ -496,8 +533,8 @@ class PeripheriquesPage(QMainWindow):
         proc.finished.connect(lambda code, _status, d=dev, p=proc: self._authorized(d, p, code))
         proc.errorOccurred.connect(lambda _err, d=dev, p=proc: self._authorized(d, p, -1))
         self.running[dev.vid_pid] = proc
-        self._journal(f"autorisation demandée : {dev.name} ({dev.vid_pid},"
-                      f" {', '.join(authorize.kinds_needed(dev))})")
+        self._journal(tr("autorisation demandée : {nom} ({vidpid}, {types})").format(
+            nom=dev.name, vidpid=dev.vid_pid, types=", ".join(authorize.kinds_needed(dev))))
         proc.start(cmd[0], cmd[1:])
         self.fill()
 

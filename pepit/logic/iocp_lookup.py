@@ -14,6 +14,7 @@ case absente de la page vaut 0 (l'écran affiche un tiret). La clé de page elle
       38000: {vr_18: 125, v2_18: 133, …}
 """
 
+from ..langues import tr, trn
 from .controls import Control
 
 CHOICES = ("superieur", "proche")
@@ -27,18 +28,20 @@ class IocpLookup(Control):
         super().__init__(name, [], **kw)
         self.source = source
         if choix not in CHOICES:
-            raise ValueError(f"{name} : choix {choix!r} ({' ou '.join(CHOICES)})")
+            raise ValueError(tr("{nom} : choix {choix} ({choix_possibles})").format(
+                nom=name, choix=repr(choix), choix_possibles=tr(" ou ").join(CHOICES)))
         self.choice = choix
         self.columns = {str(col): int(var) for col, var in dict(variables).items()}
         self.variables = sorted(self.columns.values())
         self.pages = {float(key): {str(c): v for c, v in dict(page or {}).items()}
                       for key, page in dict(pages).items()}
         if not self.pages:
-            raise ValueError(f"{name} : le livret n'a aucune page (pages)")
+            raise ValueError(tr("{nom} : le livret n'a aucune page (pages)").format(nom=name))
         for key, page in self.pages.items():
             unknown = set(page) - set(self.columns)
             if unknown:
-                raise ValueError(f"{name} : page {key:g} : cases sans variable {sorted(unknown)}")
+                raise ValueError(tr("{nom} : page {page:g} : cases sans variable {cases}")
+                                 .format(nom=name, page=key, cases=sorted(unknown)))
         self.reading = None          # valeur du simulateur (masse)
         self.page = None             # clé de la page choisie
         self.values = {}
@@ -88,9 +91,13 @@ class IocpLookup(Control):
 
     def summary(self):
         if self.page is None:
-            return "en attente de la masse du simulateur"
-        return f"page {self.page:g} (masse {self.reading:.0f})"
+            return tr("en attente de la masse du simulateur")
+        return tr("page {page:g} (masse {masse:.0f})").format(page=self.page, masse=self.reading)
 
     def describe(self):
-        return (f"livret de {len(self.pages)} page(s), choisie selon {self.source} ;"
-                f" variables IOCP {self.variables[0]} à {self.variables[-1]}")
+        return trn("livret de {n} page, choisie selon {source} ; variables IOCP {premiere}"
+                   " à {derniere}",
+                   "livret de {n} pages, choisie selon {source} ; variables IOCP {premiere}"
+                   " à {derniere}", len(self.pages)).format(
+            n=len(self.pages), source=self.source, premiere=self.variables[0],
+            derniere=self.variables[-1])

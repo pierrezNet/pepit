@@ -12,6 +12,7 @@ Tout est décrit dans le YAML : les noms de datarefs et de commandes viennent de
 X-Plane 12/Resources/plugins (DataRefs.txt, Commands.txt).
 """
 
+from ..langues import tr
 from .controls import _GRAY, Control
 
 LOCKOUT = 0.15      # s : un rebond dans ce délai n'est pas un nouvel appui
@@ -42,7 +43,7 @@ class RadioPanel(Control):
                  button_level=0, **kw):
         self.sources = [Source(n, **dict(spec)) for n, spec in dict(sources).items()]
         if not self.sources:
-            raise ValueError(f"{name} : au moins une source (sources)")
+            raise ValueError(tr("{nom} : au moins une source (sources)").format(nom=name))
         self.outer, self.inner = list(outer), list(inner)
         self.transfer, self.power = transfer, power
         indexes = self.outer + self.inner + [transfer] + ([power] if power is not None else [])
@@ -142,9 +143,10 @@ class RadioPanel(Control):
 
     def summary(self):
         if not self.powered:
-            return "éteinte"
+            return tr("éteinte")
         texts, _ = self.radio_display()
         return f"{self.selected.name} {texts['ACTIVE']} ↔ {texts['STANDBY']}"
 
     def describe(self):
-        return f"radio : {', '.join(s.name for s in self.sources)} ; transfert entrée {self.transfer}"
+        return tr("radio : {sources} ; transfert entrée {entree}").format(
+            sources=", ".join(s.name for s in self.sources), entree=self.transfer)

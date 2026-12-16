@@ -9,6 +9,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QButtonGroup, QHBoxLayout, QLabel, QPushButton, QRadioButton,
                                QVBoxLayout, QWidget)
 
+from ... import langues
+from ...langues import tr
 from ...logic import assign
 
 from .communs import CONSIGNES, _usb
@@ -24,11 +26,11 @@ class PageGeste:
         self.profil_info = QLabel()                  # dans quel profil l'assistant écrit
         self.profil_info.setWordWrap(True)
         lay.addWidget(self.profil_info)
-        self.consigne = QLabel(CONSIGNES[None] + "\n\n" + "\n".join(
-            v for k, v in CONSIGNES.items() if k))
+        self.consigne = QLabel(langues.tr(CONSIGNES[None]) + "\n\n" + "\n".join(
+            langues.tr(v) for k, v in CONSIGNES.items() if k))
         self.consigne.setWordWrap(True)
         lay.addWidget(self.consigne)
-        self.reconnu = QLabel("En attente…")
+        self.reconnu = QLabel(tr("En attente…"))
         self.reconnu.setWordWrap(True)
         f = self.reconnu.font()
         f.setPointSize(f.pointSize() + 6)
@@ -41,9 +43,9 @@ class PageGeste:
         self.type_choix = QWidget()
         tl = QHBoxLayout(self.type_choix)
         tl.setContentsMargins(0, 0, 0, 0)
-        tl.addWidget(QLabel("C'est :"))
-        self.type_inter = QRadioButton("un interrupteur (il reste dans sa position)")
-        self.type_pous = QRadioButton("un poussoir (il revient seul)")
+        tl.addWidget(QLabel(tr("C'est :")))
+        self.type_inter = QRadioButton(tr("un interrupteur (il reste dans sa position)"))
+        self.type_pous = QRadioButton(tr("un poussoir (il revient seul)"))
         groupe_type = QButtonGroup(self.type_choix)
         for b in (self.type_inter, self.type_pous):
             groupe_type.addButton(b)
@@ -56,7 +58,7 @@ class PageGeste:
         self.position = QWidget()
         pl = QHBoxLayout(self.position)
         pl.setContentsMargins(0, 0, 0, 0)
-        pl.addWidget(QLabel("Dans quelle position est-il maintenant ?"))
+        pl.addWidget(QLabel(tr("Dans quelle position est-il maintenant ?")))
         self.pos_on, self.pos_off = QRadioButton("ON"), QRadioButton("OFF")
         self.pos_on.setChecked(True)
         groupe = QButtonGroup(self.position)
@@ -70,13 +72,13 @@ class PageGeste:
         self.avertissement.setWordWrap(True)
         self.avertissement.setStyleSheet("color:#e0a030; font-weight:bold;")
         lay.addWidget(self.avertissement)
-        self.supprimer_btn = QPushButton("Supprimer cette affectation")
-        self.supprimer_btn.setToolTip("Retire de assignations.yaml la commande que l'assistant"
-                                      " avait mise sur cette entrée, et recharge le profil")
+        self.supprimer_btn = QPushButton(tr("Supprimer cette affectation"))
+        self.supprimer_btn.setToolTip(tr("Retire de assignations.yaml la commande que l'assistant"
+                                         " avait mise sur cette entrée, et recharge le profil"))
         self.supprimer_btn.clicked.connect(self._supprimer)
         self.supprimer_btn.hide()
         lay.addWidget(self.supprimer_btn, 0, Qt.AlignLeft)
-        again = QPushButton("Recommencer")
+        again = QPushButton(tr("Recommencer"))
         again.clicked.connect(self._recommencer)
         lay.addWidget(again, 0, Qt.AlignLeft)
         return w
@@ -89,14 +91,16 @@ class PageGeste:
         cockpit = self.ctx.cockpit()
         declares = (cockpit.sim or {}).get("aircraft", ()) if cockpit else ()
         avion = self.ctx.aircraft() if hasattr(self.ctx, "aircraft") else ""
-        texte = f"La commande sera enregistrée dans le profil <b>{nom}</b>."
+        texte = tr("La commande sera enregistrée dans le profil <b>{nom}</b>.").format(nom=nom)
         if avion and declares and avion not in declares:
-            texte += (f" <span style='color:#e0a030'>X-Plane a chargé le {avion}, mais ce profil"
-                      f" est celui du {', '.join(declares)}.</span>")
+            texte += " " + tr("<span style='color:#e0a030'>X-Plane a chargé le {avion}, mais ce"
+                              " profil est celui du {avions}.</span>").format(
+                                  avion=avion, avions=', '.join(declares))
         elif avion and not declares:
-            texte += (f" <span style='color:#e0a030'>Ce profil ne déclare pas d'avion ; X-Plane a"
-                      f" chargé le {avion}. Pour un profil propre au {avion} : page Simulateur,"
-                      f" « Créer le profil du {avion} ».</span>")
+            texte += " " + tr("<span style='color:#e0a030'>Ce profil ne déclare pas d'avion ;"
+                              " X-Plane a chargé le {avion}. Pour un profil propre au {avion} :"
+                              " page Simulateur, « Créer le profil du {avion} ».</span>").format(
+                                  avion=avion)
         return texte
 
     def _type_corrige(self, _on=None):
@@ -120,7 +124,7 @@ class PageGeste:
             self._vider_en_plus()
         self.learner.reset([v if v is not None else 0 for v in self.view.state])
         self.detection = None
-        self.reconnu.setText("En attente…")
+        self.reconnu.setText(tr("En attente…"))
         self.avertissement.clear()
         self.supprimer_btn.hide()
         self.position.hide()
@@ -154,17 +158,18 @@ class PageGeste:
         self._miennes = self._affectations()
         details = self._details()
         if self._miennes:
-            notes.append("Déjà affectée par l'assistant : " + "; ".join(
-                f"{n} → {details.get(('assignations.yaml', n), '?')}" for _i, n in self._miennes)
-                + ". En continuant, la nouvelle affectation la remplacera.")
+            notes.append(tr("Déjà affectée par l'assistant : {liste}. En continuant, la nouvelle"
+                            " affectation la remplacera.").format(liste="; ".join(
+                f"{n} → {details.get(('assignations.yaml', n), '?')}" for _i, n in self._miennes)))
         bloquants = self._conflits(None)
         if bloquants:
-            notes.append("Utilisée dans un fichier du profil écrit à la main : " + "; ".join(
-                f"entrée {i} : {qui} → {details.get(qui, '?')}" for i, qui in bloquants)
-                + ". L'assistant ne peut pas l'assigner ; modifiez ce fichier.")
+            notes.append(tr("Utilisée dans un fichier du profil écrit à la main : {liste}. L'assistant"
+                            " ne peut pas l'assigner ; modifiez ce fichier.").format(liste="; ".join(
+                tr("entrée {n} : {qui} → {quoi}").format(n=i, qui=qui, quoi=details.get(qui, '?'))
+                for i, qui in bloquants)))
         elif any(not qui.startswith("assignations_") for qui in prises.values()):
-            notes.append("Cette entrée sert déjà dans certains modes de la carte : à l'étape"
-                         " suivante, choisissez un mode où elle est libre.")
+            notes.append(tr("Cette entrée sert déjà dans certains modes de la carte : à l'étape"
+                            " suivante, choisissez un mode où elle est libre."))
         self.avertissement.setText("\n".join(notes))
         self.supprimer_btn.setVisible(bool(self._miennes))
         self._etat_suivant()
@@ -203,8 +208,8 @@ class PageGeste:
                 noms.append(nom)
         self.ctx.reload()
         self._recommencer()
-        self.avertissement.setText(f"Supprimée : {', '.join(noms)}. Le profil est rechargé."
-                                   if noms else "Rien à supprimer.")
+        self.avertissement.setText(tr("Supprimée : {noms}. Le profil est rechargé.").format(
+            noms=', '.join(noms)) if noms else tr("Rien à supprimer."))
 
     def _entrees_prises(self):
         cockpit = self.ctx.cockpit() if self.ctx else None

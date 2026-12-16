@@ -18,6 +18,7 @@ La carte envoie « Arn.Resp:variable=valeur: ». Deux sortes d'entrées :
 Les commandes peuvent être des noms logiques du dictionnaire.
 """
 
+from ..langues import tr, trn
 from .controls import Control
 
 CRANS_MAX = 20           # crans envoyés au plus pour une valeur reçue (carte qui déraille)
@@ -35,10 +36,11 @@ class IocpInputs(Control):
             elif isinstance(cmd, (list, tuple)) and len(cmd) == 2 and all(isinstance(c, str) for c in cmd):
                 self.entrees[int(var)] = (cmd[0], cmd[1])
             else:
-                raise ValueError(f"{name} : entrée {var} : une commande (poussoir) ou une liste"
-                                 " de deux commandes [sens horaire, sens inverse] (encodeur)")
+                raise ValueError(tr("{nom} : entrée {entree} : une commande (poussoir) ou une liste"
+                                    " de deux commandes [sens horaire, sens inverse] (encodeur)")
+                                 .format(nom=name, entree=var))
         if not self.entrees:
-            raise ValueError(f"{name} : au moins une entrée")
+            raise ValueError(tr("{nom} : au moins une entrée").format(nom=name))
         self.variables = ()      # rien à recevoir de Pepit : la carte annonce ses sorties ailleurs
         self._dernier = None
 
@@ -58,15 +60,18 @@ class IocpInputs(Control):
             for _ in range(min(abs(n), CRANS_MAX)):
                 if self.sim_connected:
                     self._sim("cmd", sens)
-            self._dernier = f"{var} : {n:+d} cran(s) → {sens.rsplit('/', 1)[-1]}"
+            self._dernier = trn("{entree} : {n:+d} cran → {commande}",
+                                "{entree} : {n:+d} crans → {commande}", n).format(
+                entree=var, n=n, commande=sens.rsplit("/", 1)[-1])
         elif n != 0:                                     # poussoir : l'appui
             if self.sim_connected:
                 self._sim("cmd", cmd)
-            self._dernier = f"{var} : appui → {cmd.rsplit('/', 1)[-1]}"
+            self._dernier = tr("{entree} : appui → {commande}").format(
+                entree=var, commande=cmd.rsplit("/", 1)[-1])
         else:
             return
         if not self.sim_connected:
-            self._dernier += " (X-Plane absent)"
+            self._dernier = tr("{texte} (X-Plane absent)").format(texte=self._dernier)
 
     def update(self, active, t):
         pass
@@ -79,4 +84,7 @@ class IocpInputs(Control):
 
     def describe(self):
         enc = sum(1 for c in self.entrees.values() if isinstance(c, tuple))
-        return f"entrées IOCP : {enc} encodeur(s), {len(self.entrees) - enc} poussoir(s)"
+        pous = len(self.entrees) - enc
+        return tr("entrées IOCP : {encodeurs}, {poussoirs}").format(
+            encodeurs=trn("{n} encodeur", "{n} encodeurs", enc).format(n=enc),
+            poussoirs=trn("{n} poussoir", "{n} poussoirs", pous).format(n=pous))

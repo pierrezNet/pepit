@@ -3,6 +3,23 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.8.0
+
+**Pepit parle anglais**
+
+- **Toute l'interface existe en anglais** : les trois pages, l'assistant d'assignation, les
+  messages d'erreur des profils, les états des cartes, la ligne de commande.
+- **Menu de l'icône → « Langue »** : comme le système (par défaut : français si le bureau
+  est en français, anglais sinon), Français ou English. Le changement s'applique au
+  redémarrage, que Pepit propose.
+- **Les profils ne changent pas** : fichiers et clés YAML, dictionnaire des fonctions
+  restent en français dans toutes les langues ; vos libellés s'affichent tels que vous les
+  avez écrits. Le journal technique reste lui aussi en français.
+- Les compteurs s'accordent : « 1 moteur », « 2 moteurs » au lieu de « 2 moteur(s) ».
+- Corrigé : une carte perdue renvoyait à un bouton « Rechercher » qui n'existe pas ;
+  c'est « Actualiser ».
+- Pour qui veut traduire Pepit dans une autre langue : page « Contribuer » de la doc.
+
 ## 0.7.1
 
 **Le cockpit physique fait foi, volets compris**

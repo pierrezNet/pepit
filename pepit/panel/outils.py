@@ -3,6 +3,8 @@ virtuelle repliable, noms de commandes lisibles."""
 
 from PySide6.QtWidgets import QGroupBox, QLabel, QVBoxLayout, QWidget
 
+from ..langues import tr
+
 
 LCD = ("background:#111; color:#ffb000; font-family:monospace; font-size:56px;"
        " font-weight:bold; padding:6px 18px; border:2px solid #444; border-radius:6px;")
@@ -12,7 +14,7 @@ POS_OFF = "background:#3a3f47; color:#9aa; padding:6px 14px; border-radius:4px;"
 
 def virtual_section(parent_layout):
     """Section « Commandes virtuelles » repliable, fermée par défaut ; retourne son layout."""
-    box = QGroupBox("Commandes virtuelles (remplacent le matériel)")
+    box = QGroupBox(tr("Commandes virtuelles (remplacent le matériel)"))
     box.setCheckable(True)
     box.setChecked(False)
     outer = QVBoxLayout(box)

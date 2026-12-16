@@ -12,6 +12,8 @@ Les afficheurs ne restent allumés que tant qu'un programme LIT la carte
 (le MCP garde ses valeurs en mémoire et les réaffiche dès qu'on la relit).
 """
 
+from ..langues import tr
+
 DIGIT_BLANK = 0x0A
 DIGIT_MINUS = 0x0B
 
@@ -59,7 +61,7 @@ def format_value(value, width, blank_leading=True):
     else:
         text = str(value)
     if len(text) > width:
-        raise ValueError(f"« {text} » ne tient pas sur {width} chiffres")
+        raise ValueError(tr("« {texte} » ne tient pas sur {n} chiffres").format(texte=text, n=width))
     codes = []
     for ch in text.rjust(width):
         if ch.isdigit():
@@ -69,7 +71,7 @@ def format_value(value, width, blank_leading=True):
         elif ch == " ":
             codes.append(DIGIT_BLANK)
         else:
-            raise ValueError(f"caractère non affichable : {ch!r}")
+            raise ValueError(tr("caractère non affichable : {car}").format(car=repr(ch)))
     return codes
 
 

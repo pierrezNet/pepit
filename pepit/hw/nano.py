@@ -26,6 +26,7 @@ import threading
 import time
 from pathlib import Path
 
+from ..langues import tr
 from .serial_link import ouvrir_port
 
 VITESSE = 115200
@@ -92,7 +93,8 @@ def numero_broche(nom, carte="nano"):
         if m and (m.group(1) == "D" and int(m.group(2)) <= 13 or
                   m.group(1) == "A" and int(m.group(2)) <= 5):
             return int(m.group(2)) + (14 if m.group(1) == "A" else 0)
-    raise ValueError(f"broche {nom!r} inconnue sur {LIBELLES.get(carte, carte)}")
+    raise ValueError(tr("broche {nom} inconnue sur {carte}").format(
+        nom=repr(nom), carte=LIBELLES.get(carte, carte)))
 
 
 def type_ecran(spec):
@@ -105,16 +107,18 @@ def verifier_ecran(spec):
     formé (les noms se vérifient à la connexion : ils dépendent de la carte)."""
     sorte = type_ecran(spec)
     if sorte not in TYPES_ECRAN:
-        return f"ecran.type : {sorte!r} inconnu (connus : {', '.join(TYPES_ECRAN)})"
+        return tr("ecran.type : {type} inconnu (connus : {connus})").format(
+            type=repr(sorte), connus=", ".join(TYPES_ECRAN))
     broches = TYPES_ECRAN[sorte]
     if set(spec) - {"type"} != set(broches):
-        return f"ecran : il faut les broches {', '.join(broches)}"
+        return tr("ecran : il faut les broches {broches}").format(broches=", ".join(broches))
     for cle, nom in spec.items():
         if cle == "type":
             continue
         if not (isinstance(nom, int) and not isinstance(nom, bool) or
                 re.fullmatch(r"(?i)(D\d+|A\d|GPIO\d+)", str(nom).strip())):
-            return f"ecran.{cle} : {nom!r} n'est pas une broche (D2, A0, GPIO14…)"
+            return tr("ecran.{cle} : {nom} n'est pas une broche (D2, A0, GPIO14…)").format(
+                cle=cle, nom=repr(nom))
     return None
 
 
@@ -130,10 +134,11 @@ def trame_ecran(spec, carte="nano"):
     numeros = [numero_broche(spec[cle], carte) for cle in broches]
     for cle, n in zip(broches, numeros):
         if n not in SORTIES.get(carte, SORTIES["nano"]):
-            raise ValueError(f"ecran.{cle} : la broche {nom_broche(n, carte)} ne peut pas"
-                             f" piloter l'écran sur {LIBELLES.get(carte, carte)}")
+            raise ValueError(tr("ecran.{cle} : la broche {broche} ne peut pas piloter l'écran"
+                                " sur {carte}").format(cle=cle, broche=nom_broche(n, carte),
+                                                        carte=LIBELLES.get(carte, carte)))
     if len(set(numeros)) != len(numeros):
-        raise ValueError("ecran : une même broche sert deux fois")
+        raise ValueError(tr("ecran : une même broche sert deux fois"))
     return TRAMES_ECRAN[sorte] + b" " + " ".join(map(str, numeros)).encode() + b"\n"
 
 
@@ -195,17 +200,22 @@ def conseil_broche(i, carte="nano"):
     nom = nom_broche(i, carte)
     if carte == "d1mini":
         if i == 16:
-            return "D0 (GPIO16) : pas de tirage interne, pas une entrée"
+            return tr("D0 (GPIO16) : pas de tirage interne, pas une entrée")
         if i == 15:
-            return "D8 (GPIO15) : tirée à la masse sur la carte, pas une entrée"
-        return (f"Entrée {i} = broche {nom} (GPIO{i})"
-                + (" : l'écran I2C s'il y en a un" if i in (4, 5) else
-                   " : pas à la masse au démarrage" if i in (0, 2) else ""))
+            return tr("D8 (GPIO15) : tirée à la masse sur la carte, pas une entrée")
+        if i in (4, 5):
+            texte = tr("Entrée {i} = broche {nom} (GPIO{i}) : l'écran I2C s'il y en a un")
+        elif i in (0, 2):
+            texte = tr("Entrée {i} = broche {nom} (GPIO{i}) : pas à la masse au démarrage")
+        else:
+            texte = tr("Entrée {i} = broche {nom} (GPIO{i})")
+        return texte.format(i=i, nom=nom)
     if i in (0, 1):
-        return f"{nom} : port série, pas une entrée"
+        return tr("{nom} : port série, pas une entrée").format(nom=nom)
     if i == 13:
-        return "D13 : la LED de la carte, pas une entrée"
-    return f"Entrée {i} = broche {nom} (A4, A5 : l'écran I2C s'il y en a un)"
+        return tr("D13 : la LED de la carte, pas une entrée")
+    return tr("Entrée {i} = broche {nom} (A4, A5 : l'écran I2C s'il y en a un)").format(
+        i=i, nom=nom)
 
 
 def lire_accueil(ligne):
@@ -270,7 +280,7 @@ class NanoPort:
             return []
         data = os.read(self.fd, 512)
         if not data:
-            raise OSError("carte débranchée")
+            raise OSError(tr("carte débranchée"))
         self._buf += data
         out = []
         while b"\n" in self._buf:
@@ -285,7 +295,7 @@ class NanoPort:
         while data:
             _, w, _ = select.select([], [self.fd], [], 0.5)
             if not w:
-                raise OSError("la carte ne lit plus")
+                raise OSError(tr("la carte ne lit plus"))
             data = data[os.write(self.fd, data):]
         return True
 
@@ -319,7 +329,7 @@ def sonder(path, attente=ATTENTE_ACCUEIL, vitesse=VITESSE):
     Lève OSError si le port ne s'ouvre pas (occupé : EBUSY, interdit : EACCES), ou s'il est
     déjà ouvert par un autre programme (un téléversement en cours : ne pas s'y mêler)."""
     if port_occupe(path):
-        raise OSError(errno.EBUSY, f"{path} : ouvert par un autre programme")
+        raise OSError(errno.EBUSY, tr("{port} : ouvert par un autre programme").format(port=path))
     port = NanoPort(path, vitesse)
     try:
         debut, demandes = time.monotonic(), 0

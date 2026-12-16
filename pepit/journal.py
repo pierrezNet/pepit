@@ -20,6 +20,8 @@ import threading
 import traceback
 from pathlib import Path
 
+from .langues import tr
+
 ETAT = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / "pepit"
 FICHIER = ETAT / "pepit.log"
 TAILLE_MAX = 1_000_000           # octets par fichier ; deux anciens gardés (pepit.log.1, .2)
@@ -78,7 +80,7 @@ def imprevue(exc_type, exc, tb, ou="le fil principal"):
     texte = f"{exc_type.__name__} : {exc}" if str(exc) else exc_type.__name__
     for f in list(_avertis):
         try:
-            f("Erreur imprévue", texte, details)
+            f(tr("Erreur imprévue"), texte, details)
         except Exception:                            # l'affichage ne doit pas boucler
             log.exception("affichage d'une erreur impossible")
 

@@ -12,6 +12,8 @@ from PySide6.QtWidgets import (QAbstractItemView, QGridLayout, QGroupBox, QHBoxL
                                QTableWidgetItem, QToolButton, QVBoxLayout, QWidget)
 
 from ..hw import fdbus
+from .. import langues
+from ..langues import tr
 from ..logic.gauges import format_value
 from . import erreurs
 from .envoi import FileEnvoi
@@ -77,7 +79,8 @@ class GaugePanel(QGroupBox):
         self.title = QLabel()
         self.title.setStyleSheet("font-size:17px; font-weight:bold;")
         lay.addWidget(self.title)
-        sub = QLabel(f"module {module.address} · sortie {channel} · {module.type_label}")
+        sub = QLabel(tr("module {adresse} · sortie {sortie} · {type}").format(
+            adresse=module.address, sortie=channel, type=module.type_label))
         sub.setStyleSheet(GREY)
         lay.addWidget(sub)
         self.big = QLabel("—")
@@ -90,18 +93,18 @@ class GaugePanel(QGroupBox):
         lay.addWidget(self.raw)
 
         row = QHBoxLayout()
-        row.addWidget(QLabel("Valeur au cadran"))
+        row.addWidget(QLabel(tr("Valeur au cadran")))
         self.target = QSpinBox()
         self.target.setRange(-100000, 100000)
         self.target.lineEdit().returnPressed.connect(self._go)
         row.addWidget(self.target, 1)
-        self.go = QPushButton("Placer l'aiguille")
+        self.go = QPushButton(tr("Placer l'aiguille"))
         self.go.clicked.connect(self._go)
         row.addWidget(self.go)
         lay.addLayout(row)
 
         row = QHBoxLayout()
-        row.addWidget(QLabel("Position moteur"))
+        row.addWidget(QLabel(tr("Position moteur")))
         self.slider = QSlider(Qt.Horizontal)
         self.slider.setRange(lo, hi)
         self.spin = QSpinBox()
@@ -122,13 +125,13 @@ class GaugePanel(QGroupBox):
         self.shortcuts.setSpacing(3)
         lay.addLayout(self.shortcuts)
 
-        self.cal_section = Section("Étalonnage", self._build_calibration())
+        self.cal_section = Section(tr("Étalonnage"), self._build_calibration())
         lay.addWidget(self.cal_section)
-        self.module_section = Section("Jauge et module", self._build_settings())
+        self.module_section = Section(tr("Jauge et module"), self._build_settings())
         lay.addWidget(self.module_section)
         lay.addStretch()
         self.refresh()
-        self.raw.setText("position non envoyée")
+        self.raw.setText(tr("position non envoyée"))
 
     # ---------------------------------------------------------------- construction
     def _build_calibration(self):
@@ -139,7 +142,7 @@ class GaugePanel(QGroupBox):
         self.cal_note.setWordWrap(True)
         lay.addWidget(self.cal_note)
         self.table = QTableWidget(0, 2)
-        self.table.setHorizontalHeaderLabels(["Repère du cadran", "Position moteur"])
+        self.table.setHorizontalHeaderLabels([tr("Repère du cadran"), tr("Position moteur")])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -148,21 +151,21 @@ class GaugePanel(QGroupBox):
         self.table.cellClicked.connect(self._pick_point)
         lay.addWidget(self.table)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Repère"))
+        row.addWidget(QLabel(tr("Repère")))
         self.mark = QSpinBox()
         self.mark.setRange(-100000, 100000)
-        self.mark.setToolTip("Valeur du repère du cadran sur lequel l'aiguille est placée")
+        self.mark.setToolTip(tr("Valeur du repère du cadran sur lequel l'aiguille est placée"))
         row.addWidget(self.mark, 1)
-        self.add_btn = QPushButton("Enregistrer (aiguille sur ce repère)")
+        self.add_btn = QPushButton(tr("Enregistrer (aiguille sur ce repère)"))
         self.add_btn.clicked.connect(self._add_point)
         row.addWidget(self.add_btn)
-        self.del_btn = QPushButton("Supprimer")
+        self.del_btn = QPushButton(tr("Supprimer"))
         self.del_btn.clicked.connect(self._remove_point)
         row.addWidget(self.del_btn)
         lay.addLayout(row)
-        help_ = QLabel("Placez l'aiguille sur un repère avec « Position moteur », saisissez la"
-                       " valeur du repère, puis « Enregistrer ». Deux repères au minimum ; un"
-                       " clic dans le tableau reprend un repère pour le corriger.")
+        help_ = QLabel(tr("Placez l'aiguille sur un repère avec « Position moteur », saisissez la"
+                          " valeur du repère, puis « Enregistrer ». Deux repères au minimum ; un"
+                          " clic dans le tableau reprend un repère pour le corriger."))
         help_.setWordWrap(True)
         help_.setStyleSheet(GREY)
         lay.addWidget(help_)
@@ -176,45 +179,51 @@ class GaugePanel(QGroupBox):
         form = QGridLayout()
         hint = fdbus.FSUIPC_OFFSETS.get(m.word("Offset1"))
         self.name_edit = QLineEdit(self.cal.name)
-        self.name_edit.setPlaceholderText(f"ex. {hint[0]}" if hint else "ex. volets, IVSI…")
+        exemple = langues.tr(hint[0]) if hint else None
+        self.name_edit.setPlaceholderText(tr("ex. {exemple}").format(exemple=exemple) if hint
+                                          else tr("ex. volets, IVSI…"))
         self.unit_edit = QLineEdit(self.cal.unit)
-        self.unit_edit.setPlaceholderText(f"ex. {hint[1]}" if hint else "ex. °, ft/min, %")
+        self.unit_edit.setPlaceholderText(tr("ex. {exemple}").format(exemple=hint[1]) if hint
+                                          else tr("ex. °, ft/min, %"))
         for edit in (self.name_edit, self.unit_edit):
             edit.editingFinished.connect(self._save_names)
             edit.setEnabled(not self.foreign)
-        form.addWidget(QLabel("Jauge branchée"), 0, 0)
+        form.addWidget(QLabel(tr("Jauge branchée")), 0, 0)
         form.addWidget(self.name_edit, 0, 1)
-        form.addWidget(QLabel("Unité du cadran"), 1, 0)
+        form.addWidget(QLabel(tr("Unité du cadran")), 1, 0)
         form.addWidget(self.unit_edit, 1, 1)
         lay.addLayout(form)
-        factory = f" ; réglage d'usine EFDE : {m.data_label}" if m.data_label else ""
-        params = QLabel(f"Paramètres du module{factory}.\n{m.params_text() or '(aucun)'}")
+        detail = m.params_text() or tr("(aucun)")
+        params = QLabel(
+            tr("Paramètres du module ; réglage d'usine EFDE : {reglage}.\n{parametres}")
+            .format(reglage=m.data_label, parametres=detail) if m.data_label else
+            tr("Paramètres du module.\n{parametres}").format(parametres=detail))
         params.setWordWrap(True)
         params.setStyleSheet(GREY)
         lay.addWidget(params)
         lo, hi = m.limits(self.ch)
         row = QHBoxLayout()
-        for text, v in (("Mini", lo), ("Milieu", (lo + hi) // 2), ("Maxi", hi)):
+        for text, v in ((tr("Mini"), lo), (tr("Milieu"), (lo + hi) // 2), (tr("Maxi"), hi)):
             b = QPushButton(f"{text} ({v})")
             b.clicked.connect(lambda _=False, v=v: self.set_position(v))
             row.addWidget(b)
-        b = QPushButton("Remise à zéro (07)")
-        b.setToolTip("Commande de remise à zéro du module : le moteur X27 repart en butée.")
+        b = QPushButton(tr("Remise à zéro (07)"))
+        b.setToolTip(tr("Commande de remise à zéro du module : le moteur X27 repart en butée."))
         b.clicked.connect(lambda: self.view.reset(m))
         row.addWidget(b)
         row.addStretch()
         lay.addLayout(row)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Nouvelle adresse"))
+        row.addWidget(QLabel(tr("Nouvelle adresse")))
         self.new_adr = QSpinBox()
         self.new_adr.setRange(fdbus.FIRST_ADDRESS, fdbus.LAST_ADDRESS)
         used = self.view.addresses()
         free = [a for a in range(250, fdbus.FIRST_ADDRESS - 1, -1) if a not in used]
         self.new_adr.setValue(free[0] if free else fdbus.FIRST_ADDRESS)
         row.addWidget(self.new_adr)
-        b = QPushButton("Changer l'adresse du module…")
-        b.setToolTip("Écrit la nouvelle adresse dans l'EEPROM du module (fonction 50)."
-                     " Le strap de configuration doit être en place.")
+        b = QPushButton(tr("Changer l'adresse du module…"))
+        b.setToolTip(tr("Écrit la nouvelle adresse dans l'EEPROM du module (fonction 50)."
+                        " Le strap de configuration doit être en place."))
         b.clicked.connect(lambda: self.view.change_address(m, self.new_adr.value()))
         row.addWidget(b)
         row.addStretch()
@@ -230,7 +239,7 @@ class GaugePanel(QGroupBox):
     def refresh(self):
         """Titre, raccourcis et tableau d'étalonnage d'après les réglages."""
         cal = self.cal
-        self.title.setText(cal.name or f"Module {self.m.address}")
+        self.title.setText(cal.name or tr("Module {adresse}").format(adresse=self.m.address))
         self.target.setSuffix(f" {cal.unit}" if cal.unit else "")
         self.mark.setSuffix(f" {cal.unit}" if cal.unit else "")
         ready = len(cal) >= 2
@@ -239,7 +248,8 @@ class GaugePanel(QGroupBox):
         clear_layout(self.shortcuts)
         for k, value in enumerate(sorted(cal.points) if ready else []):
             b = QPushButton(format_value(value, cal.unit))
-            b.setToolTip(f"Place l'aiguille sur le repère {format_value(value, cal.unit)}")
+            b.setToolTip(tr("Place l'aiguille sur le repère {repere}").format(
+                repere=format_value(value, cal.unit)))
             b.clicked.connect(lambda _=False, v=value: self.go_to(v))
             self.shortcuts.addWidget(b, k // SHORTCUTS_PER_ROW, k % SHORTCUTS_PER_ROW)
 
@@ -251,25 +261,27 @@ class GaugePanel(QGroupBox):
                 item.setTextAlignment(Qt.AlignCenter)
                 if value in bad:
                     item.setForeground(Qt.red)
-                    item.setToolTip("Ce repère casse le sens de la courbe : la position recule"
-                                    " alors que la valeur avance. Curseur mal placé ?")
+                    item.setToolTip(tr("Ce repère casse le sens de la courbe : la position"
+                                       " recule alors que la valeur avance. Curseur mal placé ?"))
                 self.table.setItem(r, c, item)
         if self.foreign:
             self.cal_note.setText(
-                f"L'étalonnage enregistré pour l'adresse {self.m.address} est celui d'un autre"
-                f" module (type {self.foreign}) : il est conservé mais pas utilisé ici.")
+                tr("L'étalonnage enregistré pour l'adresse {adresse} est celui d'un autre"
+                   " module (type {type}) : il est conservé mais pas utilisé ici.")
+                .format(adresse=self.m.address, type=self.foreign))
             self.cal_note.setStyleSheet(f"color:{WARN};")
         elif bad:
-            self.cal_note.setText(f"{len(bad)} repère(s) en rouge à vérifier.")
+            self.cal_note.setText(tr("{n} repère(s) en rouge à vérifier.").format(n=len(bad)))
             self.cal_note.setStyleSheet(f"color:{WARN};")
         else:
-            self.cal_note.setText("" if ready else "Pas encore étalonnée.")
+            self.cal_note.setText("" if ready else tr("Pas encore étalonnée."))
             self.cal_note.setStyleSheet(GREY)
         self.cal_note.setVisible(bool(self.cal_note.text()))
         for w in (self.add_btn, self.del_btn, self.mark):
             w.setEnabled(not self.foreign)
         warn = " ⚠" if bad or self.foreign else ""
-        self.cal_section.set_title(f"Étalonnage ({len(cal)} repère(s){warn})", bool(warn))
+        self.cal_section.set_title(tr("Étalonnage ({n} repère(s){alerte})").format(
+            n=len(cal), alerte=warn), bool(warn))
         self.shown(self.slider.value())
 
     def shown(self, pos):
@@ -280,7 +292,7 @@ class GaugePanel(QGroupBox):
         else:
             sim = self.m.to_sim(pos, self.ch)
             self.big.setText(f"{pos}" if sim is None else f"≈ {format_value(sim, '')}")
-        self.raw.setText(f"position moteur {pos}")
+        self.raw.setText(tr("position moteur {position}").format(position=pos))
 
     # ---------------------------------------------------------------- actions
     def set_position(self, pos):
@@ -303,14 +315,15 @@ class GaugePanel(QGroupBox):
 
     def _add_point(self):
         self.cal.add(self.mark.value(), self.slider.value())
-        self.view.save(f"{self.title.text()} : repère {self.mark.value()} = position"
-                       f" {self.slider.value()}")
+        self.view.save(tr("{jauge} : repère {repere} = position {position}").format(
+            jauge=self.title.text(), repere=self.mark.value(), position=self.slider.value()))
         self.refresh()
 
     def _remove_point(self):
         if self.mark.value() in self.cal.points:
             self.cal.remove(self.mark.value())
-            self.view.save(f"{self.title.text()} : repère {self.mark.value()} supprimé")
+            self.view.save(tr("{jauge} : repère {repere} supprimé").format(
+                jauge=self.title.text(), repere=self.mark.value()))
             self.refresh()
 
     def _save_names(self):
@@ -318,8 +331,8 @@ class GaugePanel(QGroupBox):
         if (name, unit) == (self.cal.name, self.cal.unit):
             return
         self.cal.name, self.cal.unit = name, unit
-        self.view.save(f"module {self.m.address} : jauge « {name or '-'} », unité"
-                       f" « {unit or '-'} »")
+        self.view.save(tr("module {adresse} : jauge « {nom} », unité « {unite} »").format(
+            adresse=self.m.address, nom=name or '-', unite=unit or '-'))
         self.refresh()
 
 
@@ -337,22 +350,22 @@ class FdbusView(QWidget):
         self.envoi = FileEnvoi(lambda t: self.card.write(t), lambda e: self._erreur(e),
                                parent=self)       # trames sans figer l'interface
         root = QVBoxLayout(self)
-        self.last = QLabel("Initialisation du bus…")
+        self.last = QLabel(tr("Initialisation du bus…"))
         self.last.setStyleSheet("font-size:18px; font-weight:bold; padding:6px;")
         root.addWidget(self.last)
         bar = QHBoxLayout()
-        again = QPushButton("Relancer l'initialisation")
-        again.setToolTip("Explore de nouveau le bus et relit les paramètres des modules"
-                         " (après avoir branché ou débranché un module).")
+        again = QPushButton(tr("Relancer l'initialisation"))
+        again.setToolTip(tr("Explore de nouveau le bus et relit les paramètres des modules"
+                            " (après avoir branché ou débranché un module)."))
         again.clicked.connect(self.reinit)
         bar.addWidget(again)
         bar.addSpacing(20)
-        bar.addWidget(QLabel("Rétroéclairage (non vérifié)"))
+        bar.addWidget(QLabel(tr("Rétroéclairage (non vérifié)")))
         self.light = QSpinBox()
         self.light.setRange(0, 15)
         self.light.setValue(15)
         bar.addWidget(self.light)
-        b = QPushButton("Envoyer")
+        b = QPushButton(tr("Envoyer"))
         b.clicked.connect(self._backlight)
         bar.addWidget(b)
         bar.addStretch()
@@ -371,7 +384,7 @@ class FdbusView(QWidget):
         root.addWidget(scroll, 1)
         self.log = Journal()
         self.log.setMinimumHeight(140)
-        root.addWidget(Section("Journal", self.log))
+        root.addWidget(Section(tr("Journal"), self.log))
         self.status = QLabel()
         root.addWidget(self.status)
         # les positions partent au plus toutes les 50 ms (curseur déplacé à la souris)
@@ -397,7 +410,7 @@ class FdbusView(QWidget):
         try:
             fdbus.save_calibrations(self.cals)
         except OSError as e:
-            self._erreur(f"enregistrement impossible : {e}")
+            self._erreur(tr("enregistrement impossible : {err}").format(err=e))
             return
         self.log_line(f"{what} (config/fdbus.yaml)")
 
@@ -410,8 +423,8 @@ class FdbusView(QWidget):
 
     def _erreur(self, texte):
         """Une erreur de la carte : au journal de la page, et dans le bandeau de Pepit."""
-        nom = getattr(self.card, "name", None) or "carte"
-        self.log_line(f"ERREUR {texte}")
+        nom = getattr(self.card, "name", None) or tr("carte")
+        self.log_line(tr("ERREUR {texte}").format(texte=texte))
         erreurs.signaler(texte, titre=nom)
 
     def handle(self, ev):
@@ -419,18 +432,20 @@ class FdbusView(QWidget):
             self.log_line(f"{ev.t:8.2f} s   {ev.value}")
         elif ev.kind == "module":
             m = ev.value
-            self.log_line(f"{ev.t:8.2f} s   module trouvé : adresse {m.address}, {m.type_label}")
+            self.log_line(f"{ev.t:8.2f} s   " + tr("module trouvé : adresse {adresse}, {type}")
+                          .format(adresse=m.address, type=m.type_label))
         elif ev.kind == "ready":
             self._show(ev.value)
         elif ev.kind == "init_failed":
-            self.last.setText(f"Initialisation échouée : {ev.value}")
-            self.log_line(f"{ev.t:8.2f} s   ÉCHEC : {ev.value}")
-            self.status.setText("Vérifiez le 5 V et le câble du bus, puis « Relancer"
-                                " l'initialisation ».")
+            self.last.setText(tr("Initialisation échouée : {err}").format(err=ev.value))
+            self.log_line(f"{ev.t:8.2f} s   " + tr("ÉCHEC : {err}").format(err=ev.value))
+            self.status.setText(tr("Vérifiez le 5 V et le câble du bus, puis « Relancer"
+                                   " l'initialisation »."))
         elif ev.kind == "error":
             self.timer.stop()
-            self.status.setText(f"Carte perdue ({ev.value}). Rebranchez puis « Rechercher ».")
-            self._erreur(f"carte perdue : {ev.value}")
+            self.status.setText(tr("Carte perdue ({err}). Rebranchez puis « Actualiser ».")
+                                .format(err=ev.value))
+            self._erreur(tr("carte perdue : {err}").format(err=ev.value))
 
     def _clear(self):
         clear_layout(self.grid)
@@ -442,19 +457,20 @@ class FdbusView(QWidget):
         self.timer.stop()
         self._clear()
         self.out = fdbus.FdbusOutputs()
-        self.last.setText("Initialisation du bus…")
+        self.last.setText(tr("Initialisation du bus…"))
         self.card.request_init()
 
     def _show(self, modules):
         self._clear()
         if not modules:
-            self.last.setText("Aucun module sur le bus (5 V branché ?)")
+            self.last.setText(tr("Aucun module sur le bus (5 V branché ?)"))
             return
-        self.last.setText(f"Bus prêt : {len(modules)} module(s)")
+        self.last.setText(tr("Bus prêt : {n} module(s)").format(n=len(modules)))
         dup = self.card.fdbus.duplicates() if self.card.fdbus else []
         if dup:
-            self.warn.setText(f"Attention : adresse(s) {dup} annoncée(s) plusieurs fois. Deux"
-                              " modules sur la même adresse ne peuvent pas fonctionner ensemble.")
+            self.warn.setText(tr("Attention : adresse(s) {adresses} annoncée(s) plusieurs fois."
+                                 " Deux modules sur la même adresse ne peuvent pas fonctionner"
+                                 " ensemble.").format(adresses=dup))
             self.warn.show()
         for k, m in enumerate(sorted(modules, key=lambda m: m.address)):
             panel = GaugePanel(self, m)
@@ -462,7 +478,8 @@ class FdbusView(QWidget):
             self.panels[m.address] = panel
             if not self.driven():                    # aiguilles au repos, sauf si le
                 self.request(m.address, panel.rest_position())   # cockpit les tient
-        self.status.setText(f"{self.card.name} — {self.card.info.path} — prêt.")
+        self.status.setText(tr("{carte} — {port} — prêt.").format(carte=self.card.name,
+                                                                   port=self.card.info.path))
         self.timer.start(50)
 
     # ---------------------------------------------------------------- écritures
@@ -480,13 +497,16 @@ class FdbusView(QWidget):
             if frames:
                 sent = self.out.sent[(adr, 1)]
                 panel.shown(sent)
-                self.log_line(f"{panel.title.text()} : {panel.big.text()}, position {sent}"
-                              f"  (→ {frames[0][:3].hex(' ')}{' ×2' if len(frames) > 1 else ''})")
+                trame = f"{frames[0][:3].hex(' ')}{' ×2' if len(frames) > 1 else ''}"
+                self.log_line(tr("{jauge} : {valeur}, position {position}  (→ {trame})").format(
+                    jauge=panel.title.text(), valeur=panel.big.text(), position=sent,
+                    trame=trame))
 
     def reset(self, m):
         self.envoi.envoyer(*self.out.reset(m))
-        self.panels[m.address].raw.setText("remis à zéro (butée)")
-        self.log_line(f"module {m.address} : remise à zéro (→ 07 {m.address:02x} 00)")
+        self.panels[m.address].raw.setText(tr("remis à zéro (butée)"))
+        self.log_line(tr("module {adresse} : remise à zéro (→ 07 {adresse:02x} 00)").format(
+            adresse=m.address))
 
     def change_address(self, m, new):
         """Fonction 50, comme le bouton « Écrit EEPROM » du driver d'EFDE, mais seule :
@@ -494,39 +514,43 @@ class FdbusView(QWidget):
         try:
             frame = fdbus.address_frame(m, new)
         except ValueError as e:
-            self.log_line(f"adresse : {e}")
+            self.log_line(tr("adresse : {err}").format(err=e))
             return
         if new in self.addresses():
-            self.log_line(f"adresse : {new} est déjà prise par un autre module")
+            self.log_line(tr("adresse : {adresse} est déjà prise par un autre module").format(
+                adresse=new))
             return
         ok = QMessageBox.question(
-            self, "Changer l'adresse du module",
-            f"Module {m.address} ({m.type_label}) → nouvelle adresse {new}.\n\n"
-            f"Ce module doit être SEUL sur le bus à l'adresse {m.address}.\n"
-            "Mettez maintenant le strap de configuration sur le module, puis cliquez sur OK.\n\n"
-            f"Trame envoyée (écriture EEPROM de l'adresse seulement) : {frame[:3].hex(' ')}",
+            self, tr("Changer l'adresse du module"),
+            tr("Module {adresse} ({type}) → nouvelle adresse {nouvelle}.\n\n"
+               "Ce module doit être SEUL sur le bus à l'adresse {adresse}.\n"
+               "Mettez maintenant le strap de configuration sur le module, puis cliquez sur"
+               " OK.\n\n"
+               "Trame envoyée (écriture EEPROM de l'adresse seulement) : {trame}").format(
+                adresse=m.address, type=m.type_label, nouvelle=new, trame=frame[:3].hex(' ')),
             QMessageBox.Ok | QMessageBox.Cancel, QMessageBox.Cancel)
         if ok != QMessageBox.Ok:
-            self.log_line("changement d'adresse annulé")
+            self.log_line(tr("changement d'adresse annulé"))
             return
         # le driver d'EFDE attend 100 ms après cette trame : la suite vient ensuite
         self.envoi.envoyer(frame, ecart=0.1,
                            ensuite=lambda: self._adresse_ecrite(m, new, frame))
 
     def _adresse_ecrite(self, m, new, frame):
-        self.log_line(f"module {m.address} : nouvelle adresse {new} écrite"
-                      f" (→ {frame[:3].hex(' ')})")
+        self.log_line(tr("module {adresse} : nouvelle adresse {nouvelle} écrite (→ {trame})")
+                      .format(adresse=m.address, nouvelle=new, trame=frame[:3].hex(' ')))
         QMessageBox.information(
-            self, "Changer l'adresse du module",
-            "Retirez le strap de configuration, puis cliquez sur OK : le bus sera de nouveau"
-            " exploré. Si le module n'apparaît pas à sa nouvelle adresse, coupez et remettez"
-            " l'alimentation du bus, puis « Relancer l'initialisation ».")
+            self, tr("Changer l'adresse du module"),
+            tr("Retirez le strap de configuration, puis cliquez sur OK : le bus sera de nouveau"
+               " exploré. Si le module n'apparaît pas à sa nouvelle adresse, coupez et remettez"
+               " l'alimentation du bus, puis « Relancer l'initialisation »."))
         self.reinit()
 
     def _backlight(self):
         level = self.light.value()
         self.envoi.envoyer(*self.out.backlight(level))
-        self.log_line(f"rétroéclairage {level}/15 (→ 06 32 {level * 17:02x})")
+        self.log_line(tr("rétroéclairage {niveau}/15 (→ 06 32 {code:02x})").format(
+            niveau=level, code=level * 17))
 
     def stop(self):
         self.timer.stop()

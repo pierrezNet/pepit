@@ -8,9 +8,11 @@ machines, quel que soit le bureau.
 
 from PySide6.QtGui import QColor, QPalette
 
+from ..langues import N_
+
 CLE = "apparence/theme"
 SYSTEME, CLAIR, SOMBRE = "systeme", "clair", "sombre"
-CHOIX = {SYSTEME: "Comme le système", CLAIR: "Clair", SOMBRE: "Sombre"}
+CHOIX = {SYSTEME: N_("Comme le système"), CLAIR: N_("Clair"), SOMBRE: N_("Sombre")}  # tr() affiché
 
 # palette sombre : gris neutres, accent bleu (lisible sur les deux fonds)
 SOMBRE_COULEURS = {

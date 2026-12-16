@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QMessageBox, QPlain
 
 from .. import __version__, maj
 from ..chemins import PROGRAMME
+from ..langues import tr
 
 JOUR = 24 * 3600
 
@@ -40,12 +41,12 @@ class Verifieur(QObject):
 
     def demander_accord(self, parent):
         rep = QMessageBox.question(
-            parent, "Nouvelles versions de Pepit",
-            "Pepit peut vérifier à son lancement, une fois par jour au plus, si une nouvelle"
-            " version a été publiée.\n\nC'est une seule requête à GitHub, qui ne transmet rien"
-            " sur vous ni sur votre cockpit. Vous pourrez changer d'avis à tout moment, et"
-            " vérifier à la main : menu de l'icône Pepit, « Chercher les nouvelles versions au"
-            " lancement ».\n\nVérifier automatiquement ?",
+            parent, tr("Nouvelles versions de Pepit"),
+            tr("Pepit peut vérifier à son lancement, une fois par jour au plus, si une nouvelle"
+               " version a été publiée.\n\nC'est une seule requête à GitHub, qui ne transmet"
+               " rien sur vous ni sur votre cockpit. Vous pourrez changer d'avis à tout moment,"
+               " et vérifier à la main : menu de l'icône Pepit, « Chercher les nouvelles"
+               " versions au lancement ».\n\nVérifier automatiquement ?"),
             QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
         self.settings.setValue("maj/accord", rep == QMessageBox.Yes)
         return rep == QMessageBox.Yes
@@ -86,36 +87,38 @@ class MajDialog(QDialog):
     def __init__(self, publication, parent=None):
         super().__init__(parent)
         self.publication = publication
-        self.setWindowTitle("Mettre à jour Pepit")
+        self.setWindowTitle(tr("Mettre à jour Pepit"))
         self.resize(640, 480)
         self.proc = None
         lay = QVBoxLayout(self)
         installe = maj.installation() is not None
-        titre = QLabel(f"<h3>Pepit {publication.version} est disponible</h3>"
-                       f"Version installée : {__version__}."
-                       + ("" if installe else "<br><b>Pepit tourne depuis un clone git :"
-                          " mettez-le à jour avec « git pull ».</b>"))
+        titre = QLabel(tr("<h3>Pepit {version} est disponible</h3>Version installée :"
+                          " {installee}.").format(version=publication.version,
+                                                  installee=__version__)
+                       + ("" if installe else tr("<br><b>Pepit tourne depuis un clone git :"
+                                                 " mettez-le à jour avec « git pull ».</b>")))
         titre.setWordWrap(True)
         lay.addWidget(titre)
-        self.texte = QPlainTextEdit(publication.notes or "(pas de notes de version)")
+        self.texte = QPlainTextEdit(publication.notes or tr("(pas de notes de version)"))
         self.texte.setReadOnly(True)
         lay.addWidget(self.texte, 1)
-        lien = QLabel(f'<a href="{publication.page}">La publication sur GitHub</a>')
+        lien = QLabel(tr('<a href="{page}">La publication sur GitHub</a>').format(
+            page=publication.page))
         lien.setOpenExternalLinks(True)
         lay.addWidget(lien)
-        self.etat = QLabel("Vos réglages (~/Pepit) ne sont pas touchés ; la version actuelle"
-                           " est gardée.")
+        self.etat = QLabel(tr("Vos réglages (~/Pepit) ne sont pas touchés ; la version"
+                              " actuelle est gardée."))
         self.etat.setWordWrap(True)
         lay.addWidget(self.etat)
         boutons = QHBoxLayout()
         boutons.addStretch()
-        self.go = QPushButton("Mettre à jour")
+        self.go = QPushButton(tr("Mettre à jour"))
         self.go.setEnabled(installe)
         self.go.clicked.connect(self.mettre_a_jour)
-        self.relance = QPushButton("Relancer Pepit")
+        self.relance = QPushButton(tr("Relancer Pepit"))
         self.relance.setVisible(False)
         self.relance.clicked.connect(self.relancer.emit)
-        fermer = QPushButton("Plus tard")
+        fermer = QPushButton(tr("Plus tard"))
         fermer.clicked.connect(self.close)
         for b in (self.go, self.relance, fermer):
             boutons.addWidget(b)
@@ -125,7 +128,8 @@ class MajDialog(QDialog):
         self.go.setEnabled(False)
         self.texte.clear()
         self.texte.setFont(QFont("monospace", 9))
-        self.etat.setText("Téléchargement et installation… (PySide6 peut prendre une minute)")
+        self.etat.setText(tr("Téléchargement et installation… (PySide6 peut prendre une"
+                             " minute)"))
         self.proc = QProcess(self)
         self.proc.setProcessChannelMode(QProcess.MergedChannels)
         env = self.proc.processEnvironment()
@@ -138,12 +142,12 @@ class MajDialog(QDialog):
 
     def _fini(self, code, _status):
         if code == 0:
-            self.etat.setText(f"Pepit {self.publication.version} est installé. Relancez Pepit"
-                              " pour l'utiliser.")
+            self.etat.setText(tr("Pepit {version} est installé. Relancez Pepit pour"
+                                 " l'utiliser.").format(version=self.publication.version))
             self.relance.setVisible(True)
         else:
-            self.etat.setText("La mise à jour a échoué (voir ci-dessus) ; la version actuelle"
-                              " reste en place.")
+            self.etat.setText(tr("La mise à jour a échoué (voir ci-dessus) ; la version"
+                                 " actuelle reste en place."))
             self.go.setEnabled(True)
 
 

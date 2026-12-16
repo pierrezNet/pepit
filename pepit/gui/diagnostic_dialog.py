@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QLabel, QPlain
                                QPushButton, QVBoxLayout)
 
 from .. import diagnostic
+from ..langues import tr
 
 FORUM = "https://avrobb.org/forum/15-pepit"
 
@@ -52,14 +53,14 @@ def rassembler(pepit):
 class DiagnosticDialog(QDialog):
     def __init__(self, texte, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Rapport de diagnostic")
+        self.setWindowTitle(tr("Rapport de diagnostic"))
         self.resize(760, 600)
         lay = QVBoxLayout(self)
-        intro = QLabel("Ce rapport aide à comprendre un problème sans avoir accès à votre PC."
-                       " Relisez-le : rien de personnel n'y figure (votre dossier personnel est"
-                       " remplacé par « ~ »), et vous pouvez retirer ce que vous voulez avant de"
-                       f" le copier. Collez-le dans votre message sur le <a href='{FORUM}'>forum"
-                       " de Pepit</a>.")
+        intro = QLabel(tr("Ce rapport aide à comprendre un problème sans avoir accès à votre"
+                          " PC. Relisez-le : rien de personnel n'y figure (votre dossier"
+                          " personnel est remplacé par « ~ »), et vous pouvez retirer ce que"
+                          " vous voulez avant de le copier. Collez-le dans votre message sur le"
+                          " <a href='{forum}'>forum de Pepit</a>.").format(forum=FORUM))
         intro.setWordWrap(True)
         intro.setOpenExternalLinks(True)
         lay.addWidget(intro)
@@ -70,11 +71,11 @@ class DiagnosticDialog(QDialog):
         lay.addWidget(self.etat)
         boutons = QHBoxLayout()
         boutons.addStretch()
-        copier = QPushButton("Copier")
+        copier = QPushButton(tr("Copier"))
         copier.clicked.connect(self.copier)
-        enregistrer = QPushButton("Enregistrer…")
+        enregistrer = QPushButton(tr("Enregistrer…"))
         enregistrer.clicked.connect(self.enregistrer)
-        fermer = QPushButton("Fermer")
+        fermer = QPushButton(tr("Fermer"))
         fermer.clicked.connect(self.close)
         for b in (copier, enregistrer, fermer):
             boutons.addWidget(b)
@@ -82,15 +83,16 @@ class DiagnosticDialog(QDialog):
 
     def copier(self):
         QGuiApplication.clipboard().setText(self.texte.toPlainText())
-        self.etat.setText("Copié : collez-le dans votre message (Ctrl+V).")
+        self.etat.setText(tr("Copié : collez-le dans votre message (Ctrl+V)."))
 
     def enregistrer(self):
         chemin, _ = QFileDialog.getSaveFileName(
-            self, "Enregistrer le rapport", str(Path.home() / "rapport-pepit.txt"),
-            "Texte (*.txt)")
+            self, tr("Enregistrer le rapport"), str(Path.home() / "rapport-pepit.txt"),
+            tr("Texte (*.txt)"))
         if chemin:
             try:
                 Path(chemin).write_text(self.texte.toPlainText(), encoding="utf-8")
-                self.etat.setText(f"Enregistré : {diagnostic.anonyme(chemin)}")
+                self.etat.setText(tr("Enregistré : {chemin}").format(
+                    chemin=diagnostic.anonyme(chemin)))
             except OSError as e:
-                self.etat.setText(f"Impossible d'enregistrer : {e}")
+                self.etat.setText(tr("Impossible d'enregistrer : {err}").format(err=e))

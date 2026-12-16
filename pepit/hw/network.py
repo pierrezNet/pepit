@@ -12,6 +12,8 @@ Même interface que usb.UsbDevice pour l'historique (key, name, port, pepit…).
 
 from dataclasses import dataclass
 
+from ..langues import tr
+
 ARP = "/proc/net/arp"
 
 # premiers octets d'adresse MAC (OUI) des fabricants qu'on croise sur un cockpit
@@ -60,7 +62,7 @@ def ranges(numbers):
         j = i
         while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1:
             j += 1
-        out.append(f"{nums[i]} à {nums[j]}" if j - i >= 2 else
+        out.append(tr("{debut} à {fin}").format(debut=nums[i], fin=nums[j]) if j - i >= 2 else
                    ", ".join(str(n) for n in nums[i:j + 1]))
         i = j + 1
     return ", ".join(out)
@@ -85,7 +87,7 @@ class NetDevice:
 
     @property
     def name(self):
-        return ", ".join(self.cards) if self.cards else "carte IOCP non déclarée"
+        return ", ".join(self.cards) if self.cards else tr("carte IOCP non déclarée")
 
     @property
     def port(self):                  # pour l'historique : adresses IP successives
@@ -105,8 +107,8 @@ class NetDevice:
 
     @property
     def pepit(self):
-        return (f"carte IOCP, variables {ranges(self.variables)}" if self.variables
-                else "carte IOCP (n'a encore rien demandé)")
+        return (tr("carte IOCP, variables {variables}").format(variables=ranges(self.variables))
+                if self.variables else tr("carte IOCP (n'a encore rien demandé)"))
 
     @property
     def extra(self):

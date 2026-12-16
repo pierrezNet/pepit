@@ -9,13 +9,15 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QHBoxLayout, Q
                                QLineEdit, QListWidget, QListWidgetItem, QPushButton,
                                QVBoxLayout, QWidget)
 
+from ... import langues
+from ...langues import tr
 from ...logic import assign
 from ...logic.catalogue import (AVION, COMMANDE, DATAREF, FONCTION, ORIGINES, PEPIT, XPLANE,
                                 Catalogue, acceptables, est_bascule)
 from ...sim import xplane_catalog
 from ...sim.adresse import est_locale
 
-from .communs import AFFICHES, ETIQUETTES, FILTRES, _court
+from .communs import AFFICHES, ETIQUETTES, FILTRES, ORIGINES_AFFICHEES, SORTES, _affiche, _court
 
 log = logging.getLogger(__name__)
 
@@ -26,13 +28,14 @@ class PageCible:
         w = QWidget()
         lay = QVBoxLayout(w)
         self.recherche = QLineEdit()
-        self.recherche.setPlaceholderText("Mots-clés : « landing light », « transpondeur », « beacon »…")
+        self.recherche.setPlaceholderText(tr("Mots-clés : « landing light », « transpondeur »,"
+                                             " « beacon »…"))
         self._recherche_timer = QTimer(self, singleShot=True, interval=250, timeout=self._chercher)
         self.recherche.textChanged.connect(lambda _t: self._recherche_timer.start())
-        self.recherche.setToolTip("Les commandes cliquées dans le cockpit d'X-Plane apparaissent"
-                                  " toutes seules. Les valeurs (datarefs) de la recherche sont"
-                                  " écoutées, 60 au plus : celles qui bougent quand on actionne"
-                                  " la commande à la souris passent en tête.")
+        self.recherche.setToolTip(tr("Les commandes cliquées dans le cockpit d'X-Plane apparaissent"
+                                     " toutes seules. Les valeurs (datarefs) de la recherche sont"
+                                     " écoutées, 60 au plus : celles qui bougent quand on actionne"
+                                     " la commande à la souris passent en tête."))
         # écoute des valeurs : relancée quand la recherche change (quand on s'arrête de taper)
         self._ecoute_timer = QTimer(self, singleShot=True, interval=800, timeout=self._ecouter)
         self.recherche.textChanged.connect(lambda _t: self._ecoute_timer.start())
@@ -46,12 +49,12 @@ class PageCible:
         self._catalogue_timer = QTimer(self, singleShot=True, interval=5000,
                                        timeout=self._charger_catalogue)
         filtres = QHBoxLayout()
-        filtres.addWidget(QLabel("Montrer :"))
+        filtres.addWidget(QLabel(tr("Montrer :")))
         gardees = self.settings.value("assistant/origines", list(ORIGINES))
         gardees = [gardees] if isinstance(gardees, str) else list(gardees or [])
         self.origines = {}
         for o in ORIGINES:
-            case = QCheckBox(FILTRES[o])
+            case = QCheckBox(langues.tr(FILTRES[o]))
             case.setChecked(o in gardees)
             case.toggled.connect(self._filtre_change)
             filtres.addWidget(case)
@@ -62,7 +65,7 @@ class PageCible:
         self.mode_ligne = QWidget()
         ml = QHBoxLayout(self.mode_ligne)
         ml.setContentsMargins(0, 0, 0, 0)
-        ml.addWidget(QLabel("Dans le mode :"))
+        ml.addWidget(QLabel(tr("Dans le mode :")))
         self.mode_box = QComboBox()
         self.mode_box.currentIndexChanged.connect(lambda _i: self._mode_change())
         ml.addWidget(self.mode_box)
@@ -75,12 +78,13 @@ class PageCible:
         self._cmd_suivi = None        # XPlaneCommandes pendant l'étape 2 : commandes cliquées
         self._cmd_timer = QTimer(self, interval=200, timeout=self._cmd_poll)
         self._suivi_timer = QTimer(self, interval=200, timeout=self._suivi_poll)
-        self.source = QLabel("Lecture de la liste d'X-Plane…")
+        self.source = QLabel(tr("Lecture de la liste d'X-Plane…"))
         self.source.setStyleSheet("color:#999;")
         self.source.setWordWrap(True)            # une longue explication ne doit pas élargir la fenêtre
         lay.addWidget(self.source)
         # repérage : ce qui a bougé, épinglé au-dessus des résultats (le plus récent en haut)
-        self.bouge_titre = QLabel("<b>Ce qui a bougé dans le cockpit 3D</b> (le plus récent en haut) :")
+        self.bouge_titre = QLabel(tr("<b>Ce qui a bougé dans le cockpit 3D</b> (le plus récent en"
+                                       " haut) :"))
         self.bouge_liste = QListWidget()
         self.bouge_liste.currentItemChanged.connect(
             lambda item, _p: self._choix_dans(self.bouge_liste, item))
@@ -108,12 +112,12 @@ class PageCible:
         self.plus_info = QLabel()
         self.plus_info.setWordWrap(True)
         plus.addWidget(self.plus_info, 1)
-        self.plus_btn = QPushButton("Ajouter une autre commande")
-        self.plus_btn.setToolTip("Garde la commande choisie et en fait choisir une autre :"
-                                 " l'entrée enverra les deux, dans l'ordre (les deux phares sur"
-                                 " un seul interrupteur)")
+        self.plus_btn = QPushButton(tr("Ajouter une autre commande"))
+        self.plus_btn.setToolTip(tr("Garde la commande choisie et en fait choisir une autre :"
+                                    " l'entrée enverra les deux, dans l'ordre (les deux phares sur"
+                                    " un seul interrupteur)"))
         self.plus_btn.clicked.connect(self._ajouter_commande)
-        self.plus_effacer = QPushButton("Retirer les commandes ajoutées")
+        self.plus_effacer = QPushButton(tr("Retirer les commandes ajoutées"))
         self.plus_effacer.clicked.connect(lambda: self._vider_en_plus())
         plus.addWidget(self.plus_btn)
         plus.addWidget(self.plus_effacer)
@@ -137,16 +141,17 @@ class PageCible:
         self.mode_box.clear()
         for m in modes.modes:
             self.mode_box.addItem(m, m)
-        self.mode_box.addItem("tous les modes", None)
+        self.mode_box.addItem(tr("tous les modes"), None)
         self.mode_box.setCurrentIndex(max(0, self.mode_box.findData(modes.value)))
         self.mode_box.blockSignals(False)
         self._mode_change()
 
     def _mode_change(self):
         conflits = self._conflits("choisi")
-        self.mode_note.setText(("Déjà prise dans ce mode par " + ", ".join(
-            f"{qui} (entrée {i})" for i, qui in conflits) + " : choisissez un autre mode.")
-            if conflits else "")
+        self.mode_note.setText(tr("Déjà prise dans ce mode par {qui} : choisissez un autre mode.")
+                               .format(qui=", ".join(tr("{qui} (entrée {n})").format(qui=qui, n=i)
+                                                     for i, qui in conflits))
+                               if conflits else "")
         self._etat_suivant()
 
     # ------------------------------------------------------------ plusieurs commandes
@@ -155,27 +160,27 @@ class PageCible:
         ou None ; la raison quand elle ne peut pas s'ajouter à d'autres)."""
         e, d = self.cible, self.detection
         if e is None or d is None:
-            return None, "Choisissez d'abord une commande."
+            return None, tr("Choisissez d'abord une commande.")
         if not e.is_command or e.is_switch_function:
-            return None, ("Seules des commandes X-Plane peuvent s'enchaîner, pas une valeur"
-                          " écrite ni une fonction d'interrupteur du dictionnaire.")
+            return None, tr("Seules des commandes X-Plane peuvent s'enchaîner, pas une valeur"
+                            " écrite ni une fonction d'interrupteur du dictionnaire.")
         o = self._lire_options()
         if d.kind == "poussoir":
             return {"commande": e.name}, ""
         if d.kind == "interrupteur":
             if not o.get("commande_off") and (o.get("etat") or est_bascule(e.name)):
-                return None, (f"« {e.name.rsplit('/', 1)[-1]} » est une bascule sans paire ON /"
-                              " OFF : elle ne s'enchaîne pas. Mettez une commande dans"
-                              " « Commande pour OFF » (une paire …_on / …_off), ou choisissez"
-                              " une commande qui a sa paire.")
+                return None, tr("« {nom} » est une bascule sans paire ON / OFF : elle ne s'enchaîne"
+                                " pas. Mettez une commande dans « Commande pour OFF » (une paire"
+                                " …_on / …_off), ou choisissez une commande qui a sa"
+                                " paire.").format(nom=e.name.rsplit('/', 1)[-1])
             return {"commande_on": o.get("commande_on") or e.name,
                     "commande_off": o.get("commande_off")}, ""
         if d.kind == "encodeur":
             if not o.get("commande_moins"):
-                return None, "Remplissez d'abord la commande du sens inverse."
+                return None, tr("Remplissez d'abord la commande du sens inverse.")
             return {"commande_plus": o.get("commande_plus") or e.name,
                     "commande_moins": o["commande_moins"]}, ""
-        return None, "Un sélecteur écrit une valeur : une seule par position."
+        return None, tr("Un sélecteur écrit une valeur : une seule par position.")
 
     def _maj_plus(self):
         if not hasattr(self, "plus_btn"):
@@ -188,9 +193,9 @@ class PageCible:
             for p in self.en_plus:
                 paire = [v.rsplit("/", 1)[-1] for v in p.values() if v]
                 noms.append(" / ".join(paire))
-            self.plus_info.setText("<b>Déjà choisies</b> (envoyées avant celle-ci, dans"
-                                   " l'ordre) : " + " ; ".join(noms)
-                                   + ". Choisissez la suivante, ou « Suivant ».")
+            self.plus_info.setText(tr("<b>Déjà choisies</b> (envoyées avant celle-ci, dans"
+                                      " l'ordre) : {noms}. Choisissez la suivante, ou"
+                                      " « Suivant ».").format(noms=" ; ".join(noms)))
         else:
             self.plus_info.setText("")
 
@@ -224,24 +229,24 @@ class PageCible:
             except OSError as e:
                 commandes, datarefs = [], []
                 if est_locale(host):
-                    msg = (f"X-Plane ne répond pas ({e}) : seules les fonctions du dictionnaire"
-                           " sont proposées.")
+                    msg = tr("X-Plane ne répond pas ({erreur}) : seules les fonctions du"
+                             " dictionnaire sont proposées.").format(erreur=e)
                 else:                    # l'API web d'X-Plane n'écoute que sa machine
-                    msg = (f"X-Plane tourne sur une autre machine ({host}) : sa liste de"
-                           " commandes n'est lisible que de là-bas. Seules les fonctions du"
-                           " dictionnaire sont proposées.")
+                    msg = tr("X-Plane tourne sur une autre machine ({hote}) : sa liste de"
+                             " commandes n'est lisible que de là-bas. Seules les fonctions du"
+                             " dictionnaire sont proposées.").format(hote=host)
             except Exception as e:                # réponse inattendue : pas de « chargement… » sans fin
                 log.exception("liste d'X-Plane illisible")
                 commandes, datarefs = [], []
-                msg = (f"Liste d'X-Plane illisible ({e}) : seules les fonctions du dictionnaire"
-                       " sont proposées.")
+                msg = tr("Liste d'X-Plane illisible ({erreur}) : seules les fonctions du dictionnaire"
+                         " sont proposées.").format(erreur=e)
             try:
                 cat = Catalogue.construire(cockpit.dictionary if cockpit else None, commandes,
                                            datarefs)
             except Exception as e:
                 log.exception("catalogue impossible à construire")
                 cat = Catalogue.construire(None, [], [])
-                msg = f"Catalogue incomplet ({e}), voir le journal."
+                msg = tr("Catalogue incomplet ({erreur}), voir le journal.").format(erreur=e)
             self._arrivee.catalogue.emit(cat, msg)
 
         threading.Thread(target=lire, daemon=True).start()
@@ -252,7 +257,8 @@ class PageCible:
         self.catalogue = cat
         self._xplane_ok = not msg
         if msg:                          # X-Plane absent (ou l'avion en chargement) : réessayer
-            self.xplane_absent.setText(f"{msg} Nouvel essai toutes les 5 secondes…")
+            self.xplane_absent.setText(tr("{message} Nouvel essai toutes les 5 secondes…").format(
+                message=msg))
             self.xplane_absent.show()
             if self.isVisible():
                 self._catalogue_timer.start()
@@ -263,9 +269,11 @@ class PageCible:
             self._ecoute_timer.start()
         n = {k: sum(1 for e in cat.elements if e.kind == k) for k in (FONCTION, COMMANDE, DATAREF)}
         if not msg:
-            self.source.setText(f"{n[FONCTION]} fonctions du dictionnaire, {n[COMMANDE]} commandes"
-                                f" et {n[DATAREF]} datarefs de l'avion chargé. Cliquez la commande"
-                                " dans le cockpit d'X-Plane : elle apparaît en tête.")
+            self.source.setText(tr("{fonctions} fonctions du dictionnaire, {commandes} commandes et"
+                                   " {datarefs} datarefs de l'avion chargé. Cliquez la commande"
+                                   " dans le cockpit d'X-Plane : elle apparaît en tête.").format(
+                                       fonctions=n[FONCTION], commandes=n[COMMANDE],
+                                       datarefs=n[DATAREF]))
         self._chercher()
 
     def _origines(self):
@@ -324,17 +332,22 @@ class PageCible:
                 if e is None:
                     continue
                 n = self.reperage.clics.get(ref[1], 1)
-                quoi = "cliquée dans le cockpit" + (f" ({n} fois)" if n > 1 else "")
-                refus = f"   — ne convient pas à un {self.detection.kind}"
+                quoi = (tr("cliquée dans le cockpit ({n} fois)").format(n=n) if n > 1
+                        else tr("cliquée dans le cockpit"))
+                refus = "   — " + tr("ne convient pas à un {sorte}").format(
+                    sorte=_affiche(SORTES, self.detection.kind))
             else:
                 e = datarefs.get(ref)
                 if e is None:
                     continue
                 avant, apres = self.reperage.bouges[ref]
-                quoi = f"a bougé, revenu à {_court(apres)}" if avant == apres else \
-                    f"a bougé ({_court(avant)} → {_court(apres)})"
-                refus = "   — lecture seule : ne peut pas être écrit"
-            item = QListWidgetItem(f"★ {quoi}   ·   {e.name}   [{e.origine} · {ETIQUETTES[e.kind]}]"
+                quoi = tr("a bougé, revenu à {valeur}").format(valeur=_court(apres)) \
+                    if avant == apres else \
+                    tr("a bougé ({avant} → {apres})").format(avant=_court(avant),
+                                                            apres=_court(apres))
+                refus = "   — " + tr("lecture seule : ne peut pas être écrit")
+            item = QListWidgetItem(f"★ {quoi}   ·   {e.name}   [{_affiche(ORIGINES_AFFICHEES, e.origine)}"
+                                   f" · {_affiche(ETIQUETTES, e.kind)}]"
                                    + ("" if accepte(e) else refus))
             item.setData(Qt.UserRole, e)
             f = item.font()
@@ -360,34 +373,38 @@ class PageCible:
         if colle is not None:
             found = [colle] + [e for e in found if e is not colle]
             if not accepte(colle):
-                item = QListWidgetItem(f"{colle.name}   [{colle.origine} · {ETIQUETTES[colle.kind]}]"
-                                       f"   —   ne convient pas à un {self.detection.kind}"
-                                       + (" (lecture seule)" if colle.kind == DATAREF
+                item = QListWidgetItem(f"{colle.name}   [{_affiche(ORIGINES_AFFICHEES, colle.origine)}"
+                                       f" · {_affiche(ETIQUETTES, colle.kind)}]   —   "
+                                       + tr("ne convient pas à un {sorte}").format(
+                                           sorte=_affiche(SORTES, self.detection.kind))
+                                       + (" " + tr("(lecture seule)") if colle.kind == DATAREF
                                           and not colle.writable else ""))
                 item.setFlags(Qt.NoItemFlags)
                 self.resultats.addItem(item)
                 found = found[1:]
         if len(tous) > AFFICHES:
-            self.compte.setText(f"{AFFICHES} premiers résultats sur {len(tous)} : précisez la recherche.")
+            self.compte.setText(tr("{n} premiers résultats sur {total} : précisez la recherche.").format(
+                n=AFFICHES, total=len(tous)))
         elif tous:
-            self.compte.setText(f"{len(tous)} résultat(s).")
+            self.compte.setText(tr("{n} résultat(s).").format(n=len(tous)))
         cachees = set(ORIGINES) - self._origines()
         if cachees:
             self.compte.setText((self.compte.text() + " " if self.compte.text() else "")
-                                + "Cachés : " + ", ".join(sorted(cachees)) + ".")
+                                + tr("Cachés : {liste}.").format(liste=", ".join(
+                                    _affiche(ORIGINES_AFFICHEES, o) for o in sorted(cachees))))
         self._trouves = found
         # ce qui a bougé est épinglé au-dessus (_remplir_bouges) : pas en double ici
         found = [e for e in found if not (e.kind == DATAREF and self.reperage.a_bouge(e.name))
                  and not (e.kind == COMMANDE and self.reperage.commande_cliquee(e.name))]
         for e in found[:AFFICHES + 1]:
             texte = (f"{e.description}   ·   {e.name}" if e.description else e.name) \
-                + f"   [{e.origine} · {ETIQUETTES[e.kind]}]"
+                + f"   [{_affiche(ORIGINES_AFFICHEES, e.origine)} · {_affiche(ETIQUETTES, e.kind)}]"
             item = QListWidgetItem(texte)
-            item.setToolTip({PEPIT: "Fonction du dictionnaire de Pepit : branchement déjà vérifié",
-                             AVION: "Propre à l'avion chargé (sa logique à lui)",
-                             XPLANE: "Générique d'X-Plane : peut rester sans effet sur un avion"
-                                     " qui a sa propre logique"}[e.origine])
+            item.setToolTip({PEPIT: tr("Fonction du dictionnaire de Pepit : branchement déjà vérifié"),
+                             AVION: tr("Propre à l'avion chargé (sa logique à lui)"),
+                             XPLANE: tr("Générique d'X-Plane : peut rester sans effet sur un"
+                                        " avion qui a sa propre logique")}[e.origine])
             item.setData(Qt.UserRole, e)
             self.resultats.addItem(item)
         if not found and self.recherche.text().strip():
-            self.resultats.addItem("Rien trouvé : essayez d'autres mots (en anglais pour X-Plane).")
+            self.resultats.addItem(tr("Rien trouvé : essayez d'autres mots (en anglais pour X-Plane)."))

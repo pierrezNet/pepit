@@ -13,6 +13,8 @@ type de commande :
 
 from dataclasses import dataclass, field
 
+from ..langues import tr, trn
+
 APPUI_MAX = 1.0          # s : au-delà, une entrée revenue au repos était un interrupteur
 CRANS_MIN = 4            # changements, au moins, pour reconnaître un encodeur
 CHEVAUCHEMENT = 0.15     # s : deux positions d'un sélecteur actives ensemble, au plus
@@ -28,10 +30,18 @@ class Detection:
 
     def describe(self):
         if self.kind == "encodeur":
-            return f"encodeur sur les entrées {self.inputs[0]} et {self.inputs[1]}"
+            return tr("encodeur sur les entrées {a} et {b}").format(a=self.inputs[0],
+                                                                    b=self.inputs[1])
         if self.kind == "selecteur":
-            return f"sélecteur à {len(self.positions)} positions, entrées {self.positions}"
-        return f"{self.kind} sur l'entrée {self.inputs[0]}"
+            n = len(self.positions)
+            return trn("sélecteur à {n} position, entrées {entrees}",
+                       "sélecteur à {n} positions, entrées {entrees}", n).format(
+                n=n, entrees=self.positions)
+        if self.kind == "poussoir":
+            return tr("poussoir sur l'entrée {entree}").format(entree=self.inputs[0])
+        if self.kind == "interrupteur":
+            return tr("interrupteur sur l'entrée {entree}").format(entree=self.inputs[0])
+        return tr("{sorte} sur l'entrée {entree}").format(sorte=self.kind, entree=self.inputs[0])
 
 
 class Learner:
@@ -82,13 +92,13 @@ class Learner:
             if durees and max(durees) <= APPUI_MAX:
                 return Detection("poussoir", [i], level(i))
             return Detection("interrupteur", [i], level(i),
-                             message="basculé puis remis : interrupteur supposé")
+                             message=tr("basculé puis remis : interrupteur supposé"))
         if len(inputs) == 2 and self._alternance(inputs):
             return Detection("encodeur", inputs, level(inputs[0]))
         if self._exclusives(inputs):
             return Detection("selecteur", inputs, level(inputs[0]), positions=inputs)
         return Detection("selecteur", inputs, level(inputs[0]), positions=inputs,
-                         message="plusieurs entrées actives ensemble : à vérifier")
+                         message=tr("plusieurs entrées actives ensemble : à vérifier"))
 
     def _alternance(self, inputs):
         """Encodeur : impulsions nombreuses, les deux entrées changeant tour à tour."""

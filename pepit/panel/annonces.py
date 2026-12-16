@@ -16,8 +16,10 @@ from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QGuiApplication
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
                                QSpinBox, QVBoxLayout, QWidget)
 
+from .. import langues
 from ..hw import screens
 from ..hw.screens import content_rect
+from ..langues import N_, tr
 from .cdu_display import screen_names
 
 FOND = QColor(6, 6, 6)              # entre les voyants
@@ -211,7 +213,7 @@ class AnnoncesWidget(QWidget):
 
     ECHELLE = 2.2            # px par mm de la miniature
     DESSIN = None            # None : le panneau d'annonces ; la planche de bord a le sien
-    ESSAI = "Allumer tous les voyants (réglage)"
+    ESSAI = N_("Allumer tous les voyants (réglage)")
 
     TAILLE_TABLETTE = (800, 1280)    # px, tant que la tablette n'a pas donné la sienne
 
@@ -232,7 +234,7 @@ class AnnoncesWidget(QWidget):
         titre = QLabel(f"<b>{ctrl.name}</b> — {ctrl.describe()}")
         titre.setWordWrap(True)             # la liste des cadrans d'une planche est longue
         droite.addWidget(titre)
-        self.essai = QCheckBox(self.ESSAI)
+        self.essai = QCheckBox(langues.tr(self.ESSAI))
         self.essai.toggled.connect(self._essai)
         droite.addWidget(self.essai)
         self.allumes = QLabel("—")
@@ -273,11 +275,12 @@ class AnnoncesWidget(QWidget):
         vus = page.clients()
         if vus:
             ip, t = vus[-1]
-            ecran = f", écran {t[0]} × {t[1]} px" if t else ""
-            texte = f"<span style='color:#4c4'>tablette {ip}{ecran}</span>"
+            texte = (tr("<span style='color:#4c4'>tablette {ip}, écran {largeur} × {hauteur}"
+                        " px</span>").format(ip=ip, largeur=t[0], hauteur=t[1]) if t else
+                     tr("<span style='color:#4c4'>tablette {ip}</span>").format(ip=ip))
         else:
-            texte = (f"<span style='color:#e0a030'>en attente : ouvrir {page.adresse()}"
-                     " dans le navigateur de la tablette</span>")
+            texte = tr("<span style='color:#e0a030'>en attente : ouvrir {adresse} dans le"
+                       " navigateur de la tablette</span>").format(adresse=page.adresse())
         if texte != self.state.text():
             self.state.setText(texte)
 
@@ -287,32 +290,35 @@ class AnnoncesWidget(QWidget):
         self.setups = screens.load_screens()
         setup = self.setups.get(self.key, screens.ScreenSetup())
         self.window = EcranAnnonces(self.ctrl, self, self.DESSIN)
-        box = QGroupBox("Écran physique" if self.page is None else "Tablette (réseau)")
+        box = QGroupBox(tr("Écran physique") if self.page is None else tr("Tablette (réseau)"))
         g = QGridLayout(box)
         self.output = QComboBox()
         if self.page is not None:
-            self.output.addItem("tablette", TABLETTE)
+            self.output.addItem(tr("tablette"), TABLETTE)
         else:
-            self.output.addItem("aucun", "")
+            self.output.addItem(tr("aucun"), "")
             for name, label in screen_names():
                 self.output.addItem(label, name)
             if setup.output and self.output.findData(setup.output) < 0:
-                self.output.addItem(f"{setup.output} (absent)", setup.output)
+                self.output.addItem(tr("{sortie} (absent)").format(sortie=setup.output),
+                                    setup.output)
             self.output.setCurrentIndex(max(0, self.output.findData(setup.output)))
-            g.addWidget(QLabel("Sortie vidéo"), 0, 0)
+            g.addWidget(QLabel(tr("Sortie vidéo")), 0, 0)
             g.addWidget(self.output, 0, 1, 1, 3)
         self.rotation = QComboBox()
         for r in screens.ROTATIONS:
             self.rotation.addItem(f"{r}°", r)
         self.rotation.setCurrentIndex(max(0, self.rotation.findData(setup.rotation)))
-        self.rotation.setToolTip("écran posé en portrait : 90° ou 270° selon le côté de sa prise")
-        g.addWidget(QLabel("Rotation"), 1, 0)
+        self.rotation.setToolTip(tr("écran posé en portrait : 90° ou 270° selon le côté de sa"
+                                    " prise"))
+        g.addWidget(QLabel(tr("Rotation")), 1, 0)
         g.addWidget(self.rotation, 1, 1)
         self.margins = []
-        for k, label in enumerate(("Marge gauche", "Marge haute", "Marge droite", "Marge basse")):
+        for k, label in enumerate((tr("Marge gauche"), tr("Marge haute"), tr("Marge droite"),
+                                   tr("Marge basse"))):
             spin = QSpinBox(maximum=4000, suffix=" px", value=setup.margins[k])
-            spin.setToolTip("pour faire tomber le panneau dans la découpe de la façade"
-                            " (marges de l'écran tel qu'il est posé, avant rotation)")
+            spin.setToolTip(tr("pour faire tomber le panneau dans la découpe de la façade"
+                               " (marges de l'écran tel qu'il est posé, avant rotation)"))
             g.addWidget(QLabel(label), 2 + k // 2, (k % 2) * 2)
             g.addWidget(spin, 2 + k // 2, (k % 2) * 2 + 1)
             self.margins.append(spin)
@@ -339,14 +345,16 @@ class AnnoncesWidget(QWidget):
             screens.save_screens(self.setups)
         if output == TABLETTE:
             self.window.hide()
-            self.state.setText("tablette : en attente du moteur")
+            self.state.setText(tr("tablette : en attente du moteur"))
         elif not output:
             self.window.hide()
-            self.state.setText("<span style='color:#888'>pas d'écran physique</span>")
+            self.state.setText(tr("<span style='color:#888'>pas d'écran physique</span>"))
         elif self.window.place(output):
-            self.state.setText(f"<span style='color:#4c4'>affiché sur {output}</span>")
+            self.state.setText(tr("<span style='color:#4c4'>affiché sur {sortie}</span>")
+                               .format(sortie=output))
         else:
-            self.state.setText(f"<span style='color:#e55'>sortie {output} absente</span>")
+            self.state.setText(tr("<span style='color:#e55'>sortie {sortie} absente</span>")
+                               .format(sortie=output))
 
     def show_value(self, value):
         self._version += 1               # nouvelle image pour la tablette

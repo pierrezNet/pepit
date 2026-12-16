@@ -39,6 +39,7 @@ from pathlib import Path
 import yaml
 
 from ..chemins import FOURNI
+from ..langues import tr
 
 DICTIONARY_DIR = FOURNI / "dictionnaire"            # fourni avec le programme
 
@@ -86,14 +87,17 @@ def check(functions, where):
     out = {}
     for name, entry in functions.items():
         if not isinstance(entry, dict):
-            raise DictionaryError(f"{where} : fonction « {name} » : il faut des champs"
-                                  " (dataref, commande…)")
+            raise DictionaryError(tr("{ou} : fonction « {fonction} » : il faut des champs"
+                                     " (dataref, commande…)").format(ou=where, fonction=name))
         unknown = set(entry) - BINDING_FIELDS - DOC_FIELDS
         if unknown:
-            raise DictionaryError(f"{where} : fonction « {name} » : champs inconnus"
-                                  f" {sorted(unknown)} (connus : {sorted(BINDING_FIELDS | DOC_FIELDS)})")
+            raise DictionaryError(tr("{ou} : fonction « {fonction} » : champs inconnus"
+                                     " {inconnus} (connus : {connus})").format(
+                ou=where, fonction=name, inconnus=sorted(unknown),
+                connus=sorted(BINDING_FIELDS | DOC_FIELDS)))
         if not set(entry) & BINDING_FIELDS:
-            raise DictionaryError(f"{where} : fonction « {name} » sans dataref ni commande")
+            raise DictionaryError(tr("{ou} : fonction « {fonction} » sans dataref ni commande")
+                                  .format(ou=where, fonction=name))
         out[str(name)] = dict(entry)
     return out
 
@@ -111,8 +115,12 @@ class Dictionary:
     def entry(self, name, where):
         if name not in self.functions:
             close = difflib.get_close_matches(name, self.functions, n=3)
-            hint = f" (vouliez-vous {', '.join(close)} ?)" if close else ""
-            raise DictionaryError(f"{where} : fonction « {name} » absente du dictionnaire{hint}")
+            if close:
+                raise DictionaryError(tr("{ou} : fonction « {fonction} » absente du dictionnaire"
+                                         " (vouliez-vous {proches} ?)").format(
+                    ou=where, fonction=name, proches=", ".join(close)))
+            raise DictionaryError(tr("{ou} : fonction « {fonction} » absente du dictionnaire")
+                                  .format(ou=where, fonction=name))
         return self.functions[name]
 
     def field(self, name, field, where):
@@ -120,8 +128,9 @@ class Dictionary:
         entry = self.entry(name, where)
         if field not in entry:
             kinds = ", ".join(sorted(set(entry) & BINDING_FIELDS))
-            raise DictionaryError(f"{where} : fonction « {name} » : pas de {field} ici"
-                                  f" (elle a : {kinds})")
+            raise DictionaryError(tr("{ou} : fonction « {fonction} » : pas de {champ} ici"
+                                     " (elle a : {champs})").format(ou=where, fonction=name,
+                                                                     champ=field, champs=kinds))
         return entry[field]
 
     # ------------------------------------------------------------ résolution d'un contrôle
@@ -132,8 +141,9 @@ class Dictionary:
         if function is not None:
             entry = self.entry(function, where)
             if "commande" in entry and not set(entry) & set(FIELD_TO_PARAM):
-                raise DictionaryError(f"{where} : fonction « {function} » est une simple"
-                                      " commande : la citer dans un poussoir ou command_on")
+                raise DictionaryError(tr("{ou} : fonction « {fonction} » est une simple"
+                                         " commande : la citer dans un poussoir ou command_on")
+                                      .format(ou=where, fonction=function))
             for field, param in FIELD_TO_PARAM.items():
                 if field in entry and param not in spec:
                     spec[param] = entry[field]
@@ -210,5 +220,6 @@ class Dictionary:
                     lines.append(f"    {field:<14} {entry[field]}")
             origin = self.origin.get(name, "")
             lines.append(f"    source         {origin}"
-                         + (f" ; vérifié {entry['verifie']}" if entry.get("verifie") else ""))
+                         + (tr(" ; vérifié {date}").format(date=entry['verifie'])
+                            if entry.get("verifie") else ""))
         return lines

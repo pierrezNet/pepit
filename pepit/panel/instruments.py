@@ -7,6 +7,8 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QGridLayout
                                QHBoxLayout, QLabel, QLineEdit, QPushButton, QSpinBox,
                                QVBoxLayout, QWidget)
 
+from .. import langues
+from ..langues import tr
 from ..logic.gauges import format_value
 from ..hw import usbfmc
 from ..hw import screens
@@ -80,7 +82,7 @@ class DmeWidget(QWidget):
 
         row = QHBoxLayout()
         for text, fn, tip in (("SEL", ctrl.press_sel, "ID → KT → MIN"),
-                              ("PWR", ctrl.toggle_power, "marche / arrêt")):
+                              ("PWR", ctrl.toggle_power, tr("marche / arrêt"))):
             b = QPushButton(text)
             b.setToolTip(tip)
             b.clicked.connect(fn)
@@ -88,24 +90,24 @@ class DmeWidget(QWidget):
         row.addStretch()
         virtual_section(lay).addLayout(row)
 
-        sim = QGroupBox("Simulateur (en attendant X-Plane)")
+        sim = QGroupBox(tr("Simulateur (en attendant X-Plane)"))
         self.sim_group = sim                         # grisé quand X-Plane est connecté
         g = QGridLayout(sim)
-        self.signal = QCheckBox("signal DME reçu")
+        self.signal = QCheckBox(tr("signal DME reçu"))
         self.signal.setChecked(True)
         self.dist = QDoubleSpinBox(decimals=1, maximum=999.9, singleStep=0.1, value=3.2,
                                    suffix=" NM")
         self.gs = QSpinBox(maximum=999, value=240, suffix=" kt")
         self.ident = QLineEdit("LIL")
         self.ident.setMaxLength(4)
-        self.fly = QCheckBox("voler vers la station")
-        self.fly.setToolTip("la distance diminue selon la vitesse sol")
+        self.fly = QCheckBox(tr("voler vers la station"))
+        self.fly.setToolTip(tr("la distance diminue selon la vitesse sol"))
         g.addWidget(self.signal, 0, 0, 1, 2)
-        g.addWidget(QLabel("Distance"), 1, 0)
+        g.addWidget(QLabel(tr("Distance")), 1, 0)
         g.addWidget(self.dist, 1, 1)
-        g.addWidget(QLabel("Vitesse sol"), 2, 0)
+        g.addWidget(QLabel(tr("Vitesse sol")), 2, 0)
         g.addWidget(self.gs, 2, 1)
-        g.addWidget(QLabel("Identifiant"), 3, 0)
+        g.addWidget(QLabel(tr("Identifiant")), 3, 0)
         g.addWidget(self.ident, 3, 1)
         g.addWidget(self.fly, 4, 0, 1, 2)
         lay.addWidget(sim)
@@ -154,7 +156,7 @@ class GaugeWidget(QWidget):
         self.state.setWordWrap(True)
         lay.addWidget(self.state)
 
-        sim = QGroupBox("Valeur d'essai (sans X-Plane)")
+        sim = QGroupBox(tr("Valeur d'essai (sans X-Plane)"))
         self.sim_group = sim                         # grisé quand X-Plane est connecté
         row = QHBoxLayout(sim)
         values = sorted(ctrl.calibration.points)
@@ -163,7 +165,7 @@ class GaugeWidget(QWidget):
                                    singleStep=max(1, round(span / 50)), value=ctrl.rest,
                                    suffix=f" {ctrl.unit}" if ctrl.unit else "")
         self.test.valueChanged.connect(ctrl.set_value)
-        rest = QPushButton("Repos")
+        rest = QPushButton(tr("Repos"))
         rest.clicked.connect(lambda: self.test.setValue(ctrl.rest))
         row.addWidget(self.test, 1)
         row.addWidget(rest)
@@ -177,8 +179,10 @@ class GaugeWidget(QWidget):
         if c.problem:
             self.state.setText(f"<span style='color:#e55'>{c.problem}</span>")
         else:
-            self.state.setText(f"<span style='color:#4c4'>module {c.address} (type {c.module.type})"
-                               f"</span> · moteur {c.position}")
+            self.state.setText(tr("<span style='color:#4c4'>module {adresse} (type {type})</span>"
+                                  " · moteur {moteur}").format(adresse=c.address,
+                                                               type=c.module.type,
+                                                               moteur=c.position))
 
 
 class AutopilotWidget(QWidget):
@@ -209,7 +213,7 @@ class AutopilotWidget(QWidget):
             lab.setStyleSheet(POS_OFF)
             grid.addWidget(lab, k // 8, k % 8)
             self.lamps[name] = lab
-        lay.addWidget(QLabel("Voyants du MCP"))
+        lay.addWidget(QLabel(tr("Voyants du MCP")))
         lay.addLayout(grid)
         bgrid = QGridLayout()
         for k, name in enumerate(ctrl.buttons):
@@ -271,7 +275,7 @@ class RadioWidget(QWidget):
             b.setMinimumHeight(30)
             b.clicked.connect(lambda _=False, n=src.name: ctrl.select(n))
             row.addWidget(b)
-        b = QPushButton("⇄ transfert")
+        b = QPushButton(tr("⇄ transfert"))
         b.setMinimumHeight(30)
         b.clicked.connect(ctrl.swap)
         row.addWidget(b)
@@ -281,7 +285,7 @@ class RadioWidget(QWidget):
 
     def show_value(self, _value):
         texts, leds = self.ctrl.radio_display()
-        self.source.setText(self.ctrl.selected.name if self.ctrl.powered else "radio éteinte")
+        self.source.setText(self.ctrl.selected.name if self.ctrl.powered else tr("radio éteinte"))
         for name, lcd in self.lcds.items():
             lcd.setText(texts.get(name, "") or " ")
         for name, lab in self.lamps.items():
@@ -295,7 +299,7 @@ class KeypadWidget(QWidget):
         super().__init__()
         self.ctrl = ctrl
         lay = _titled(self, ctrl)
-        self.last = QLabel("Appuyez sur une touche du CDU…")
+        self.last = QLabel(tr("Appuyez sur une touche du CDU…"))
         self.last.setStyleSheet(LCD.replace("56px", "24px"))
         self.last.setMinimumHeight(52)
         lay.addWidget(self.last)
@@ -304,7 +308,7 @@ class KeypadWidget(QWidget):
             names = [n for n in names if n in ctrl.keys]
             if not names or (title.startswith("Lignes") and not show_lsk):
                 continue
-            keys_lay.addWidget(QLabel(f"<i>{title}</i>"))
+            keys_lay.addWidget(QLabel(f"<i>{langues.tr(title)}</i>"))
             grid = QGridLayout()
             grid.setSpacing(3)
             per_row = 6 if title.startswith("Lignes") else 15
@@ -365,25 +369,26 @@ class CduScreenWidget(QWidget):
         self.setups = screens.load_screens()
         setup = self.setups.get(self.key, screens.ScreenSetup())
         self.window = CduDisplayWindow(self.ctrl, self)
-        box = QGroupBox("Écran physique du CDU")
+        box = QGroupBox(tr("Écran physique du CDU"))
         g = QGridLayout(box)
         self.output = QComboBox()
-        self.output.addItem("aucun", "")
+        self.output.addItem(tr("aucun"), "")
         for name, label in screen_names():
             self.output.addItem(label, name)
         if setup.output and self.output.findData(setup.output) < 0:
-            self.output.addItem(f"{setup.output} (absent)", setup.output)
+            self.output.addItem(tr("{sortie} (absent)").format(sortie=setup.output), setup.output)
         self.output.setCurrentIndex(max(0, self.output.findData(setup.output)))
-        g.addWidget(QLabel("Sortie vidéo"), 0, 0)
+        g.addWidget(QLabel(tr("Sortie vidéo")), 0, 0)
         g.addWidget(self.output, 0, 1, 1, 3)
         self.margins = []
-        for k, label in enumerate(("Marge gauche", "Marge haute", "Marge droite", "Marge basse")):
+        for k, label in enumerate((tr("Marge gauche"), tr("Marge haute"), tr("Marge droite"),
+                                   tr("Marge basse"))):
             spin = QSpinBox(maximum=2000, suffix=" px", value=setup.margins[k])
-            spin.setToolTip("pour faire tomber l'image dans la découpe de la façade")
+            spin.setToolTip(tr("pour faire tomber l'image dans la découpe de la façade"))
             g.addWidget(QLabel(label), 1 + k // 2, (k % 2) * 2)
             g.addWidget(spin, 1 + k // 2, (k % 2) * 2 + 1)
             self.margins.append(spin)
-        self.test_card = QCheckBox("Mire de réglage (cadre et grille)")
+        self.test_card = QCheckBox(tr("Mire de réglage (cadre et grille)"))
         g.addWidget(self.test_card, 3, 0, 1, 4)
         self.state = QLabel()
         g.addWidget(self.state, 4, 0, 1, 4)
@@ -406,11 +411,13 @@ class CduScreenWidget(QWidget):
             screens.save_screens(self.setups)
         if not output:
             self.window.hide()
-            self.state.setText("<span style='color:#888'>pas d'écran physique</span>")
+            self.state.setText(tr("<span style='color:#888'>pas d'écran physique</span>"))
         elif self.window.place(output):
-            self.state.setText(f"<span style='color:#4c4'>affiché sur {output}</span>")
+            self.state.setText(tr("<span style='color:#4c4'>affiché sur {sortie}</span>")
+                               .format(sortie=output))
         else:
-            self.state.setText(f"<span style='color:#e55'>sortie {output} absente</span>")
+            self.state.setText(tr("<span style='color:#e55'>sortie {sortie} absente</span>")
+                               .format(sortie=output))
 
     def show_value(self, _value):
         self.screen.update()

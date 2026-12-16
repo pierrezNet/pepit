@@ -13,6 +13,8 @@ import logging
 
 from PySide6.QtCore import QObject, Signal
 
+from ..langues import N_
+
 log = logging.getLogger(__name__)
 
 
@@ -33,7 +35,7 @@ def hub():
     return _hub
 
 
-def signaler(texte, details="", titre="Erreur", journal=True, fichier=None):
+def signaler(texte, details="", titre=N_("Erreur"), journal=True, fichier=None):
     """Montre une erreur dans le bandeau de la fenêtre de Pepit (et l'écrit au journal).
     `fichier` : le fichier en cause, que le bandeau propose d'ouvrir."""
     if journal:

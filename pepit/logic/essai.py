@@ -8,6 +8,7 @@ qu'elle sera écrite dans le profil, fonctions du dictionnaire déjà résolues.
 
 import time
 
+from ..langues import tr, trn
 from .sim_controls import cadence
 
 
@@ -19,14 +20,15 @@ def commandes(v):
 
 
 def _envoyees(cmds):
-    s = "s" if len(cmds) > 1 else ""
-    return f"Commande{s} envoyée{s} : {', '.join(cmds)}"
+    return trn("Commande envoyée : {commandes}", "Commandes envoyées : {commandes}",
+               len(cmds)).format(commandes=", ".join(cmds))
 
 
 def position(spec, label):
     """Écrire la valeur d'une position (« APPUYE », « ON »…) : (actions, message)."""
     v = spec["dataref_values"][label]
-    return [("dref", spec["dataref"], v)], f"Écrit : {spec['dataref']} = {v}"
+    return [("dref", spec["dataref"], v)], tr("Écrit : {dataref} = {valeur}").format(
+        dataref=spec["dataref"], valeur=v)
 
 
 def essayer(spec, on):
@@ -38,11 +40,11 @@ def essayer(spec, on):
         cmds = commandes(spec.get("command_on" if on else "command_off")
                          or spec.get("toggle_command"))
         if not cmds:
-            return [], "Pas de commande pour cette position."
+            return [], tr("Pas de commande pour cette position.")
         return [("cmd", c) for c in cmds], _envoyees(cmds)
     if spec["type"] == "selector":
         return position(spec, "ON" if on else "OFF")
-    return [], f"Rien à essayer pour un « {spec['type']} »."
+    return [], tr("Rien à essayer pour un « {type} ».").format(type=spec["type"])
 
 
 class Repetition:

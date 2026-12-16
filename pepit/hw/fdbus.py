@@ -32,6 +32,9 @@ trames différentes de la précédente comptent.
 
 from dataclasses import dataclass, field
 
+from .. import langues
+from ..langues import N_, tr
+
 EXPLORE, OUT1, OUT2, SERVO1, SERVO2, AD_READ, BACKLIGHT, RESET = 0, 1, 2, 3, 4, 5, 6, 7
 END_INIT, READ_PARAMS = 0xFE, 0xFF
 ALL_MODULES = 0x32
@@ -57,11 +60,11 @@ PARAMS = {
 LAST_PARAM = 187
 
 # Types de module observés (type de la sortie 1, annoncé à l'exploration).
-MODULE_TYPES = {2: "moteur pas à pas X27", 49: "analogique 12 V (Booster)"}
+MODULE_TYPES = {2: N_("moteur pas à pas X27"), 49: N_("analogique 12 V (Booster)")}
 
 # Offsets FSUIPC rencontrés dans les paramètres des modules (réglage d'usine d'EFDE,
 # indicatif : la jauge réellement branchée se règle dans config/fdbus.yaml).
-FSUIPC_OFFSETS = {0x02C8: ("vitesse verticale", "ft/min"), 0x0BE0: ("volets", "°")}
+FSUIPC_OFFSETS = {0x02C8: (N_("vitesse verticale"), "ft/min"), 0x0BE0: (N_("volets"), "°")}
 
 
 def frame(function, address=0, value=0) -> bytes:
@@ -75,9 +78,10 @@ def address_frame(module, new_address) -> bytes:
     """Fonction 50 : écrit une nouvelle adresse dans l'EEPROM du module (strap de
     configuration en place). Seule écriture EEPROM permise."""
     if not FIRST_ADDRESS <= new_address <= LAST_ADDRESS:
-        raise ValueError(f"adresse {new_address} : {FIRST_ADDRESS} à {LAST_ADDRESS}")
+        raise ValueError(tr("adresse {adresse} : {premiere} à {derniere}").format(
+            adresse=new_address, premiere=FIRST_ADDRESS, derniere=LAST_ADDRESS))
     if new_address == module.address:
-        raise ValueError(f"le module est déjà à l'adresse {new_address}")
+        raise ValueError(tr("le module est déjà à l'adresse {adresse}").format(adresse=new_address))
     return bytes([50, module.address, new_address]) + bytes(5)
 
 
@@ -131,8 +135,10 @@ class Module:
     @property
     def type_label(self):
         if self.type == 0:   # vu sans 5 V sur le bus (2026-11-17), le module ne répond plus ensuite
-            return "type 0 : module sans 5 V, ou deux modules sur la même adresse ?"
-        return MODULE_TYPES.get(self.type, f"type {self.type} (inconnu)")
+            return tr("type 0 : module sans 5 V, ou deux modules sur la même adresse ?")
+        if self.type in MODULE_TYPES:
+            return langues.tr(MODULE_TYPES[self.type])
+        return tr("type {n} (inconnu)").format(n=self.type)
 
     @property
     def data_label(self):
@@ -140,7 +146,7 @@ class Module:
         if offset is None:
             return ""
         name = FSUIPC_OFFSETS.get(offset, ("", ""))[0]
-        return f"offset {offset:04X}" + (f" ({name})" if name else "")
+        return f"offset {offset:04X}" + (f" ({langues.tr(name)})" if name else "")
 
     def params_text(self):
         shown = []
@@ -239,7 +245,7 @@ class FdbusOutputs:
     def backlight(level):
         """Rétroéclairage de tous les modules, niveau 0 à 15 (non vérifié)."""
         if not 0 <= level <= 15:
-            raise ValueError("rétroéclairage : 0 à 15")
+            raise ValueError(tr("rétroéclairage : 0 à 15"))
         return [frame(BACKLIGHT, ALL_MODULES, level * 17)]
 
 

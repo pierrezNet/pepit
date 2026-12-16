@@ -14,6 +14,7 @@ de repos du cadran (`rest`, 0 par défaut : 0 ft/min, volets rentrés).
 """
 
 from ..hw import fdbus
+from ..langues import tr
 from .controls import Control
 
 REPORT_EVERY = 0.25      # s : l'état affiché suit la valeur sans inonder le panneau
@@ -46,7 +47,7 @@ class Gauge(Control):
         self.address = self.channel = None
         self.calibration = None
         self.module = None
-        self.problem = "bus FDBUS pas encore initialisé"
+        self.problem = tr("bus FDBUS pas encore initialisé")
         self.sim_value = None     # valeur reçue (simulateur ou panneau), None = aucune
         self.position = None      # dernière position demandée au moteur
         self._outputs = fdbus.FdbusOutputs()
@@ -63,15 +64,18 @@ class Gauge(Control):
                  if cal.name.strip().casefold() == wanted]
         names = sorted({cal.name for cal in calibrations.values() if cal.name})
         if not found:
-            raise ValueError(f"jauge « {self.gauge} » inconnue dans config/fdbus.yaml"
-                             f" (jauges nommées dans le banc : {', '.join(names) or 'aucune'})")
+            raise ValueError(tr("jauge « {jauge} » inconnue dans config/fdbus.yaml"
+                                " (jauges nommées dans le banc : {noms})").format(
+                jauge=self.gauge, noms=", ".join(names) or tr("aucune")))
         if len(found) > 1:
-            where = ", ".join(f"module {a} sortie {c}" for (a, c), _ in found)
-            raise ValueError(f"jauge « {self.gauge} » : nom porté par plusieurs sorties ({where})")
+            where = ", ".join(tr("module {adresse} sortie {sortie}").format(adresse=a, sortie=c)
+                              for (a, c), _ in found)
+            raise ValueError(tr("jauge « {jauge} » : nom porté par plusieurs sorties ({sorties})")
+                             .format(jauge=self.gauge, sorties=where))
         (self.address, self.channel), self.calibration = found[0]
         if len(self.calibration) < 2:
-            raise ValueError(f"jauge « {self.gauge} » : il faut au moins deux repères"
-                             " d'étalonnage (banc de test, onglet FDBUS)")
+            raise ValueError(tr("jauge « {jauge} » : il faut au moins deux repères"
+                                " d'étalonnage (banc de test, onglet FDBUS)").format(jauge=self.gauge))
 
     @property
     def unit(self):
@@ -84,10 +88,11 @@ class Gauge(Control):
         self.module = None
         m = next((m for m in modules if m.address == self.address), None)
         if m is None:
-            self.problem = f"module {self.address} absent du bus"
+            self.problem = tr("module {adresse} absent du bus").format(adresse=self.address)
         elif self.calibration.module_type not in (None, m.type):
-            self.problem = (f"module {self.address} de type {m.type}, étalonné pour le type"
-                            f" {self.calibration.module_type} : autre module à cette adresse ?")
+            self.problem = tr("module {adresse} de type {type}, étalonné pour le type"
+                              " {type_etalonne} : autre module à cette adresse ?").format(
+                adresse=self.address, type=m.type, type_etalonne=self.calibration.module_type)
         else:
             self.module, self.problem = m, None
             self.position = None
@@ -96,12 +101,12 @@ class Gauge(Control):
 
     def restart(self, cold=False):
         """Carte (re)connectée : on attend la fin de l'initialisation du bus."""
-        self.module, self.problem = None, "initialisation du bus…"
+        self.module, self.problem = None, tr("initialisation du bus…")
         self._queue = []
         self._changed = True
 
     def bus_failed(self, reason):
-        self.module, self.problem = None, f"initialisation du bus : {reason}"
+        self.module, self.problem = None, tr("initialisation du bus : {raison}").format(raison=reason)
         self._changed = True
 
     # ------------------------------------------------------------ valeur
@@ -165,11 +170,14 @@ class Gauge(Control):
         if self.problem:
             return self.problem
         v = self.shown_value
-        return f"{v:.0f} {self.unit}".strip() + f" (moteur {self.position})"
+        return tr("{valeur} (moteur {moteur})").format(
+            valeur=f"{v:.0f} {self.unit}".strip(), moteur=self.position)
 
     def describe(self):
-        where = (f"module {self.address} sortie {self.channel}" if self.address is not None
-                 else "sortie à trouver")
-        src = self.dataref or "aucun dataref"
-        return f"jauge « {self.gauge} » ({where}) ← {src}" + (
+        where = (tr("module {adresse} sortie {sortie}").format(adresse=self.address,
+                                                               sortie=self.channel)
+                 if self.address is not None else tr("sortie à trouver"))
+        src = self.dataref or tr("aucun dataref")
+        return tr("jauge « {jauge} » ({sortie}) ← {source}").format(
+            jauge=self.gauge, sortie=where, source=src) + (
             f" × {self.scale:g}" if self.scale != 1 else "")

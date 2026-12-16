@@ -11,6 +11,8 @@ from ..logic.lever import LeverAxis
 from ..logic.iocp_outputs import IocpOutputs
 from ..logic.iocp_inputs import IocpInputs
 
+from ..langues import tr
+
 from .outils import LCD, POS_OFF, POS_ON, _titled, readable, virtual_section
 
 
@@ -57,8 +59,9 @@ class ModesWidget(QWidget):
             b.setChecked(m == ctrl.value)
             b.clicked.connect(lambda _=False, m=m: ctrl.aller(m))
             entrees = ", ".join(f"{i} → {c}" for i, c in ctrl.regles.get(m, {}).items())
-            b.setToolTip(f"En mode {m}, changer de mode : entrée {entrees}" if entrees
-                         else f"Mode {m}")
+            b.setToolTip(tr("En mode {mode}, changer de mode : entrée {entrees}")
+                         .format(mode=m, entrees=entrees) if entrees
+                         else tr("Mode {mode}").format(mode=m))
             ligne.addWidget(b)
             self.boutons[m] = b
         virtual_section(lay).addLayout(ligne)
@@ -84,8 +87,8 @@ class CommandsWidget(QWidget):
         for k, (index, cmd) in enumerate(ctrl.commands.items()):
             b = QPushButton(readable(cmd))
             b.setMinimumHeight(30)
-            b.setToolTip(f"entrée {index} : "
-                         + (cmd if isinstance(cmd, str) else ", puis ".join(cmd)))
+            b.setToolTip(tr("entrée {index} : {commandes}").format(
+                index=index, commandes=cmd if isinstance(cmd, str) else tr(", puis ").join(cmd)))
             b.clicked.connect(lambda _=False, i=index: ctrl.press(i))
             grid.addWidget(b, k // 7, k % 7)
         virtual_section(lay).addLayout(grid)
@@ -94,7 +97,8 @@ class CommandsWidget(QWidget):
     def show_value(self, value):
         if value:
             texte = str(value).split(" (")[0]          # « wipers_up + wipers2_up »
-            self.last.setText("dernier appui : " + " + ".join(readable(t) for t in texte.split(" + ")))
+            self.last.setText(tr("dernier appui : {touches}").format(
+                touches=" + ".join(readable(t) for t in texte.split(" + "))))
 
 
 class ControlWidget(QWidget):
@@ -105,10 +109,12 @@ class ControlWidget(QWidget):
         self.ctrl = ctrl
         lay = QVBoxLayout(self)
         lay.setContentsMargins(4, 4, 4, 4)
-        out = " → ".join(x for x in (ctrl.display and f"afficheur {ctrl.display}",
-                                      ctrl.led and f"voyant {ctrl.led}") if x)
+        out = " → ".join(x for x in (
+            ctrl.display and tr("afficheur {nom}").format(nom=ctrl.display),
+            ctrl.led and tr("voyant {nom}").format(nom=ctrl.led)) if x)
+        sortie = tr(" — sortie : {sorties}").format(sorties=out) if out else ""
         title = QLabel(f"<b>{ctrl.name}</b> <span style='color:#888'>— {ctrl.describe()}"
-                       + (f" — sortie : {out}" if out else "") + "</span>")
+                       f"{sortie}</span>")
         title.setWordWrap(True)               # sinon la fenêtre s'élargit pour tout afficher
         lay.addWidget(title)
         if isinstance(ctrl, (OctalDigits, Encoder)):
@@ -137,7 +143,7 @@ class ControlWidget(QWidget):
             self.lcd.setWordWrap(True)
             lay.addWidget(self.lcd)
         elif isinstance(ctrl, IocpInputs):              # la dernière entrée reçue
-            self.lcd = QLabel("rien reçu de la carte")
+            self.lcd = QLabel(tr("rien reçu de la carte"))
             self.lcd.setStyleSheet(LCD.replace("56px", "15px"))
             self.lcd.setMinimumHeight(70)
             self.lcd.setWordWrap(True)

@@ -18,6 +18,7 @@ import select
 import threading
 import time
 
+from ..langues import tr
 from .iocp import VIVO_EVERY, VIVO_LINE, parse_line, resp_line
 from .serial_link import ouvrir_port
 
@@ -106,7 +107,7 @@ class IocpSerie:
                 if r:
                     data = os.read(self._fd, 512)
                     if not data:
-                        raise OSError("carte débranchée")
+                        raise OSError(tr("carte débranchée"))
                     buf += data
                     while b"\n" in buf:
                         raw, buf = buf.split(b"\n", 1)
@@ -126,4 +127,4 @@ class IocpSerie:
                     last_vivo = now
                     self._ecrire(VIVO_LINE)
         except OSError as e:
-            self.error = str(e) or "erreur du port série"
+            self.error = str(e) or tr("erreur du port série")

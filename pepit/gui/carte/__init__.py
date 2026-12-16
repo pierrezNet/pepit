@@ -14,6 +14,7 @@ from .. import erreurs
 from ..envoi import FileEnvoi
 from ..fdbus_view import FdbusView
 from ..journal import Journal
+from ...langues import tr
 
 from .communs import ACTIVE, BANNER, READ_BANNER, RECENT, REST, WRITE_GAP, nano_pin
 from .construction import Construction
@@ -64,8 +65,8 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
 
         root = QVBoxLayout(self)
 
-        self.last = QLabel("Appuyez sur une touche…" if detected.type.protocol == "keys"
-                           else "Actionnez un bouton du panneau…")
+        self.last = QLabel(tr("Appuyez sur une touche…") if detected.type.protocol == "keys"
+                           else tr("Actionnez un bouton du panneau…"))
         self.last.setAlignment(Qt.AlignCenter)
         self.last.setStyleSheet("font-size:22px; font-weight:bold; padding:8px;")
         root.addWidget(self.last)
@@ -105,7 +106,7 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
             side.addWidget(self._build_radio())
 
         # --- journal
-        side.addWidget(QLabel("Journal"))
+        side.addWidget(QLabel(tr("Journal")))
         self.log = Journal()
         side.addWidget(self.log, 1)
 
@@ -125,15 +126,17 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
         """Carte d'un fabricant connu mais modèle non pris en charge : trames brutes seulement."""
         root = QVBoxLayout(self)
         info = self.detected.info
-        msg = QLabel(
-            f"<h3>{self.detected.label}</h3>"
-            f"<p>Produit « {info.product} » de {info.manufacturer}, port {info.usb_port},"
-            f" {info.path}.</p><p>Ce modèle n'est pas encore pris en charge : la carte est"
-            f" ouverte en <b>écoute seule</b>, rien ne lui est envoyé. Les trames qu'elle émet"
-            f" d'elle-même s'affichent ci-dessous (les répétitions identiques sont regroupées).</p>")
+        msg = QLabel(tr(
+            "<h3>{nom}</h3>"
+            "<p>Produit « {produit} » de {fabricant}, port {port},"
+            " {chemin}.</p><p>Ce modèle n'est pas encore pris en charge : la carte est"
+            " ouverte en <b>écoute seule</b>, rien ne lui est envoyé. Les trames qu'elle émet"
+            " d'elle-même s'affichent ci-dessous (les répétitions identiques sont regroupées).</p>"
+        ).format(nom=self.detected.label, produit=info.product, fabricant=info.manufacturer,
+                 port=info.usb_port, chemin=info.path))
         msg.setWordWrap(True)
         root.addWidget(msg)
-        self.last = QLabel("En attente de trames…")
+        self.last = QLabel(tr("En attente de trames…"))
         self.last.setStyleSheet("font-size:18px; font-weight:bold; padding:6px;")
         root.addWidget(self.last)
         self.log = Journal()
@@ -145,7 +148,7 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
     def montrer_accueil(self, texte, actions, compris):
         """Encadré « Nouvelle carte : et maintenant ? » en haut de la vue : le texte, des
         boutons [(libellé, action)], et « Compris » qui le ferme pour de bon (`compris`)."""
-        cadre = QGroupBox("Nouvelle carte : et maintenant ?")
+        cadre = QGroupBox(tr("Nouvelle carte : et maintenant ?"))
         cadre.setStyleSheet("QGroupBox { border:2px solid #3b82f6; border-radius:6px;"
                             " margin-top:10px; padding:8px; }")
         lay = QVBoxLayout(cadre)
@@ -159,7 +162,7 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
             b.clicked.connect(action)
             ligne.addWidget(b)
         ligne.addStretch()
-        ok = QPushButton("Compris")
+        ok = QPushButton(tr("Compris"))
 
         def fermer():
             cadre.hide()
@@ -182,19 +185,22 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
             if self.open_error is not None:
                 raise self.open_error
         except PermissionError:
-            self._set_problem("accès refusé (règle udev manquante)")
-            self.status.setText(
-                f"Accès refusé à {self.detected.info.path} : installez la règle udev"
-                " (voir udev/99-pepit.rules) puis débranchez/rebranchez la carte.")
+            self._set_problem(tr("accès refusé (règle udev manquante)"))
+            self.status.setText(tr(
+                "Accès refusé à {chemin} : installez la règle udev"
+                " (voir udev/99-pepit.rules) puis débranchez/rebranchez la carte."
+            ).format(chemin=self.detected.info.path))
             self.status.setStyleSheet("color:#e55; font-weight:bold;")
             if not self.detected.known:
-                self.last.setText("Accès refusé (règle udev manquante)")
+                self.last.setText(tr("Accès refusé (règle udev manquante)"))
             return
         except OSError as e:
-            self.status.setText(f"Impossible d'ouvrir {self.detected.info.path} : {e}")
-            self._set_problem(f"impossible d'ouvrir : {e}")
+            self.status.setText(tr("Impossible d'ouvrir {chemin} : {erreur}").format(
+                chemin=self.detected.info.path, erreur=e))
+            self._set_problem(tr("impossible d'ouvrir : {erreur}").format(erreur=e))
             return
-        self.status.setText(f"{self.card.name} — {self.detected.info.path} — en attente de l'état…")
+        self.status.setText(tr("{nom} — {chemin} — en attente de l'état…").format(
+            nom=self.card.name, chemin=self.detected.info.path))
         self.events = self.card.listen()      # l'état courant arrive en premier
         self._show_drivers()
         self.timer.start(20)
@@ -220,9 +226,9 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
             return "erreur", self.problem
         if self._drivers and "cockpit" in self._drivers:
             if self.card.type.send_init:
-                return "pilotée", "pilotée par le cockpit"
-            return "lue", "lue par le cockpit"
-        return "connectée", "connectée"
+                return "pilotée", tr("pilotée par le cockpit")
+            return "lue", tr("lue par le cockpit")
+        return "connectée", tr("connectée")
 
     def _set_problem(self, text):
         if text != self.problem:
@@ -236,14 +242,14 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
         self._drivers = drivers
         self.health_changed.emit()
         if "cockpit" in drivers and self.card.type.send_init:
-            self.banner.setText("Carte pilotée par le cockpit (page Simulateur) : ce que vous"
-                                " écrivez ici sera remplacé par ses propres sorties.")
+            self.banner.setText(tr("Carte pilotée par le cockpit (page Simulateur) : ce que vous"
+                                   " écrivez ici sera remplacé par ses propres sorties."))
             self.banner.setStyleSheet(f"background:{BANNER}; color:#111; padding:6px;"
                                       " font-weight:bold;")
             self.banner.show()
         elif "cockpit" in drivers:            # rien n'est écrit à cette carte : simple rappel
-            self.banner.setText("Carte lue par le cockpit (page Simulateur) : il voit les"
-                                " mêmes boutons et axes qu'ici.")
+            self.banner.setText(tr("Carte lue par le cockpit (page Simulateur) : il voit les"
+                                   " mêmes boutons et axes qu'ici."))
             self.banner.setStyleSheet(f"background:{READ_BANNER}; color:#111; padding:6px;")
             self.banner.show()
         else:
@@ -270,9 +276,9 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
 
     def handle(self, ev):
         if ev.kind == "error":
-            self._set_problem(f"carte perdue : {ev.value}")
+            self._set_problem(tr("carte perdue : {erreur}").format(erreur=ev.value))
         elif ev.kind == "init_failed":
-            self._set_problem(f"bus : {ev.value}")
+            self._set_problem(tr("bus : {erreur}").format(erreur=ev.value))
         elif ev.kind == "ready":
             self._set_problem(None)
         if self.detected.type.protocol == "fdbus":
@@ -281,7 +287,8 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
         if ev.kind == "raw":
             hexa = ev.value.hex(" ")
             self._raw_count += 1
-            self.last.setText(f"{self._raw_count} trame(s) reçue(s) — dernière : {hexa}")
+            self.last.setText(tr("{n} trame(s) reçue(s) — dernière : {hexa}").format(
+                n=self._raw_count, hexa=hexa))
             if hexa == self._last_raw and self.log.count():
                 n = getattr(self, "_repeat", 1) + 1
                 self._repeat = n
@@ -292,8 +299,9 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
             return
         if ev.kind == "key":
             self.activity.emit()
-            self.last.setText(f"Touche {ev.value}  (n° {ev.index})")
-            self._log(f"{ev.t:8.2f} s   touche {ev.value} (n° {ev.index})")
+            self.last.setText(tr("Touche {touche}  (n° {n})").format(touche=ev.value, n=ev.index))
+            self._log(tr("{t:8.2f} s   touche {touche} (n° {n})").format(
+                t=ev.t, touche=ev.value, n=ev.index))
             if ev.index in self.key_cells:
                 self.key_pressed_at[ev.index] = ev.t
                 self._paint_key(ev.index, True)
@@ -304,11 +312,11 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
             return
         if ev.kind == "ecran" and hasattr(self, "ecran_etat"):
             self.ecran_etat.setText({
-                "direct": "L'écran a reçu ses broches : il doit afficher « Pepit : ecran OK ».",
-                "st7920": "L'écran a reçu ses broches : il doit afficher « Pepit : ecran OK ».",
-                "i2c": "La carte a un module I2C : le câblage en direct est ignoré.",
-                "erreur": "La carte refuse une de ces broches."}.get(ev.value, ev.value))
-            self._log(f"{ev.t:8.2f} s   écran : {ev.value}")
+                "direct": tr("L'écran a reçu ses broches : il doit afficher « Pepit : ecran OK »."),
+                "st7920": tr("L'écran a reçu ses broches : il doit afficher « Pepit : ecran OK »."),
+                "i2c": tr("La carte a un module I2C : le câblage en direct est ignoré."),
+                "erreur": tr("La carte refuse une de ces broches.")}.get(ev.value, ev.value))
+            self._log(tr("{t:8.2f} s   écran : {etat}").format(t=ev.t, etat=ev.value))
             return
         if ev.kind == "ready":
             self.state = list(ev.value)
@@ -330,11 +338,13 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
             if active:
                 self.counts[ev.index] += 1
             self._paint(ev.index)
-            verb = "ACTIONNÉE" if active else "relâchée"
+            verb = tr("ACTIONNÉE") if active else tr("relâchée")
             broche = (f" ({nano_pin(ev.index, self.carte)})"
                       if self.detected.type.protocol == "pepit_nano" else "")
-            self.last.setText(f"Entrée {ev.index}{broche} {verb}")
-            self._log(f"{ev.t:8.2f} s   entrée {ev.index:2d}{broche} {verb}")
+            self.last.setText(tr("Entrée {n}{broche} {etat}").format(
+                n=ev.index, broche=broche, etat=verb))
+            self._log(tr("{t:8.2f} s   entrée {n:2d}{broche} {etat}").format(
+                t=ev.t, n=ev.index, broche=broche, etat=verb))
         elif ev.kind == "axis" and ev.index in self.axes:
             bar = self.axes[ev.index]
             if isinstance(ev.value, float):        # joystick : 0..1, trois décimales
@@ -344,8 +354,9 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
                 bar.setValue(ev.value)
         elif ev.kind == "error":
             self.timer.stop()
-            self.status.setText(f"Carte perdue ({ev.value}). Rebranchez puis « Rechercher ».")
-            self._erreur(f"carte perdue : {ev.value}")
+            self.status.setText(tr("Carte perdue ({erreur}). Rebranchez puis « Actualiser ».")
+                                .format(erreur=ev.value))
+            self._erreur(tr("carte perdue : {erreur}").format(erreur=ev.value))
 
     def _memorize_rest(self):
         """L'état actuel devient l'état de repos (au démarrage, puis à la demande)."""
@@ -353,8 +364,9 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
         for i in range(len(self.cells)):
             self._paint(i)
         high = [i for i in range(len(self.cells)) if self.rest[i]]
-        self.status.setText(f"{self.card.name} — {self.detected.info.path} — prête. Repos mémorisé ;"
-                            f" entrées à 1 au repos : {high or 'aucune'}")
+        self.status.setText(tr("{nom} — {chemin} — prête. Repos mémorisé ;"
+                               " entrées à 1 au repos : {entrees}").format(
+            nom=self.card.name, chemin=self.detected.info.path, entrees=high or tr("aucune")))
 
     def _is_actuated(self, i):
         v = self.state[i]
@@ -366,8 +378,9 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
         bg = ACTIVE if self._is_actuated(i) else REST
         self.cells[i].set_colors(bg, RECENT if self.changed_at[i] else None)
         rest = "?" if self.rest is None else self.rest[i]
-        self.cells[i].setToolTip(f"Entrée {i} — valeur {self.state[i]}, repos {rest} —"
-                                 f" actionnée {self.counts[i]} fois")
+        self.cells[i].setToolTip(tr("Entrée {n} — valeur {valeur}, repos {repos} —"
+                                    " actionnée {fois} fois").format(
+            n=i, valeur=self.state[i], repos=rest, fois=self.counts[i]))
 
     def surligner(self, entrees, duree=2500):
         """Encadre en bleu les cases de ces entrées quelques secondes (liste des
@@ -391,6 +404,6 @@ class CardView(Construction, Equipements, VueNano, Sorties, QWidget):
 
     def _erreur(self, texte):
         """Une erreur de la carte : au journal de la page, et dans le bandeau de Pepit."""
-        nom = getattr(self.card, "name", None) or "carte"
-        self._log(f"ERREUR {texte}")
+        nom = getattr(self.card, "name", None) or tr("carte")
+        self._log(tr("ERREUR {texte}").format(texte=texte))
         erreurs.signaler(texte, titre=nom)

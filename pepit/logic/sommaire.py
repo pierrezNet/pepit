@@ -8,12 +8,14 @@ le matériel du produit de sa carte. Sans Qt : la page ne fait qu'afficher ces l
 import re
 from dataclasses import dataclass, replace
 
+from .. import langues
 from ..hw import cards
+from ..langues import N_, tr
 
 # groupes, dans l'ordre de la liste ; un instrument va dans le premier qui le concerne
-ECRANS = "Écrans"
-COMMANDES = "Commandes"
-AFFICHEURS = "Jauges et afficheurs"
+ECRANS = N_("Écrans")             # le texte brut sert de clé : traduit à l'affichage
+COMMANDES = N_("Commandes")
+AFFICHEURS = N_("Jauges et afficheurs")
 GROUPES = (ECRANS, COMMANDES, AFFICHEURS)
 TYPES = {
     ECRANS: {"annunciator_panel", "weather_radar", "cdu_screen", "ufmc_screen",
@@ -26,12 +28,14 @@ OK, ATTENTE, ABSENTE = "ok", "attente", "absente"
 
 # matériel décrit par son protocole quand le nom du produit ne dit rien (« WEB », « SERIE »)
 PAR_PROTOCOLE = {
-    "web": "tablette wifi",
-    "ecran": "écran du PC",
-    "iocp": "carte wifi",
-    "serie": "carte USB série",
-    "iocp_serie": "carte IOCP par USB",
+    "web": N_("tablette wifi"),
+    "ecran": N_("écran du PC"),
+    "iocp": N_("carte wifi"),
+    "serie": N_("carte USB série"),
+    "iocp_serie": N_("carte IOCP par USB"),
 }
+# premier mot de l'état d'une carte (texte du moteur, logic/engine.py), montré tel quel
+RAISONS = (N_("non trouvée"), N_("erreur"), N_("perdue"))
 
 
 @dataclass(frozen=True)
@@ -61,7 +65,7 @@ def nom_court(label):
 def materiel(product):
     t = cards.classify(product)
     if t.protocol in PAR_PROTOCOLE:
-        return PAR_PROTOCOLE[t.protocol]
+        return langues.tr(PAR_PROTOCOLE[t.protocol])
     if t is cards.UNKNOWN:
         return product
     return t.label.split(" (")[0]
@@ -83,21 +87,24 @@ def _raison(statut, e):
         return ""
     s = statut or "non trouvée"
     if s.startswith("en attente"):
-        return "en attente"
+        return tr("en attente")
     if "échouée" in s:
-        return "bus en erreur"
-    return s.split(" :")[0].split(" (")[0]        # « non trouvée », « erreur », « perdue »
+        return tr("bus en erreur")
+    return langues.tr(s.split(" :")[0].split(" (")[0])    # « non trouvée », « erreur », « perdue »
 
 
-def lignes(cockpit, statuts):
-    """Les instruments du profil, groupe par groupe (ordre du profil dans un groupe)."""
+def lignes(cockpit, statuts, affiche=None):
+    """Les instruments du profil, groupe par groupe (ordre du profil dans un groupe).
+    `affiche(statut)` : l'état dans la langue de l'interface (Engine.etat_affiche)."""
+    affiche = affiche or langues.tr
     out = []
     for inst in cockpit.instruments.values():
         spec = cockpit.cards[inst.card]
         statut = statuts.get(inst.card, "non trouvée")
         e = etat(statut)
         detail = " · ".join(x for x in (_raison(statut, e), materiel(spec.product)) if x)   # le problème d'abord
-        infobulle = (f"{inst.label}\ncarte « {inst.card} » ({spec.product}) : {statut}")
+        infobulle = tr("{libelle}\ncarte « {carte} » ({produit}) : {etat}").format(
+            libelle=inst.label, carte=inst.card, produit=spec.product, etat=affiche(statut))
         out.append(Ligne(inst.id, groupe(inst), nom_court(inst.label), detail, e, infobulle))
     # deux noms courts pareils (« Assignations (d1) », « Assignations (tq) ») : le nom entier
     courts = [l.nom for l in out]

@@ -8,6 +8,7 @@ Il retient aussi qui pilote la carte (« cockpit ») pour que le banc puisse l'i
 Utilisé depuis le fil de l'interface seulement : pas de verrou.
 """
 
+from ..langues import tr
 from . import manager
 from .device import Card
 
@@ -45,7 +46,7 @@ class DeviceHub:
         path = detected.info.path
         if path in self.reserves:
             import errno
-            raise OSError(errno.EBUSY, f"{path} : carte en cours de programmation")
+            raise OSError(errno.EBUSY, tr("{port} : carte en cours de programmation").format(port=path))
         card = self.cards.get(path)
         if card is not None and (self._ident[path] != _identity(detected) or not card.alive):
             self._close(path)

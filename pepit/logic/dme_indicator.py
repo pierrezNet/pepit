@@ -16,6 +16,7 @@ du panneau virtuel, plus tard de X-Plane.
 """
 
 from ..hw import dme
+from ..langues import tr
 from .controls import Control
 
 MODES = ("ID", "KT", "MIN")
@@ -31,7 +32,7 @@ class DmeIndicator(Control):
         self.sel_input, self.pwr_input = sel, pwr
         self.channel = str(channel) if channel else None
         if self.channel is not None and self.channel not in dme.ANNUNCIATORS["canal"][2]:
-            raise ValueError(f"{name} : canal {channel} (1, 2 ou 3)")
+            raise ValueError(tr("{nom} : canal {canal} (1, 2 ou 3)").format(nom=name, canal=channel))
         self.self_test = self_test
         self.backlight = backlight
         # état de l'instrument
@@ -182,13 +183,14 @@ class DmeIndicator(Control):
 
     def summary(self):
         if not self.powered:
-            return "éteint"
+            return tr("éteint")
         if self.testing:
-            return "test des segments"
+            return tr("test des segments")
         left, right, lit = self.fields()
         dist = "---" if left is None else f"{left:.1f}" if left < dme.TENTHS_BELOW_NM else str(int(left))
         return f"{dist} NM · {right if right is not None else '---'} {lit['unite_droite']}"
 
     def describe(self):
-        return (f"DME IND-42C : SEL entrée {self.sel_input} (ID → KT → MIN),"
-                f" PWR entrée {self.pwr_input}, canal {self.channel or '-'}")
+        return tr("DME IND-42C : SEL entrée {sel} (ID → KT → MIN), PWR entrée {pwr},"
+                  " canal {canal}").format(sel=self.sel_input, pwr=self.pwr_input,
+                                           canal=self.channel or "-")

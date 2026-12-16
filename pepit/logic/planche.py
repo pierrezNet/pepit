@@ -41,6 +41,7 @@ l'éclairage en datarefs. Ce module ne dessine rien : il donne à l'écran
 
 import math
 
+from ..langues import N_, tr, trn
 from .cadrans import Pose, _taille, borne
 from .controls import Control
 
@@ -50,7 +51,7 @@ PLEIN_JOUR = 0.5                   # lumière du jour au-delà de laquelle c'est
 NUIT = 0.05                        # ce qu'on devine encore des cadrans, nuit noire sans lampe
 FONDU = 0.3                        # s : constante de temps de la lumière (pas d'à-coups)
 CHAMPS_ECLAIRAGE = ("jour", "lampe", "alimentation", "seuil")
-MODES_LUMIERE = {"simulateur": "Selon X-Plane", "jour": "Jour", "nuit": "Nuit"}
+MODES_LUMIERE = {"simulateur": N_("Selon X-Plane"), "jour": N_("Jour"), "nuit": N_("Nuit")}
 
 
 def lumiere(jour, lampe, alimentation=None, seuil=None):
@@ -76,8 +77,9 @@ class Planche(Control):
         super().__init__(name, [], **kw)
         poses = list(cadrans or [])
         if not poses or not all(isinstance(p, Pose) for p in poses):
-            raise ValueError("cadrans : {nom: {cadran: <nom au catalogue>, position: [x, y]}},"
-                             " au moins un (catalogue : python -m pepit cadrans)")
+            raise ValueError(tr("cadrans : {{nom: {{cadran: <nom au catalogue>,"
+                                " position: [x, y]}}}}, au moins un (catalogue :"
+                                " python -m pepit cadrans)").format())
         self.poses = poses
         if taille is None:
             self.taille = (max(p.x + p.largeur for p in poses), max(p.y + p.hauteur for p in poses))
@@ -87,15 +89,17 @@ class Planche(Control):
         for p in poses:
             if p.x < -MARGE or p.y < -MARGE or p.x + p.largeur > w + MARGE \
                     or p.y + p.hauteur > h + MARGE:
-                raise ValueError(f"cadran {p.nom} : dépasse la planche ({w:g} × {h:g} mm) :"
-                                 f" {p.x:g}, {p.y:g}, {p.largeur:g} × {p.hauteur:g} mm")
+                raise ValueError(tr("cadran {nom} : dépasse la planche ({w:g} × {h:g} mm) :"
+                                    " {x:g}, {y:g}, {largeur:g} × {hauteur:g} mm").format(
+                    nom=p.nom, w=w, h=h, x=p.x, y=p.y, largeur=p.largeur, hauteur=p.hauteur))
         for i, a in enumerate(poses):
             for b in poses[i + 1:]:
                 dx = min(a.x + a.largeur, b.x + b.largeur) - max(a.x, b.x)
                 dy = min(a.y + a.hauteur, b.y + b.hauteur) - max(a.y, b.y)
                 if dx > MARGE and dy > MARGE:
-                    raise ValueError(f"cadrans {a.nom} et {b.nom} : se chevauchent"
-                                     f" ({dx:.1f} × {dy:.1f} mm)")
+                    raise ValueError(tr("cadrans {a} et {b} : se chevauchent"
+                                        " ({dx:.1f} × {dy:.1f} mm)").format(a=a.nom, b=b.nom,
+                                                                           dx=dx, dy=dy))
         self.eclairage = self._eclairage(eclairage)
         self.lumiere = (1.0, 0.0)  # (jour, lampe) lissés, de 0 à 1
         self.mode_lumiere = "simulateur"    # ou jour, nuit : réglage de l'écran
@@ -113,7 +117,7 @@ class Planche(Control):
         if not isinstance(spec, dict) or set(spec) - set(CHAMPS_ECLAIRAGE):
             raise ValueError("eclairage: {jour:, lampe:, alimentation:, seuil:}")
         if (spec.get("alimentation") is None) != (spec.get("seuil") is None):
-            raise ValueError("eclairage : alimentation et seuil vont ensemble")
+            raise ValueError(tr("eclairage : alimentation et seuil vont ensemble"))
         out = dict(spec)
         if out.get("seuil") is not None:
             out["seuil"] = float(out["seuil"])
@@ -152,7 +156,8 @@ class Planche(Control):
     def regler_lumiere(self, mode, intensite):
         """Le réglage de l'écran : mode (MODES_LUMIERE) et intensité de la lampe (0 à 1)."""
         if mode not in MODES_LUMIERE:
-            raise ValueError(f"lumière : {mode} ? ({', '.join(MODES_LUMIERE)})")
+            raise ValueError(tr("lumière : {mode} ? ({modes})").format(
+                mode=mode, modes=", ".join(MODES_LUMIERE)))
         self.mode_lumiere = mode
         self.intensite = borne(float(intensite), 0.0, 1.0)
         self._resume = None                 # le résumé dit la lumière forcée
@@ -174,16 +179,21 @@ class Planche(Control):
         n = len(self.poses)
         refs = self.sim_datarefs()
         if self.essai:
-            resume = f"Mire : {n} cadrans aux valeurs d'essai"
+            resume = trn("Mire : {n} cadran aux valeurs d'essai",
+                         "Mire : {n} cadrans aux valeurs d'essai", n).format(n=n)
         elif not self.sim_connected:
-            resume = f"X-Plane absent : {n} cadrans au repos"
+            resume = trn("X-Plane absent : {n} cadran au repos",
+                         "X-Plane absent : {n} cadrans au repos", n).format(n=n)
         else:
             recues = sum(r in self.brut for r in refs)
-            resume = f"{n} cadrans, {recues}/{len(refs)} valeurs reçues"
+            resume = trn("{n} cadran, {recues}/{total} valeurs reçues",
+                         "{n} cadrans, {recues}/{total} valeurs reçues", n).format(
+                n=n, recues=recues, total=len(refs))
         if self.mode_lumiere == "nuit":
-            resume += f" ; nuit, lampe à {round(self.intensite * 100)} %"
+            resume += tr(" ; nuit, lampe à {pourcent} %").format(
+                pourcent=round(self.intensite * 100))
         elif self.mode_lumiere == "jour":
-            resume += " ; jour"
+            resume += tr(" ; jour")
         if resume == self._resume:
             return None
         self._resume = self.value = resume
@@ -193,5 +203,11 @@ class Planche(Control):
         noms = list(dict.fromkeys(p.cadran for p in self.poses))
         libres = sum(1 for p in self.poses for r in p.refs.values() if r is None)
         w, h = self.taille
-        return (f"planche de {len(self.poses)} cadrans ({w:g} × {h:g} mm) : {', '.join(noms)}"
-                + (f" ; {libres} entrée(s) non branchée(s)" if libres else ""))
+        n = len(self.poses)
+        texte = trn("planche de {n} cadran ({w:g} × {h:g} mm) : {noms}",
+                    "planche de {n} cadrans ({w:g} × {h:g} mm) : {noms}", n).format(
+            n=n, w=w, h=h, noms=", ".join(noms))
+        if libres:
+            texte += trn(" ; {n} entrée non branchée", " ; {n} entrées non branchées",
+                         libres).format(n=libres)
+        return texte

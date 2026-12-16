@@ -12,6 +12,8 @@ Les noms viennent des légendes du CDU 737 ; les numéros de l'ancien script SIO
 (archives/SIOCV5/FMC.txt). Vérifiés sur la carte : 1, 2, 3, A, B, EXEC, CLR.
 """
 
+from ..langues import N_, tr
+
 LEDS = {"OFST": 0, "MSG": 1, "EXEC": 2, "DSPY": 3, "FAIL": 4}   # bit du masque
 
 KEYS = {
@@ -35,14 +37,15 @@ KEYS = {
 }
 MAX_KEY = 88
 
-# Disposition pour l'affichage : groupes de touches dans l'ordre du CDU.
+# Disposition pour l'affichage : groupes de touches dans l'ordre du CDU. Titres en
+# français (comparés tels quels : « Lignes… ») ; traduits à l'affichage, tr(titre).
 LAYOUT = {
-    "Lignes gauche": ["LSK1L", "LSK2L", "LSK3L", "LSK4L", "LSK5L", "LSK6L"],
-    "Lignes droite": ["LSK1R", "LSK2R", "LSK3R", "LSK4R", "LSK5R", "LSK6R"],
-    "Pages": ["INIT REF", "RTE", "CLB", "CRZ", "DES", "MENU", "LEGS", "DEP ARR", "HOLD",
+    N_("Lignes gauche"): ["LSK1L", "LSK2L", "LSK3L", "LSK4L", "LSK5L", "LSK6L"],
+    N_("Lignes droite"): ["LSK1R", "LSK2R", "LSK3R", "LSK4R", "LSK5R", "LSK6R"],
+    N_("Pages"): ["INIT REF", "RTE", "CLB", "CRZ", "DES", "MENU", "LEGS", "DEP ARR", "HOLD",
               "PROG", "EXEC", "N1 LIMIT", "FIX", "PREV PAGE", "NEXT PAGE"],
-    "Lettres": [chr(c) for c in range(ord("A"), ord("Z") + 1)] + ["SP", "DEL", "/", "CLR"],
-    "Chiffres": ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "+/-"],
+    N_("Lettres"): [chr(c) for c in range(ord("A"), ord("Z") + 1)] + ["SP", "DEL", "/", "CLR"],
+    N_("Chiffres"): ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "+/-"],
 }
 
 
@@ -52,7 +55,9 @@ def keys_pressed(packet: bytes):
 
 
 def key_name(code):
-    return KEYS.get(code, f"touche {code} (inconnue)")
+    if code in KEYS:
+        return KEYS[code]
+    return tr("touche {n} (inconnue)").format(n=code)
 
 
 def led_frame(lit=()) -> bytes:

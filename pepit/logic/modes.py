@@ -19,6 +19,7 @@ entrées), et se réveillent sans à-coup. Une commande sans `mode` sert dans to
 Le mode est un état de Pepit seul : rien n'est envoyé à X-Plane pour en changer.
 """
 
+from ..langues import tr
 from .controls import Control
 
 SUIVANT = "suivant"
@@ -31,18 +32,20 @@ class Modes(Control):
     def __init__(self, name, modes, changer, leds=None, level=1, **kw):
         self.modes = [str(m) for m in (modes or [])]
         if len(self.modes) < 2:
-            raise ValueError(f"{name} : au moins deux modes (modes: [radio, pilote])")
+            raise ValueError(tr("{nom} : au moins deux modes (modes: [radio, pilote])").format(nom=name))
         if len(set(self.modes)) != len(self.modes):
-            raise ValueError(f"{name} : un mode est en double")
+            raise ValueError(tr("{nom} : un mode est en double").format(nom=name))
         self.regles = _regles(name, self.modes, changer)     # mode → {entrée: mode visé}
         entrees = sorted({i for r in self.regles.values() for i in r})
         if not entrees:
-            raise ValueError(f"{name} : aucune entrée pour changer de mode (changer:)")
+            raise ValueError(tr("{nom} : aucune entrée pour changer de mode (changer:)")
+                             .format(nom=name))
         super().__init__(name, entrees, **kw)
         self.leds = {str(m): p for m, p in (leds or {}).items()}
         for m in self.leds:
             if m not in self.modes:
-                raise ValueError(f"{name}.leds : mode inconnu {m!r} (modes : {', '.join(self.modes)})")
+                raise ValueError(tr("{nom}.leds : mode inconnu {mode} (modes : {modes})").format(
+                    nom=name, mode=repr(m), modes=", ".join(self.modes)))
         self.level = level
         self.value = self.modes[0]
         self.carte = None             # « nano », « d1mini » : pour nommer les broches des LED
@@ -106,25 +109,29 @@ class Modes(Control):
         self._change = True
 
     def describe(self):
-        return f"modes {', '.join(self.modes)} (actuel : {self.value})"
+        return tr("modes {modes} (actuel : {actuel})").format(
+            modes=", ".join(self.modes), actuel=self.value)
 
 
 def _regles(name, modes, changer):
     """`changer` → {mode: {entrée: mode visé}}. Deux formes : par mode ({radio: {4: pilote}}),
     ou pour tous les modes ({4: suivant})."""
     if not isinstance(changer, dict) or not changer:
-        raise ValueError(f"{name}.changer : un tableau entrée → mode (ex. {{radio: {{4: pilote}}}})")
+        raise ValueError(tr("{nom}.changer : un tableau entrée → mode (ex. {{radio: {{4: pilote}}}})")
+                         .format(nom=name))
     par_mode = all(str(k) in modes for k in changer)
     out = {m: {} for m in modes}
     tables = ({str(k): v for k, v in changer.items()} if par_mode
               else {m: changer for m in modes})
     for mode, table in tables.items():
         if not isinstance(table, dict):
-            raise ValueError(f"{name}.changer.{mode} : un tableau entrée → mode")
+            raise ValueError(tr("{nom}.changer.{mode} : un tableau entrée → mode")
+                             .format(nom=name, mode=mode))
         for entree, cible in table.items():
             cible = str(cible)
             if cible != SUIVANT and cible not in modes:
-                raise ValueError(f"{name}.changer : mode inconnu {cible!r}"
-                                 f" (modes : {', '.join(modes)}, ou « suivant »)")
+                raise ValueError(tr("{nom}.changer : mode inconnu {mode}"
+                                    " (modes : {modes}, ou « suivant »)").format(
+                    nom=name, mode=repr(cible), modes=", ".join(modes)))
             out[mode][int(entree)] = cible
     return out

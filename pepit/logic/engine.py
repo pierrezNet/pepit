@@ -22,6 +22,8 @@ from dataclasses import dataclass
 from ..hw import mcp, nano, radio_airbus, usbfmc
 from ..hw.cards import classify
 from ..hw.hub import DeviceHub
+from .. import langues
+from ..langues import N_, tr
 
 WRITE_GAP = 0.06
 WRITE_GAPS = {"fdbus": 0.01,      # le bus de jauges accepte des trames rapprochées
@@ -51,7 +53,10 @@ class Engine:
         self.pages = {}            # id de carte WEB -> hw.page_web.PageWeb (tablette)
         self._serial_retry = {}    # id de carte série -> heure du prochain essai (carte muette)
         self.radar = None          # radar météo d'X-Plane (sim/xplane_radar), à la demande
+        # état de chaque carte, en français (journal, comparaisons, rapport de diagnostic) ;
+        # etat_affiche() le traduit pour l'interface
         self.status = {cid: "non trouvée" for cid in cockpit.cards}
+        self._affiches = {}        # état en français -> le même, traduit
         # état des sorties par carte (seul le protocole MCP est géré pour l'instant)
         makers = {"mcp": mcp.McpOutputs, "radio_airbus": radio_airbus.RadioOutputs,
                   "usbfmc": usbfmc.FmcOutputs}
@@ -191,7 +196,7 @@ class Engine:
             try:
                 self._pending[card_id]["ecran"] = nano.trame_ecran(ecran, carte)
             except ValueError as e:
-                self.status[card_id] = f"connectée, écran impossible : {e}"
+                self._etat(card_id, N_("connectée, écran impossible : {erreur}"), erreur=e)
         if isinstance(out, radio_airbus.RadioOutputs):
             self._pending[card_id].update({"display": out.display_frame(), "leds": out.led_frame()})
         elif isinstance(out, usbfmc.FmcOutputs):
@@ -207,8 +212,11 @@ class Engine:
                 for ctrl in inst.controls.values():
                     if hasattr(ctrl, "attach"):
                         ctrl.attach(modules)
-        found = ", ".join(str(m.address) for m in modules) or "aucun"
-        self.status[card_id] = f"connectée, modules {found}"
+        found = ", ".join(str(m.address) for m in modules)
+        if found:
+            self._etat(card_id, N_("connectée, modules {modules}"), modules=found)
+        else:
+            self._etat(card_id, N_("connectée, modules aucun"))
 
     def bus_failed(self, card_id, reason):
         for inst in self.cockpit.instruments.values():
@@ -216,7 +224,8 @@ class Engine:
                 for ctrl in inst.controls.values():
                     if hasattr(ctrl, "bus_failed"):
                         ctrl.bus_failed(reason)
-        self.status[card_id] = f"connectée, initialisation du bus échouée : {reason}"
+        self._etat(card_id, N_("connectée, initialisation du bus échouée : {raison}"),
+                   raison=reason)
 
     def _controls(self):
         for inst in self.cockpit.instruments.values():
@@ -294,6 +303,31 @@ class Engine:
         self.connect_sim()
         return True
 
+    # ------------------------------------------------------------ état des cartes
+    def _etat(self, cid, texte, **champs):
+        """État d'une carte : `texte` (marqué N_) en français dans status, traduit pour
+        l'interface (etat_affiche)."""
+        self.status[cid] = francais = texte.format(**champs)
+        self._affiches[francais] = langues.tr(texte).format(**champs)
+
+    def _etat_perdue(self, cid, link):
+        if link.error:
+            self._etat(cid, N_("perdue : {erreur}"), erreur=link.error)
+        else:
+            self._etat(cid, N_("perdue : arrêt"))
+
+    def _etat_variables(self, cid, link):
+        wanted = ", ".join(str(v) for v in sorted(link.wanted))
+        if wanted:
+            self._etat(cid, N_("connectée ({chemin}, variables {variables})"), chemin=link.path,
+                       variables=wanted)
+        else:
+            self._etat(cid, N_("connectée ({chemin}, variables aucune)"), chemin=link.path)
+
+    def etat_affiche(self, statut):
+        """Un état de status, dans la langue de l'interface."""
+        return self._affiches.get(statut) or langues.tr(statut)
+
     @property
     def aircraft(self):
         """Code OACI de l'avion chargé dans X-Plane (« B738 »), ou chaîne vide."""
@@ -322,7 +356,8 @@ class Engine:
                 self._serve_page(cid, spec)
                 continue
             if classify(spec.product).protocol == "ecran":     # dessiné par la page Simulateur
-                self.status[cid] = "connectée (écran du PC, réglé dans la vue de l'instrument)"
+                self._etat(cid, N_("connectée (écran du PC, réglé dans la vue de"
+                                   " l'instrument)"))
                 continue
             if cid in self.cards:
                 continue
@@ -332,19 +367,20 @@ class Engine:
                           and (spec.usb is None or d.info.vid_pid == spec.usb)
                           and d.info.path not in taken), None)
             if match is None:
-                self.status[cid] = "non trouvée"
+                self._etat(cid, N_("non trouvée"))
                 continue
             taken.add(match.info.path)
             try:
                 card = self.hub.open(match)
             except OSError as e:
-                self.status[cid] = f"erreur : {e}"
+                self._etat(cid, N_("erreur : {erreur}"), erreur=e)
                 continue
             self.cards[cid] = card
             self._queues[cid] = card.listen()
             self.hub.claim(card, "cockpit")
             self.resend_all(cid)
-            self.status[cid] = f"connectée ({match.info.path}, port {match.info.usb_port})"
+            self._etat(cid, N_("connectée ({chemin}, port {prise})"), chemin=match.info.path,
+                       prise=match.info.usb_port)
         return dict(self.status)
 
     def _serve_page(self, cid, spec):
@@ -357,24 +393,30 @@ class Engine:
             try:
                 page = self.pages[cid] = PageWeb(port).start()
             except OSError as e:
-                self.status[cid] = f"erreur : port {port} indisponible ({e})"
+                self._etat(cid, N_("erreur : port {port} indisponible ({erreur})"), port=port,
+                           erreur=e)
                 return
         vus = page.clients()
         if vus:
             ip, taille = vus[-1]
-            ecran = f", écran {taille[0]} × {taille[1]}" if taille else ""
-            self.status[cid] = f"connectée (tablette {ip}{ecran})"
+            if taille:
+                self._etat(cid, N_("connectée (tablette {ip}, écran {largeur} × {hauteur})"),
+                           ip=ip, largeur=taille[0], hauteur=taille[1])
+            else:
+                self._etat(cid, N_("connectée (tablette {ip})"), ip=ip)
         else:
-            self.status[cid] = f"en attente de la tablette : ouvrir {page.adresse()}"
+            self._etat(cid, N_("en attente de la tablette : ouvrir {adresse}"),
+                       adresse=page.adresse())
 
     # ------------------------------------------------------------ cartes hors USB HID
-    LIAISONS = {"serie": "port série", "iocp_serie": "IOCP par le câble USB",
-                "iocp": "IOCP en wifi", "web": "tablette (réseau)", "ecran": "écran du PC"}
+    LIAISONS = {"serie": N_("port série"), "iocp_serie": N_("IOCP par le câble USB"),
+                "iocp": N_("IOCP en wifi"), "web": N_("tablette (réseau)"),
+                "ecran": N_("écran du PC")}
 
     def relais(self):
         """Les cartes du profil que le cockpit relie lui-même (port série, IOCP, tablette,
         écran du PC) : la page Cartes ne peut pas les ouvrir, elle les montre ainsi.
-        [{id, produit, liaison, etat, details: [texte], instruments: [libellé],
+        [{id, produit, liaison, etat, etat_affiche, details: [texte], instruments: [libellé],
         renvoyable}]"""
         out = []
         for cid, spec in self.cockpit.cards.items():
@@ -384,25 +426,30 @@ class Engine:
             details = []
             link = self.links.get(cid) or self.iocp_links.get(cid)
             if link is not None:
-                details.append(f"port {getattr(link, 'path', '?')}")
+                details.append(tr("port {port}").format(port=getattr(link, "path", "?")))
                 if getattr(link, "banner", ""):
-                    details.append(f"présentation : {link.banner}")
+                    details.append(tr("présentation : {presentation}").format(
+                        presentation=link.banner))
                 if hasattr(link, "envoyees"):
-                    details.append(f"trames envoyées {link.envoyees}, perdues {link.perdues}")
+                    details.append(tr("trames envoyées {envoyees}, perdues {perdues}").format(
+                        envoyees=link.envoyees, perdues=link.perdues))
                 if getattr(link, "wanted", None):
-                    details.append("variables : " + ", ".join(sorted(map(str, link.wanted))))
+                    details.append(tr("variables : {variables}").format(
+                        variables=", ".join(sorted(map(str, link.wanted)))))
             if cid in self._iocp_port:
                 port = self._iocp_port[cid]
                 server = self.servers.get(port)
-                details.append(f"port TCP {port}")
+                details.append(tr("port TCP {port}").format(port=port))
                 for ip, voulues in (server.client_list() if server else []):
-                    details.append(f"carte {ip}, variables : "
-                                   + (", ".join(sorted(map(str, voulues))) or "aucune"))
+                    details.append(tr("carte {ip}, variables : {variables}").format(
+                        ip=ip, variables=", ".join(sorted(map(str, voulues))) or tr("aucune")))
             page = self.pages.get(cid)
             if page is not None:
-                details.append(f"adresse : {page.adresse()}")
-            out.append({"id": cid, "produit": spec.product, "liaison": self.LIAISONS[proto],
-                        "etat": self.status.get(cid, ""), "details": details,
+                details.append(tr("adresse : {adresse}").format(adresse=page.adresse()))
+            out.append({"id": cid, "produit": spec.product, "liaison": langues.tr(self.LIAISONS[proto]),
+                        "etat": self.status.get(cid, ""),
+                        "etat_affiche": self.etat_affiche(self.status.get(cid, "")),
+                        "details": details,
                         "instruments": [i.label for i in self.cockpit.instruments.values()
                                         if i.card == cid],
                         "renvoyable": proto in ("serie", "iocp", "iocp_serie")})
@@ -436,7 +483,8 @@ class Engine:
             try:
                 server = self.servers[port] = IocpServer(port).start()
             except OSError as e:
-                self.status[cid] = f"erreur : port {port} indisponible ({e})"
+                self._etat(cid, N_("erreur : port {port} indisponible ({erreur})"), port=port,
+                           erreur=e)
                 return
         if cid not in self._iocp_port:
             self._iocp_port[cid] = port
@@ -444,8 +492,11 @@ class Engine:
                 if hasattr(ctrl, "take_values"):
                     server.set_values(dict(ctrl.values))
         clients = server.clients_for(self._card_variables(cid))
-        self.status[cid] = (f"connectée (port {port}, carte {', '.join(clients)})" if clients
-                            else f"en attente de la carte (serveur IOCP, port {port})")
+        if clients:
+            self._etat(cid, N_("connectée (port {port}, carte {cartes})"), port=port,
+                       cartes=", ".join(clients))
+        else:
+            self._etat(cid, N_("en attente de la carte (serveur IOCP, port {port})"), port=port)
 
     def _card_variables(self, card_id):
         return {v for ctrl in self._card_controls(card_id) for v in getattr(ctrl, "variables", ())}
@@ -467,10 +518,13 @@ class Engine:
         link = self.links.get(cid)
         if link is not None:
             if link.alive or (link.ready and not link.error):
-                self.status[cid] = (f"connectée ({link.path}, {link.banner})" if link.ready
-                                    else f"en attente de la carte ({link.path})")
+                if link.ready:
+                    self._etat(cid, N_("connectée ({chemin}, {presentation})"),
+                               chemin=link.path, presentation=link.banner)
+                else:
+                    self._etat(cid, N_("en attente de la carte ({chemin})"), chemin=link.path)
                 return
-            self.status[cid] = f"perdue : {link.error or 'arrêt'}"
+            self._etat_perdue(cid, link)
             link.stop()
             del self.links[cid]
             # pas de nouvel essai avant 30 s : ouvrir le port redémarre la carte, et ce
@@ -482,20 +536,21 @@ class Engine:
         from ..hw.serial_link import SerialLink
         node = self._serial_node(spec)
         if node is None:
-            self.status[cid] = "non trouvée"
+            self._etat(cid, N_("non trouvée"))
             return
         if node in getattr(self.hub, "reserves", ()):
-            self.status[cid] = f"en attente : carte en cours de programmation ({node})"
+            self._etat(cid, N_("en attente : carte en cours de programmation ({noeud})"),
+                       noeud=node)
             return
         try:
             self.links[cid] = SerialLink(node, spec.vitesse).start()
         except OSError as e:
-            self.status[cid] = f"erreur : {e}"
+            self._etat(cid, N_("erreur : {erreur}"), erreur=e)
             return
         for ctrl in self._card_controls(cid):
             if hasattr(ctrl, "reset_display"):
                 ctrl.reset_display()
-        self.status[cid] = f"en attente de la carte ({node})"
+        self._etat(cid, N_("en attente de la carte ({chemin})"), chemin=node)
 
     def _serial_node(self, spec):
         """Nœud série (/dev/ttyUSB0…) de la puce USB déclarée (VID:PID, et sa prise)."""
@@ -509,11 +564,12 @@ class Engine:
         link = self.iocp_links.get(cid)
         if link is not None:
             if link.alive:
-                wanted = ", ".join(str(v) for v in sorted(link.wanted))
-                self.status[cid] = (f"connectée ({link.path}, variables {wanted or 'aucune'})"
-                                    if link.ready else f"en attente de la carte ({link.path})")
+                if link.ready:
+                    self._etat_variables(cid, link)
+                else:
+                    self._etat(cid, N_("en attente de la carte ({chemin})"), chemin=link.path)
                 return
-            self.status[cid] = f"perdue : {link.error or 'arrêt'}"
+            self._etat_perdue(cid, link)
             link.stop()
             del self.iocp_links[cid]
             self._serial_retry[cid] = time.monotonic() + 10   # ouvrir le port la redémarre
@@ -523,20 +579,21 @@ class Engine:
         from ..hw.iocp_serie import IocpSerie
         node = self._serial_node(spec)
         if node is None:
-            self.status[cid] = "non trouvée"
+            self._etat(cid, N_("non trouvée"))
             return
         if node in getattr(self.hub, "reserves", ()):
-            self.status[cid] = f"en attente : carte en cours de programmation ({node})"
+            self._etat(cid, N_("en attente : carte en cours de programmation ({noeud})"),
+                       noeud=node)
             return
         try:
             link = self.iocp_links[cid] = IocpSerie(node, spec.vitesse).start()
         except (OSError, ValueError) as e:
-            self.status[cid] = f"erreur : {e}"
+            self._etat(cid, N_("erreur : {erreur}"), erreur=e)
             return
         for ctrl in self._card_controls(cid):              # tout envoyer dès qu'elle s'annonce
             if hasattr(ctrl, "take_values"):
                 link.set_values(dict(ctrl.values))
-        self.status[cid] = f"en attente de la carte ({node})"
+        self._etat(cid, N_("en attente de la carte ({chemin})"), chemin=node)
 
     def iocp_inputs(self, card_id, inputs, t):
         """Entrées reçues d'une carte IOCP ([(variable, valeur)]) → ses commandes
@@ -559,8 +616,7 @@ class Engine:
                 self.iocp_inputs(cid, inputs, now)
             if link.restarted:
                 link.restarted = False
-                wanted = ", ".join(str(v) for v in sorted(link.wanted))
-                self.status[cid] = f"connectée ({link.path}, variables {wanted or 'aucune'})"
+                self._etat_variables(cid, link)
 
     def push_serial(self):
         """Trames des commandes des cartes série → leur liaison ; tout renvoyer si la carte
@@ -569,7 +625,8 @@ class Engine:
             controls = list(self._card_controls(cid))
             if link.restarted:
                 link.restarted = False
-                self.status[cid] = f"connectée ({link.path}, {link.banner})"
+                self._etat(cid, N_("connectée ({chemin}, {presentation})"), chemin=link.path,
+                           presentation=link.banner)
                 for ctrl in controls:
                     if hasattr(ctrl, "reset_display"):
                         ctrl.reset_display()
@@ -621,7 +678,7 @@ class Engine:
                 elif ev.kind == "init_failed":
                     self.bus_failed(cid, ev.value)
                 elif ev.kind == "error":
-                    self.status[cid] = f"perdue : {ev.value}"
+                    self._etat(cid, N_("perdue : {erreur}"), erreur=ev.value)
                     self._drop(cid)
                     break
         now = time.monotonic()
@@ -647,7 +704,7 @@ class Engine:
                 try:
                     card.write(frame)
                 except OSError as e:
-                    self.status[cid] = f"erreur d'écriture : {e}"
+                    self._etat(cid, N_("erreur d'écriture : {erreur}"), erreur=e)
         return changes
 
     def carte_du_port(self, port):

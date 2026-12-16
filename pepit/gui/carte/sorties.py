@@ -1,6 +1,7 @@
 """Écrire à la carte : file d'envoi, sorties SIOC, afficheurs, voyants du MCP."""
 
 from ...hw import mastercard
+from ...langues import tr
 
 
 class Sorties:
@@ -21,16 +22,17 @@ class Sorties:
                 value = int(text) if text.lstrip("-").isdigit() else (text or None)
                 self.mcp_out.set_display(name, value)
         except ValueError as e:
-            self._log(f"afficheur : {e}")
+            self._log(tr("afficheur : {erreur}").format(erreur=e))
             return
         self._write(*self.mcp_out.display_frames())
-        self._log("MCP afficheurs : " + "  ".join(
-            f"{n}={f.text() or '-'}" for n, f in self.mcp_fields.items()))
+        self._log(tr("MCP afficheurs : {valeurs}").format(valeurs="  ".join(
+            f"{n}={f.text() or '-'}" for n, f in self.mcp_fields.items())))
 
     def _toggle_mcp_led(self, name, on):
         self.mcp_out.set_led(name, on)
         self._write(self.mcp_out.led_frame())
-        self._log(f"MCP voyant {name} -> {'allumé' if on else 'éteint'}")
+        self._log(tr("MCP voyant {nom} -> {etat}").format(
+            nom=name, etat=tr("allumé") if on else tr("éteint")))
 
     def _all_mcp_leds(self, on):
         for name, b in self.mcp_leds.items():
@@ -39,11 +41,12 @@ class Sorties:
             b.blockSignals(False)
             self.mcp_out.set_led(name, on)
         self._write(self.mcp_out.led_frame())
-        self._log(f"MCP : toutes les LED {'allumées' if on else 'éteintes'}")
+        self._log(tr("MCP : toutes les LED allumées") if on
+                  else tr("MCP : toutes les LED éteintes"))
 
     def _send_digits(self, digits, what):
         self._write(*mastercard.display_reports(digits, ndisplays=self.detected.type.displays))
-        self._log(f"afficheurs : {what}")
+        self._log(tr("afficheurs : {quoi}").format(quoi=what))
 
     def _set_all(self, on, quiet=False):
         """Met toutes les sorties de la carte à 1 (on) ou à 0, un rapport par segment."""
@@ -53,7 +56,8 @@ class Sorties:
         rapports = self.sorties.tout([c.number for c in self.out_cells], on)
         self._write(*(rapport for _seg, rapport in rapports))
         if not quiet:
-            self._log(f"toutes les sorties -> {int(on)}  (segments {[s for s, _ in rapports]})")
+            self._log(tr("toutes les sorties -> {etat}  (segments {segments})").format(
+                etat=int(on), segments=[s for s, _ in rapports]))
 
     def _toggle_output(self, cell):
         turn_on = not cell.on
@@ -63,4 +67,5 @@ class Sorties:
         seg, bits, rapport = self.sorties.changer(cell.number, cell.on)
         self._write(rapport)
         cell.refresh()
-        self._log(f"sortie {cell.number} -> {int(cell.on)}  (segment {seg} = {bits:08b})")
+        self._log(tr("sortie {n} -> {etat}  (segment {seg} = {bits:08b})").format(
+            n=cell.number, etat=int(cell.on), seg=seg, bits=bits))

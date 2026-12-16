@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from .. import langues
+from ..langues import tr
 from .cards import JOYSTICK, UNKNOWN, CardType, classify, maker
 from .hidraw import HidInfo, enumerate_hid
 
@@ -28,15 +30,16 @@ class Detected:
     def label(self):
         if self.known:
             if self.type is JOYSTICK:                   # son vrai nom : « Thrustmaster F16 MFD 2 »
-                return f"{self.info.hid_name} (manette USB)"
+                return tr("{nom} (manette USB)").format(nom=self.info.hid_name)
             if self.type.protocol == "pepit_nano":      # Nano ou D1 mini : selon sa présentation
                 from .nano import LIBELLES, carte_de
-                return self.type.label.replace("Arduino Nano",
-                                               LIBELLES[carte_de(self.info.hid_name)])
-            return self.type.label
+                return langues.tr(self.type.label).replace("Arduino Nano",
+                                                   LIBELLES[carte_de(self.info.hid_name)])
+            return langues.tr(self.type.label)
         if self.maker:
-            return f"{self.maker} {self.info.product} (non prise en charge, écoute seule)"
-        return f"{self.info.hid_name or self.info.product} (inconnu)"
+            return tr("{fabricant} {produit} (non prise en charge, écoute seule)").format(
+                fabricant=self.maker, produit=self.info.product)
+        return tr("{nom} (inconnu)").format(nom=self.info.hid_name or self.info.product)
 
 
 def scan(include_unknown=False, nano=True):
@@ -61,7 +64,7 @@ def _joystick(info, est_joystick=None):
         from .evdev import est_joystick
     if not est_joystick(info.path):
         return None
-    nom = info.hid_name or info.product or f"manette {info.vid_pid}"
+    nom = info.hid_name or info.product or tr("manette {vidpid}").format(vidpid=info.vid_pid)
     return Detected(HidInfo(info.path, nom, "JOYSTICK", info.manufacturer, info.usb_port,
                             info.vid_pid), JOYSTICK)
 

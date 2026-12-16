@@ -5,7 +5,7 @@ pas des promesses : l'ordre peut changer selon vos retours sur le
 [forum](https://avrobb.org/forum/15-pepit). Ce qui est déjà publié est dans
 [CHANGELOG.md](CHANGELOG.md).
 
-Version actuelle : **0.7.1**.
+Version actuelle : **0.8.0**.
 
 ## 0.5 : la fiabilité (faite, 0.5.0)
 
@@ -63,11 +63,11 @@ des fenêtres pour être testée à part.
 - Les plus gros fichiers découpés ; plus de petites pauses qui figent l'interface pendant
   l'envoi de trames.
 
-## 0.8 : Pepit en anglais
+## 0.8 : Pepit en anglais (faite, 0.8.0)
 
-- **L'interface traduisible**, avec une première traduction anglaise ; la langue suit celle
-  du système.
-- Les messages d'erreur des profils traduits aussi.
+- **L'interface traduisible**, avec une traduction anglaise complète ; la langue suit
+  celle du système, ou se choisit dans le menu de l'icône (« Langue »).
+- Les messages d'erreur des profils et la ligne de commande traduits aussi.
 - **Les profils YAML et le dictionnaire des fonctions restent en français** : c'est le
   format des fichiers, le même pour tout le monde, pas une question de langue d'affichage.
 

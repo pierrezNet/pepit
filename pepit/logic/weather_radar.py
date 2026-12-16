@@ -34,6 +34,7 @@ que si l'image en a besoin (pas en OFF, STBY ni TEST).
 import math
 
 from ..hw import radar_card
+from ..langues import tr
 from .controls import Control
 
 LAT = "sim/flightmodel/position/latitude"
@@ -175,18 +176,21 @@ class WeatherRadar(Control):
         self.portee = float(portee)
         self.seuils = tuple(float(s) for s in niveaux)
         if len(self.seuils) != 4 or list(self.seuils) != sorted(self.seuils):
-            raise ValueError(f"{name} : niveaux = 4 seuils croissants (vert, jaune, rouge, magenta)")
+            raise ValueError(tr("{nom} : niveaux = 4 seuils croissants (vert, jaune, rouge, magenta)")
+                             .format(nom=name))
         self.points = int(points)
         self.bouton_mode, self.bouton_portee, self.bouton_tilt = bouton_mode, bouton_portee, bouton_tilt
         self.modes = {int(k): str(v) for k, v in (modes or {}).items()}
         for v in self.modes.values():
             if v not in MODES:
-                raise ValueError(f"{name} : mode {v!r} inconnu ({', '.join(MODES)})")
+                raise ValueError(tr("{nom} : mode {mode} inconnu ({modes})").format(
+                    nom=name, mode=repr(v), modes=", ".join(MODES)))
         self.portees = [None if str(p).lower() == "test" else float(p) for p in (portees or [])]
         self.test = False             # bouton de portée sur TEST : mire
         self.table_tilt = {float(k): float(v) for k, v in (tilt or {}).items()}
         if bouton_tilt and len(self.table_tilt) < 2:
-            raise ValueError(f"{name} : tilt = au moins deux points {{position: degrés}}")
+            raise ValueError(tr("{nom} : tilt = au moins deux points {{position: degrés}}")
+                             .format(nom=name))
         self.ouverture = float(ouverture)
         self.mode = "wx"
         self.tilt = None              # degrés ; None : antenne ignorée (pas de bouton)
@@ -285,9 +289,13 @@ class WeatherRadar(Control):
                 self._trames.append(radar_card.ligne(n, l))
         self._envoyees = montree
         echos = sum(1 for l in self._image for v in l if v)
-        tilt = f", tilt {self.tilt:+.1f}°" if self.tilt is not None else ""
-        portee = "TEST" if self.test else f"portée {self.portee:g} NM"
-        value = f"{NOMS[self.mode]}, {portee}{tilt}, {echos} cellules d'échos"
+        portee = "TEST" if self.test else tr("portée {portee:g} NM").format(portee=self.portee)
+        if self.tilt is not None:
+            value = tr("{mode}, {portee}, tilt {tilt:+.1f}°, {n} cellules d'échos").format(
+                mode=NOMS[self.mode], portee=portee, tilt=self.tilt, n=echos)
+        else:
+            value = tr("{mode}, {portee}, {n} cellules d'échos").format(
+                mode=NOMS[self.mode], portee=portee, n=echos)
         if value != self.value:
             self.value = value
             return value
@@ -299,4 +307,4 @@ class WeatherRadar(Control):
         return out
 
     def describe(self):
-        return f"radar météo, portée {self.portee:g} NM"
+        return tr("radar météo, portée {portee:g} NM").format(portee=self.portee)

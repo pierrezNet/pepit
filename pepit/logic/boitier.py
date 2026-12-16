@@ -30,6 +30,9 @@ datarefs d'X-Plane en toutes lettres. L'accélération et l'échelle viennent du
 « push: {mode: pilote} » change de mode ; « push: suivant », passe au mode suivant.
 """
 
+from ..langues import tr
+
+
 class BoitierError(ValueError):
     pass
 
@@ -42,8 +45,9 @@ def _tourner(ou, valeur, accel):
             isinstance(c, str) for c in valeur):         # deux commandes en toutes lettres
         spec = {"command_up": valeur[0], "command_down": valeur[1]}
     else:
-        raise BoitierError(f"{ou}.turn : une molette du dictionnaire (radio.com1.mhz,"
-                           " pa.cap.molette…) ou deux commandes [sens horaire, sens inverse]")
+        raise BoitierError(tr("{ou}.turn : une molette du dictionnaire (radio.com1.mhz,"
+                              " pa.cap.molette…) ou deux commandes [sens horaire, sens inverse]")
+                           .format(ou=ou))
     if accel is not None:
         spec["accel"] = bool(accel)
     return spec
@@ -54,8 +58,8 @@ def _appuyer(ou, valeur):
         return valeur
     if isinstance(valeur, (list, tuple)) and valeur and all(isinstance(c, str) for c in valeur):
         return list(valeur)
-    raise BoitierError(f"{ou}.push : une commande (du dictionnaire ou d'X-Plane), une liste"
-                       " de commandes, {mode: …} ou « suivant »")
+    raise BoitierError(tr("{ou}.push : une commande (du dictionnaire ou d'X-Plane), une liste"
+                          " de commandes, {{mode: …}} ou « suivant »").format(ou=ou))
 
 
 def developper(nom, spec):
@@ -64,15 +68,16 @@ def developper(nom, spec):
     encodeurs = spec.get("encodeurs") or {}
     modes = spec.get("modes") or {}
     if not isinstance(encodeurs, dict) or not encodeurs:
-        raise BoitierError(f"{nom}.encodeurs : chaque encodeur et ses entrées (enc1: [2, 3, 4])")
+        raise BoitierError(tr("{nom}.encodeurs : chaque encodeur et ses entrées (enc1: [2, 3, 4])")
+                           .format(nom=nom))
     if not isinstance(modes, dict) or not modes:
-        raise BoitierError(f"{nom}.modes : au moins un mode"
-                           " (radio: {{enc2: {{turn: radio.com1.mhz}}}})")
+        raise BoitierError(tr("{nom}.modes : au moins un mode"
+                              " (radio: {{enc2: {{turn: radio.com1.mhz}}}})").format(nom=nom))
     entrees = {}
     for enc, e in encodeurs.items():
         if not isinstance(e, (list, tuple)) or len(e) not in (2, 3):
-            raise BoitierError(f"{nom}.encodeurs.{enc} : deux contacts, puis le poussoir"
-                               " s'il y en a un ([2, 3, 4])")
+            raise BoitierError(tr("{nom}.encodeurs.{encodeur} : deux contacts, puis le poussoir"
+                                  " s'il y en a un ([2, 3, 4])").format(nom=nom, encodeur=enc))
         entrees[str(enc)] = [int(x) for x in e]
     noms_modes = [str(m) for m in modes]
     transitions = int(spec.get("transitions", 4))
@@ -83,10 +88,11 @@ def developper(nom, spec):
             enc = str(enc)
             ou = f"{nom}.modes.{mode}.{enc}"
             if enc not in entrees:
-                raise BoitierError(f"{ou} : encodeur inconnu (encodeurs : {', '.join(entrees)})")
+                raise BoitierError(tr("{ou} : encodeur inconnu (encodeurs : {encodeurs})")
+                                   .format(ou=ou, encodeurs=", ".join(entrees)))
             if not isinstance(actions, dict) or set(actions) - {"turn", "push", "accel"}:
-                raise BoitierError(f"{ou} : « turn » (tourner) et/ou « push » (appuyer),"
-                                   " et « accel » (accélération)")
+                raise BoitierError(tr("{ou} : « turn » (tourner) et/ou « push » (appuyer),"
+                                      " et « accel » (accélération)").format(ou=ou))
             contacts = entrees[enc]
             if "turn" in actions:
                 out[f"{enc}_{mode}"] = {"type": "encoder", "mode": mode,
@@ -94,13 +100,15 @@ def developper(nom, spec):
                                         **_tourner(ou, actions["turn"], actions.get("accel"))}
             if "push" in actions:
                 if len(contacts) < 3:
-                    raise BoitierError(f"{ou}.push : l'encodeur {enc} n'a pas de poussoir")
+                    raise BoitierError(tr("{ou}.push : l'encodeur {encodeur} n'a pas de poussoir")
+                                       .format(ou=ou, encodeur=enc))
                 p = actions["push"]
                 if isinstance(p, dict) or p == "suivant":
                     cible = p.get("mode") if isinstance(p, dict) else "suivant"
                     if cible != "suivant" and str(cible) not in noms_modes:
-                        raise BoitierError(f"{ou}.push : mode inconnu {cible!r} (modes :"
-                                           f" {', '.join(noms_modes)}, ou « suivant »)")
+                        raise BoitierError(tr("{ou}.push : mode inconnu {mode} (modes :"
+                                              " {modes}, ou « suivant »)").format(
+                            ou=ou, mode=repr(cible), modes=", ".join(noms_modes)))
                     changer[mode][contacts[2]] = str(cible)
                 else:
                     out[f"{enc}_appui_{mode}"] = {"type": "commands", "mode": mode,
@@ -108,13 +116,14 @@ def developper(nom, spec):
     controles = {}
     if len(noms_modes) > 1:
         if not any(changer.values()):
-            raise BoitierError(f"{nom} : aucun « push: {{mode: …}} » pour changer de mode")
+            raise BoitierError(tr("{nom} : aucun « push: {{mode: …}} » pour changer de mode")
+                               .format(nom=nom))
         controles["mode"] = {"type": "modes", "modes": noms_modes,
                              "changer": {m: t for m, t in changer.items() if t}}
         if spec.get("leds"):
             controles["mode"]["leds"] = dict(spec["leds"])
     elif any(changer.values()):
-        raise BoitierError(f"{nom} : un seul mode, rien à changer")
+        raise BoitierError(tr("{nom} : un seul mode, rien à changer").format(nom=nom))
     else:                                        # un seul mode : pas de commande « modes »
         for c in out.values():
             c.pop("mode", None)

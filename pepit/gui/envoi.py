@@ -15,6 +15,8 @@ from collections import deque
 
 from PySide6.QtCore import QObject, QTimer
 
+from ..langues import tr
+
 
 class FileEnvoi(QObject):
     def __init__(self, ecrire, erreur, ecart=0.0, parent=None):
@@ -63,6 +65,6 @@ class FileEnvoi(QObject):
                 self._ecrire(trame)
             except OSError as e:
                 self.vider()
-                self._erreur(f"écriture impossible : {e}")
+                self._erreur(tr("écriture impossible : {erreur}").format(erreur=e))
                 return
             self._derniere = time.monotonic()

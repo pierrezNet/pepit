@@ -15,6 +15,8 @@ import threading
 import time
 import tty
 
+from ..langues import tr
+
 VITESSES = {9600: termios.B9600, 19200: termios.B19200, 38400: termios.B38400,
             57600: termios.B57600, 115200: termios.B115200}
 ACK = 0x06
@@ -27,7 +29,8 @@ def ouvrir_port(path, vitesse):
     (TIOCEXCL : une autre ouverture échoue, EBUSY, au lieu de lui voler ses octets) ; rend
     le descripteur. Ouvrir le port redémarre un Arduino (ligne DTR)."""
     if vitesse not in VITESSES:
-        raise ValueError(f"vitesse {vitesse} : {sorted(VITESSES)}")
+        raise ValueError(tr("vitesse {vitesse} : {vitesses}").format(vitesse=vitesse,
+                                                                   vitesses=sorted(VITESSES)))
     fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
     try:
         tty.setraw(fd)
@@ -46,7 +49,8 @@ def ouvrir_port(path, vitesse):
 class SerialLink:
     def __init__(self, path, vitesse=115200, accueil=b"PEPIT"):
         if vitesse not in VITESSES:
-            raise ValueError(f"vitesse {vitesse} : {sorted(VITESSES)}")
+            raise ValueError(tr("vitesse {vitesse} : {vitesses}").format(
+                vitesse=vitesse, vitesses=sorted(VITESSES)))
         self.path, self.vitesse, self.accueil = path, vitesse, accueil
         self.ready = False           # la carte s'est présentée
         self.banner = ""             # sa ligne de présentation
@@ -92,14 +96,14 @@ class SerialLink:
         except BlockingIOError:
             return b""
         if not data:
-            raise OSError("carte débranchée")
+            raise OSError(tr("carte débranchée"))
         return data
 
     def _ecrire(self, data):
         while data:
             _, w, _ = select.select([], [self._fd], [], 1.0)
             if not w:
-                raise OSError("écriture bloquée")
+                raise OSError(tr("écriture bloquée"))
             n = os.write(self._fd, data)
             data = data[n:]
 
@@ -118,7 +122,8 @@ class SerialLink:
         try:
             if not self._attendre_accueil():
                 if not self._stop.is_set():
-                    self.error = f"la carte ne s'est pas présentée ({self.accueil.decode()} attendu)"
+                    self.error = tr("la carte ne s'est pas présentée ({accueil} attendu)").format(
+                        accueil=self.accueil.decode())
                 return
             while not self._stop.is_set():
                 try:

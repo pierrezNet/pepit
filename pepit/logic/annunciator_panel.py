@@ -26,6 +26,7 @@ l'écran (gui/annonces.py) ne fait que les afficher.
 
 from dataclasses import dataclass
 
+from ..langues import tr
 from .controls import Control
 
 COULEURS = {                        # couleur du texte allumé (relevée sur le 146 de Thranda)
@@ -57,16 +58,18 @@ def lire_voyant(spec, indice, ou):
     if isinstance(spec, str):
         spec = {"texte": spec}
     if not isinstance(spec, dict) or not str(spec.get("texte", "")).strip():
-        raise ValueError(f"{ou} : un voyant = {{texte: …, couleur: …}} ou ~ pour une case vide")
+        raise ValueError(tr("{ou} : un voyant = {{texte: …, couleur: …}} ou ~ pour une case vide")
+                         .format(ou=ou))
     inconnus = set(spec) - {"texte", "couleur", "barres", "fleche"}
     if inconnus:
-        raise ValueError(f"{ou} : clés inconnues {sorted(inconnus)}")
+        raise ValueError(tr("{ou} : clés inconnues {cles}").format(ou=ou, cles=sorted(inconnus)))
     couleur = str(spec.get("couleur", "blanc"))
     if couleur not in COULEURS:
-        raise ValueError(f"{ou} : couleur {couleur!r} inconnue ({', '.join(COULEURS)})")
+        raise ValueError(tr("{ou} : couleur {couleur} inconnue ({connues})").format(
+            ou=ou, couleur=repr(couleur), connues=", ".join(COULEURS)))
     barres = int(spec.get("barres", 0))
     if barres not in (0, 1, 2):
-        raise ValueError(f"{ou} : barres = 0, 1 ou 2")
+        raise ValueError(tr("{ou} : barres = 0, 1 ou 2").format(ou=ou))
     lignes = tuple(l.strip() for l in str(spec["texte"]).split("|"))
     return Voyant(lignes, couleur, barres, bool(spec.get("fleche", False)), indice)
 
@@ -82,10 +85,11 @@ class AnnunciatorPanel(Control):
         self.dataref = str(dataref)
         self.colonnes = int(colonnes)
         if self.colonnes < 1:
-            raise ValueError("colonnes : au moins 1")
+            raise ValueError(tr("colonnes : au moins 1"))
         if not voyants:
-            raise ValueError("voyants : la liste est vide")
-        self.cases = [None if v is None else lire_voyant(v, int(premier) + n, f"voyant {n + 1}")
+            raise ValueError(tr("voyants : la liste est vide"))
+        self.cases = [None if v is None else lire_voyant(v, int(premier) + n,
+                                                         tr("voyant {n}").format(n=n + 1))
                       for n, v in enumerate(voyants)]
         self.rangees = -(-len(self.cases) // self.colonnes)
         self.pas = tuple(float(x) for x in pas)
@@ -148,9 +152,11 @@ class AnnunciatorPanel(Control):
         self._etat = etat
         allumes = self.allumes()
         liste = ", ".join(allumes[:LISTE_MAX]) + (", …" if len(allumes) > LISTE_MAX else "")
-        self.value = f"{len(allumes)} allumé(s) : {liste}" if allumes else "tout éteint"
+        self.value = (tr("{n} allumé(s) : {liste}").format(n=len(allumes), liste=liste) if allumes
+                      else tr("tout éteint"))
         return self.value
 
     def describe(self):
         n = sum(1 for v in self.cases if v is not None)
-        return f"panneau d'annonces, {n} voyants ({self.colonnes} colonnes)"
+        return tr("panneau d'annonces, {n} voyants ({colonnes} colonnes)").format(
+            n=n, colonnes=self.colonnes)

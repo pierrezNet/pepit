@@ -12,6 +12,7 @@ Les valeurs sont arrondies à l'entier (IOCP ne transporte que des entiers) ; le
 (hw/iocp.py) ne les renvoie à une carte que si elles changent.
 """
 
+from ..langues import tr
 from .controls import Control
 
 REPORT_EVERY = 1.0       # s : rafraîchissement de l'état affiché
@@ -25,7 +26,7 @@ class IocpOutputs(Control):
         super().__init__(name, [], **kw)
         self.variables = {int(var): ref for var, ref in dict(variables).items()}
         if not self.variables:
-            raise ValueError(f"{name} : au moins une variable IOCP")
+            raise ValueError(tr("{nom} : au moins une variable IOCP").format(nom=name))
         self.scale = float(echelle)
         self.supply, self.threshold = alimentation, float(seuil)
         self.powered = alimentation is None          # sans alimentation déclarée : toujours
@@ -73,8 +74,9 @@ class IocpOutputs(Control):
 
     def summary(self):
         if not self.values:
-            return "en attente des valeurs du simulateur"
+            return tr("en attente des valeurs du simulateur")
         return "  ".join(f"{var} = {v}" for var, v in sorted(self.values.items()))
 
     def describe(self):
-        return f"variables IOCP {', '.join(map(str, sorted(self.variables)))}"
+        return tr("variables IOCP {variables}").format(
+            variables=", ".join(map(str, sorted(self.variables))))

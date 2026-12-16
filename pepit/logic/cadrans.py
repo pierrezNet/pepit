@@ -40,7 +40,9 @@ from pathlib import Path
 
 import yaml
 
+from .. import langues
 from ..chemins import FOURNI
+from ..langues import N_, tr
 from .atmosphere import mach_to_cas
 from .dictionary import is_logical
 
@@ -156,9 +158,9 @@ def _taille(v, ou):
     try:
         w, h = (float(x) for x in v)
     except (TypeError, ValueError):
-        raise CadranError(f"{ou} : taille: [largeur, hauteur] en mm") from None
+        raise CadranError(tr("{ou} : taille: [largeur, hauteur] en mm").format(ou=ou)) from None
     if w <= 0 or h <= 0:
-        raise CadranError(f"{ou} : taille: [largeur, hauteur] en mm, positives")
+        raise CadranError(tr("{ou} : taille: [largeur, hauteur] en mm, positives").format(ou=ou))
     return w, h
 
 
@@ -179,24 +181,27 @@ def _points(v, ou):
     except (TypeError, ValueError):
         points = ()
     if len(points) < 2 or any(p[0] >= q[0] for p, q in zip(points, points[1:])):
-        raise CadranError(f"{ou} : [[valeur, angle], …], au moins deux points, valeurs croissantes")
+        raise CadranError(tr("{ou} : [[valeur, angle], …], au moins deux points, valeurs"
+                             " croissantes").format(ou=ou))
     return points
 
 
-def _dict(v, ou, cles=None, quoi="un tableau"):
+def _dict(v, ou, cles=None, quoi=None):
     if not isinstance(v, dict) or not v:
-        raise CadranError(f"{ou} : {quoi} attendu")
+        raise CadranError(tr("{ou} : {quoi} attendu").format(
+            ou=ou, quoi=tr("un tableau") if quoi is None else quoi))
     if cles is not None:
         inconnues = set(v) - set(cles)
         if inconnues:
-            raise CadranError(f"{ou} : champs inconnus {sorted(inconnues)}"
-                              f" (connus : {', '.join(sorted(cles))})")
+            raise CadranError(tr("{ou} : champs inconnus {inconnus} (connus : {connus})").format(
+                ou=ou, inconnus=sorted(inconnues), connus=", ".join(sorted(cles))))
     return v
 
 
 def _couleur(v, ou):
     if v not in COULEURS:
-        raise CadranError(f"{ou} : couleur {v!r} inconnue (connues : {', '.join(COULEURS)})")
+        raise CadranError(tr("{ou} : couleur {couleur} inconnue (connues : {connues})").format(
+            ou=ou, couleur=repr(v), connues=", ".join(COULEURS)))
     return v
 
 
@@ -208,11 +213,12 @@ def _chiffres(spec, ou):
         try:
             return [(float(v), str(t)) for v, t in spec.items()]
         except (TypeError, ValueError):
-            raise CadranError(f"{ou} : chiffres: {{valeur: texte}}") from None
+            raise CadranError(tr("{ou} : chiffres: {{valeur: texte}}").format(ou=ou)) from None
     try:
         return [(float(v), libelle(float(v))) for v in spec]
     except (TypeError, ValueError):
-        raise CadranError(f"{ou} : chiffres: [valeur, …] ou {{valeur: texte}}") from None
+        raise CadranError(tr("{ou} : chiffres: [valeur, …] ou {{valeur: texte}}").format(
+            ou=ou)) from None
 
 
 # ---------------------------------------------------------------- modèles
@@ -243,17 +249,20 @@ class Modele:
         self.dossier = Path(dossier) if dossier is not None else CADRANS_DIR
         inconnus = set(reglages) - set(self.REGLAGES)
         if inconnus:
-            connus = ", ".join(sorted(self.REGLAGES)) or "aucun"
-            raise CadranError(f"{ou} : réglages inconnus {sorted(inconnus)} pour le dessin"
-                              f" « {self.dessin} » (connus : {connus})")
+            connus = ", ".join(sorted(self.REGLAGES)) or tr("aucun")
+            raise CadranError(tr("{ou} : réglages inconnus {inconnus} pour le dessin"
+                                 " « {dessin} » (connus : {connus})").format(
+                ou=ou, inconnus=sorted(inconnus), dessin=self.dessin, connus=connus))
         manque = [k for k, v in self.REGLAGES.items() if v is REQUIS and k not in reglages]
         if manque:
-            raise CadranError(f"{ou} : le dessin « {self.dessin} » demande {', '.join(manque)}")
+            raise CadranError(tr("{ou} : le dessin « {dessin} » demande {reglages}").format(
+                ou=ou, dessin=self.dessin, reglages=", ".join(manque)))
         self.r = {**self.REGLAGES, **reglages}
         self.taille = self.TAILLE
         if not self.PROPRE:
             if taille is None:
-                raise CadranError(f"{ou} : taille: [largeur, hauteur] en mm (dessin « {self.dessin} »)")
+                raise CadranError(tr("{ou} : taille: [largeur, hauteur] en mm (dessin"
+                                     " « {dessin} »)").format(ou=ou, dessin=self.dessin))
             self.taille = _taille(taille, ou)
         self.preparer()
         self._essai = dict(self.ESSAI)
@@ -274,7 +283,8 @@ class Modele:
 
 class Horizon(Modele):
     dessin = "horizon"
-    resume = "horizon artificiel : assiette, inclinaison, directeur de vol, glide, localizer, bille"
+    resume = N_("horizon artificiel : assiette, inclinaison, directeur de vol, glide, localizer,"
+                " bille")
     TAILLE = (127.0, 133.0)
     ENTREES = {"assiette": L, "inclinaison": A, "derapage": L, "fd_assiette": L,
                "fd_inclinaison": L, "fd_mode": B, "glide": L, "glide_affiche": B,
@@ -297,7 +307,8 @@ class Horizon(Modele):
 
 class Anemometre(Modele):
     dessin = "anemometre"
-    resume = "anémomètre à deux échelles (extérieure, intérieure), anneau Mach, index de consigne"
+    resume = N_("anémomètre à deux échelles (extérieure, intérieure), anneau Mach, index de"
+                " consigne")
     TAILLE = (83.0, 83.0)
     ENTREES = {"vitesse": L, "consigne": L, "altitude": B}
     REGLAGES = {"echelle": REQUIS, "butee": None, "exterieure": REQUIS, "interieure": REQUIS,
@@ -313,7 +324,7 @@ class Anemometre(Modele):
             spec = _dict(self.r[nom], f"{ou}.{nom}", ("de", "a", "graduations", "chiffres"))
             de, a = (float(spec.get(k, 0)) for k in ("de", "a"))
             petit, grand = _nombres(spec.get("graduations"), 2, f"{ou}.{nom}.graduations",
-                                    "graduations: [petite, grande]")
+                                    tr("graduations: [petite, grande]"))
             chiffres = _chiffres(spec.get("chiffres"), f"{ou}.{nom}.chiffres") or []
             valeurs = {v for v, _ in chiffres}
             self.echelles.append({
@@ -326,7 +337,7 @@ class Anemometre(Modele):
             spec = _dict(mach, f"{ou}.mach", ("de", "a", "secteur"))
             self.mach = (float(spec.get("de", 0.4)), float(spec.get("a", 0.8)),
                          _nombres(spec.get("secteur", (0, 360)), 2, f"{ou}.mach.secteur",
-                                  "secteur: [de, à] en degrés"))
+                                  tr("secteur: [de, à] en degrés")))
 
     def etat(self, v, connecte):
         anneau = []
@@ -342,7 +353,8 @@ class Anemometre(Modele):
 
 class Hsi(Modele):
     dessin = "hsi"
-    resume = "HSI : rose, flèche de route et barre d'écart, TO/FROM, index de cap, glide, MILES, GND SPEED"
+    resume = N_("HSI : rose, flèche de route et barre d'écart, TO/FROM, index de cap, glide,"
+                " MILES, GND SPEED")
     TAILLE = (127.0, 133.0)
     ENTREES = {"cap": A, "route": A, "consigne": A, "ecart": L, "ecart_affiche": B,
                "vers": B, "glide": L, "glide_affiche": B, "miles": B, "miles_recu": B,
@@ -364,7 +376,7 @@ class Hsi(Modele):
 
 class Rmi(Modele):
     dessin = "rmi"
-    resume = "RMI : rose tournante, aiguilles simple et double, compteurs DME-1 et DME-2"
+    resume = N_("RMI : rose tournante, aiguilles simple et double, compteurs DME-1 et DME-2")
     TAILLE = (83.0, 100.0)
     ENTREES = {"cap": A, "aiguille1": A, "aiguille2": A, "dme1": B, "dme1_recu": B,
                "dme2": B, "dme2_recu": B}
@@ -375,7 +387,8 @@ class Rmi(Modele):
     def preparer(self):
         libelles = self.r["libelles"]
         if not isinstance(libelles, list) or len(libelles) != 2:
-            raise CadranError(f"{self.ou} : libelles: [aiguille simple, aiguille double]")
+            raise CadranError(tr("{ou} : libelles: [aiguille simple, aiguille double]").format(
+                ou=self.ou))
         self.libelles = tuple(str(x) for x in libelles)
 
     def etat(self, v, connecte):
@@ -387,7 +400,7 @@ class Rmi(Modele):
 
 class Radioaltimetre(Modele):
     dessin = "radioaltimetre"
-    resume = "radioaltimètre à chiffres : hauteur, DH affichée, voyant DH"
+    resume = N_("radioaltimètre à chiffres : hauteur, DH affichée, voyant DH")
     TAILLE = (51.0, 24.0)
     ENTREES = {"hauteur": B, "dh": B, "allume": B}
     REGLAGES = {"maximum": 2500, "pas": 1}
@@ -416,7 +429,8 @@ class Cadran(Modele):
           - {texte: BRAKE, position: [0, -0.35], taille: 2.8}
     """
     dessin = "cadran"
-    resume = "cadran rond générique : échelles, aiguilles et inscriptions décrites dans le YAML"
+    resume = N_("cadran rond générique : échelles, aiguilles et inscriptions décrites dans le"
+                " YAML")
     PROPRE = False
     REGLAGES = {"echelles": REQUIS, "aiguilles": REQUIS, "textes": []}
 
@@ -430,7 +444,7 @@ class Cadran(Modele):
             ticks = []
             if spec.get("graduations") is not None:
                 petit, grand = _nombres(spec["graduations"], 2, f"{o}.graduations",
-                                        "graduations: [petite, grande]")
+                                        tr("graduations: [petite, grande]"))
                 ticks = [(angle_echelle(points, x), longue)
                          for x, longue in graduations(points[0][0], points[-1][0], petit, grand)]
             chiffres = [(angle_echelle(points, x), t)
@@ -441,16 +455,17 @@ class Cadran(Modele):
             o = f"{ou}.aiguilles.{entree}"
             if isinstance(spec, str):
                 spec = {"echelle": spec}
-            spec = _dict(spec, o, ("echelle", "couleur"), "une échelle")
+            spec = _dict(spec, o, ("echelle", "couleur"), tr("une échelle"))
             if spec.get("echelle") not in self.echelles:
-                raise CadranError(f"{o} : échelle {spec.get('echelle')!r} inconnue"
-                                  f" (connues : {', '.join(self.echelles)})")
+                raise CadranError(tr("{ou} : échelle {echelle} inconnue (connues : {connues})")
+                                  .format(ou=o, echelle=repr(spec.get('echelle')),
+                                          connues=", ".join(self.echelles)))
             self.aiguilles[str(entree)] = (spec["echelle"], _couleur(spec.get("couleur", "blanc"), o))
         self.textes = []
         for i, t in enumerate(self.r["textes"] or []):
             o = f"{ou}.textes[{i}]"
             t = _dict(t, o, ("texte", "position", "taille", "couleur", "gras"), "{texte:, position:}")
-            x, y = _nombres(t.get("position"), 2, o, "position: [x, y], de -1 à 1")
+            x, y = _nombres(t.get("position"), 2, o, tr("position: [x, y], de -1 à 1"))
             self.textes.append({"texte": str(t.get("texte", "")), "x": x, "y": y,
                                 "taille": float(t.get("taille", 3.0)),
                                 "couleur": _couleur(t.get("couleur", "blanc"), o),
@@ -477,7 +492,7 @@ class Colonnes(Modele):
         titre: VIBN
     """
     dessin = "colonnes"
-    resume = "échelles verticales à index (une par entrée), décrites dans le YAML"
+    resume = N_("échelles verticales à index (une par entrée), décrites dans le YAML")
     PROPRE = False
     REGLAGES = {"echelle": REQUIS, "colonnes": REQUIS, "titre": ""}
 
@@ -486,9 +501,9 @@ class Colonnes(Modele):
         spec = _dict(self.r["echelle"], f"{ou}.echelle", ("de", "a", "graduations", "chiffres"))
         self.de, self.a = float(spec.get("de", 0)), float(spec.get("a", 1))
         if self.a <= self.de:
-            raise CadranError(f"{ou}.echelle : « a » doit dépasser « de »")
+            raise CadranError(tr("{ou}.echelle : « a » doit dépasser « de »").format(ou=ou))
         petit, grand = _nombres(spec.get("graduations"), 2, f"{ou}.echelle.graduations",
-                                "graduations: [petite, grande]")
+                                tr("graduations: [petite, grande]"))
         chiffres = dict(_chiffres(spec.get("chiffres"), f"{ou}.echelle.chiffres") or [])
         self.graduations = [((x - self.de) / (self.a - self.de), longue,
                              chiffres.get(x, libelle(x) if longue and not chiffres else None))
@@ -532,7 +547,7 @@ class Voyants(Modele):
     """
     dessin = "voyants"
     NUIT = True                   # un voyant allumé brille autant la nuit
-    resume = "voyants d'annonce, entiers ou partagés en deux, comme le panneau d'annonces"
+    resume = N_("voyants d'annonce, entiers ou partagés en deux, comme le panneau d'annonces")
     REGLAGES = {"colonnes": REQUIS, "pas": [11.0, 11.0], "entourage": 0.0, "voyants": REQUIS}
     CADRE = 2.0                   # mm de boîtier autour des voyants
     JOINT = (1.5, 1.3)            # mm entre deux faces (comme le panneau d'annonces)
@@ -543,8 +558,8 @@ class Voyants(Modele):
         ou = self.ou
         colonnes = self.r["colonnes"]
         if not isinstance(colonnes, int) or isinstance(colonnes, bool) or colonnes < 1:
-            raise CadranError(f"{ou} : colonnes: <nombre de voyants par rangée>")
-        pas = _nombres(self.r["pas"], 2, f"{ou}.pas", "pas: [largeur, hauteur] en mm")
+            raise CadranError(tr("{ou} : colonnes: <nombre de voyants par rangée>").format(ou=ou))
+        pas = _nombres(self.r["pas"], 2, f"{ou}.pas", tr("pas: [largeur, hauteur] en mm"))
         voyants = self.r["voyants"]
         if not isinstance(voyants, list) or not voyants:
             raise CadranError(f"{ou} : voyants: [{{texte:, couleur:, entree:}}, …]")
@@ -554,14 +569,15 @@ class Voyants(Modele):
                          "{texte:, couleur:, entree:}")
             texte, entree = str(spec.get("texte") or "").strip(), spec.get("entree")
             if not texte or not isinstance(entree, str) or not entree:
-                raise CadranError(f"{o} : texte: et entree: (le nom de la valeur qui"
-                                  " l'allume, voir entrees:)")
+                raise CadranError(tr("{ou} : texte: et entree: (le nom de la valeur qui"
+                                     " l'allume, voir entrees:)").format(ou=o))
             couleur = str(spec.get("couleur", "blanc"))
             if couleur not in COULEURS:
-                raise CadranError(f"{o} : couleur {couleur!r} inconnue ({', '.join(COULEURS)})")
+                raise CadranError(tr("{ou} : couleur {couleur} inconnue ({connues})").format(
+                    ou=o, couleur=repr(couleur), connues=", ".join(COULEURS)))
             barres = spec.get("barres", 0)
             if barres not in (0, 1, 2):
-                raise CadranError(f"{o} : barres: 0, 1 (à gauche) ou 2")
+                raise CadranError(tr("{ou} : barres: 0, 1 (à gauche) ou 2").format(ou=o))
             return Legende(tuple(l.strip() for l in texte.split("|")), COULEURS[couleur],
                            barres, bool(spec.get("fleche", False)), entree)
 
@@ -580,10 +596,11 @@ class Voyants(Modele):
         self.colonnes, self.pas = colonnes, pas
         self.taille = (colonnes * pas[0] + 2 * self.CADRE, rangees * pas[1] + 2 * self.CADRE)
         e = _nombres([self.r["entourage"] or 0], 1, f"{ou}.entourage",
-                     "entourage: <épaisseur du cadre en mm>")[0]
+                     tr("entourage: <épaisseur du cadre en mm>"))[0]
         self.face = (pas[0] - self.JOINT[0] - 2 * e, pas[1] - self.JOINT[1] - 2 * e)
         if e < 0 or min(self.face) < 3:
-            raise CadranError(f"{ou} : entourage: trop épais pour un pas de {pas[0]} × {pas[1]} mm")
+            raise CadranError(tr("{ou} : entourage: trop épais pour un pas de {largeur} ×"
+                                 " {hauteur} mm").format(ou=ou, largeur=pas[0], hauteur=pas[1]))
         self.entourage = e
         noms = [l.entree for c in self.cases if c for l in c if l]
         self.ENTREES = {e: B for e in noms}
@@ -725,11 +742,12 @@ def format_texte(spec, ou):
             mots = ()
         if mots:
             return mots
-        raise CadranError(f"{ou} : texte: {{valeur: mot, …}}, par exemple {{0: VOR, 1: ADF}}")
+        raise CadranError(tr("{ou} : texte: {{valeur: mot, …}}, par exemple {{0: VOR, 1: ADF}}")
+                          .format(ou=ou))
     m = re.fullmatch(r"(0+)(?:\.(0+))?", str(spec)) if isinstance(spec, str) else None
     if not m:
-        raise CadranError(f'{ou} : texte: "0.0", un 0 par chiffre ("000" → 007, "0.0" → 12.4,'
-                          ' "0" → 245)')
+        raise CadranError(tr('{ou} : texte: "0.0", un 0 par chiffre ("000" → 007, "0.0" → 12.4,'
+                             ' "0" → 245)').format(ou=ou))
     return len(m.group(1)), len(m.group(2) or "")
 
 
@@ -788,7 +806,8 @@ class Svg(Modele):
     fichier et le découpe en calques (XML) ; panel/cadrans.py les dessine."""
     dessin = "svg"
     NUIT = True
-    resume = "dessin SVG (Inkscape…) : le fond est fixe, les éléments nommés tournent, glissent ou s'allument"
+    resume = N_("dessin SVG (Inkscape…) : le fond est fixe, les éléments nommés tournent,"
+                " glissent ou s'allument")
     REGLAGES = {"svg": REQUIS, "mouvements": REQUIS, "dessus": None, "eclaires": [],
                 "ombre": [], "fenetres": {}}
 
@@ -798,18 +817,22 @@ class Svg(Modele):
         if not chemin.is_absolute():
             chemin = self.dossier / chemin
         if not chemin.is_file():
-            raise CadranError(f"{ou} : fichier SVG introuvable : {chemin}")
+            raise CadranError(tr("{ou} : fichier SVG introuvable : {chemin}").format(
+                ou=ou, chemin=chemin))
         try:
             racine = ET.parse(chemin).getroot()
         except ET.ParseError as e:
-            raise CadranError(f"{ou} : {chemin.name} n'est pas un SVG lisible ({e})") from None
+            raise CadranError(tr("{ou} : {fichier} n'est pas un SVG lisible ({erreur})").format(
+                ou=ou, fichier=chemin.name, erreur=e)) from None
         if _local(racine.tag) != "svg":
-            raise CadranError(f"{ou} : {chemin.name} n'est pas un fichier SVG")
+            raise CadranError(tr("{ou} : {fichier} n'est pas un fichier SVG").format(
+                ou=ou, fichier=chemin.name))
         boite = [float(x) for x in (racine.get("viewBox") or "").replace(",", " ").split()]
         largeur, hauteur = longueur_mm(racine.get("width")), longueur_mm(racine.get("height"))
         if len(boite) != 4:
             if largeur is None or hauteur is None:
-                raise CadranError(f"{ou} : {chemin.name} : ni viewBox ni largeur et hauteur")
+                raise CadranError(tr("{ou} : {fichier} : ni viewBox ni largeur et hauteur")
+                                  .format(ou=ou, fichier=chemin.name))
             boite = [0.0, 0.0, largeur / UNITES["px"], hauteur / UNITES["px"]]
         if largeur is None or hauteur is None:      # sans unités : 1 unité = 1 px
             largeur, hauteur = boite[2] * UNITES["px"], boite[3] * UNITES["px"]
@@ -820,7 +843,8 @@ class Svg(Modele):
         ids = {el.get("id") for el in racine.iter() if el.get("id")}
         dessus = self.r["dessus"]
         if dessus is not None and dessus not in ids:
-            raise CadranError(f"{ou} : dessus: aucun élément d'id « {dessus} » dans {chemin.name}")
+            raise CadranError(tr("{ou} : dessus: aucun élément d'id « {id} » dans {fichier}")
+                              .format(ou=ou, id=dessus, fichier=chemin.name))
         self.mouvements = []
         if not isinstance(self.r["mouvements"], list) or not self.r["mouvements"]:
             raise CadranError(f"{ou} : mouvements: [{{element:, entree:, rotation: …}}, …]")
@@ -833,52 +857,62 @@ class Svg(Modele):
             element, entree = m.get("element"), m.get("entree")
             if element not in ids:
                 proches = difflib.get_close_matches(str(element), sorted(ids), n=3)
-                raise CadranError(f"{o} : aucun élément d'id « {element} » dans {chemin.name}"
-                                  + (f" (vouliez-vous {', '.join(proches)} ?)" if proches else ""))
+                raise CadranError(
+                    tr("{ou} : aucun élément d'id « {id} » dans {fichier} (vouliez-vous"
+                       " {proches} ?)").format(ou=o, id=element, fichier=chemin.name,
+                                               proches=", ".join(proches)) if proches else
+                    tr("{ou} : aucun élément d'id « {id} » dans {fichier}").format(
+                        ou=o, id=element, fichier=chemin.name))
             if element == dessus:
-                raise CadranError(f"{o} : « {element} » est le calque du dessus, il ne bouge pas")
+                raise CadranError(tr("{ou} : « {id} » est le calque du dessus, il ne bouge pas")
+                                  .format(ou=o, id=element))
             if not isinstance(entree, str) or not entree:
-                raise CadranError(f"{o} : entree: <nom>, le nom de la valeur lue (voir entrees:)")
+                raise CadranError(tr("{ou} : entree: <nom>, le nom de la valeur lue (voir"
+                                     " entrees:)").format(ou=o))
             sortes = [k for k in ("rotation", "translation", "visible", "texte") if k in m]
             if len(sortes) != 1:
-                raise CadranError(f"{o} : un seul de rotation, translation, visible, texte")
+                raise CadranError(tr("{ou} : un seul de rotation, translation, visible, texte")
+                                  .format(ou=o))
             sorte = sortes[0]
             if sorte == "rotation":
                 points = _points(m["rotation"], f"{o}.rotation")
                 pivot = _nombres(m.get("pivot", (largeur / 2, hauteur / 2)), 2, f"{o}.pivot",
-                                 "pivot: [x, y] en mm dans le document")
+                                 tr("pivot: [x, y] en mm dans le document"))
             elif sorte == "translation":
                 try:
                     points = tuple((float(v), float(d[0]), float(d[1])) for v, d in m["translation"])
                 except (TypeError, ValueError, IndexError):
                     points = ()
                 if len(points) < 2 or any(p[0] >= q[0] for p, q in zip(points, points[1:])):
-                    raise CadranError(f"{o}.translation : [[valeur, [dx, dy]], …] en mm, au moins"
-                                      " deux points, valeurs croissantes")
+                    raise CadranError(tr("{ou}.translation : [[valeur, [dx, dy]], …] en mm, au"
+                                         " moins deux points, valeurs croissantes").format(ou=o))
                 pivot = (0.0, 0.0)
             elif sorte == "texte":
                 points, pivot = format_texte(m["texte"], f"{o}.texte"), (0.0, 0.0)
                 el = next(e for e in racine.iter() if e.get("id") == element)
                 if not any(_local(n.tag) == "text" for n in el.iter()):
-                    raise CadranError(f"{o} : texte: « {element} » ne contient pas de texte"
-                                      " (outil Texte d'Inkscape)")
+                    raise CadranError(tr("{ou} : texte: « {id} » ne contient pas de texte"
+                                         " (outil Texte d'Inkscape)").format(ou=o, id=element))
             elif m["visible"] == "absent":
                 points, pivot = None, (0.0, 0.0)
             else:
-                points = _nombres(m["visible"], 2, f"{o}.visible", "visible: [de, à] ou absent")
+                points = _nombres(m["visible"], 2, f"{o}.visible",
+                                  tr("visible: [de, à] ou absent"))
                 pivot = (0.0, 0.0)
             chiffre = m.get("chiffre")
             if chiffre is not None:
                 n = sum(points) if sorte == "texte" and not isinstance(points[0], tuple) else 0
                 if not isinstance(chiffre, int) or isinstance(chiffre, bool) \
                         or not 1 <= chiffre <= n:
-                    raise CadranError(f'{o} : chiffre: 1 à {n}, avec texte: "000.0"' if n else
-                                      f'{o} : chiffre: va avec texte: "000.0"')
+                    raise CadranError(
+                        tr('{ou} : chiffre: 1 à {n}, avec texte: "000.0"').format(ou=o, n=n) if n
+                        else tr('{ou} : chiffre: va avec texte: "000.0"').format(ou=o))
             repos = m.get("repos")
             if repos is not None:
                 if sorte == "visible" and points is None:
-                    raise CadranError(f"{o} : repos: ne sert pas avec visible: absent")
-                repos = _nombres([repos], 1, f"{o}.repos", "repos: <valeur sans X-Plane>")[0]
+                    raise CadranError(tr("{ou} : repos: ne sert pas avec visible: absent")
+                                      .format(ou=o))
+                repos = _nombres([repos], 1, f"{o}.repos", tr("repos: <valeur sans X-Plane>"))[0]
             if m.get("cyclique"):
                 cycliques.add(entree)
             self.mouvements.append(Mouvement(element, entree, sorte, points, pivot, repos,
@@ -888,10 +922,12 @@ class Svg(Modele):
         self.elements = set(self.mobiles) | ({dessus} if dessus else set())
         eclaires = self.r["eclaires"] or []
         if not isinstance(eclaires, list) or not all(isinstance(e, str) for e in eclaires):
-            raise CadranError(f"{ou} : eclaires: [id, …], les éléments que la lampe éclaire")
+            raise CadranError(tr("{ou} : eclaires: [id, …], les éléments que la lampe éclaire")
+                              .format(ou=ou))
         absents = [e for e in eclaires if e not in ids]
         if absents:
-            raise CadranError(f"{ou} : eclaires: aucun élément d'id {absents} dans {chemin.name}")
+            raise CadranError(tr("{ou} : eclaires: aucun élément d'id {ids} dans {fichier}")
+                              .format(ou=ou, ids=absents, fichier=chemin.name))
         ombre = self.r["ombre"] or []
         if isinstance(ombre, list):
             ombre = dict.fromkeys(ombre, 1.0)
@@ -901,22 +937,24 @@ class Svg(Modele):
         except (TypeError, ValueError):
             ombre = None
         if ombre is None or len(ombre) != len(self.r["ombre"]):
-            raise CadranError(f"{ou} : ombre: [id, …] (dans l'ombre) ou {{id: part d'ombre de 0"
-                              " à 1}, ce que les projecteurs n'atteignent pas")
+            raise CadranError(tr("{ou} : ombre: [id, …] (dans l'ombre) ou {{id: part d'ombre de 0"
+                                 " à 1}}, ce que les projecteurs n'atteignent pas").format(ou=ou))
         absents = [e for e in ombre if e not in ids]
         if absents:
-            raise CadranError(f"{ou} : ombre: aucun élément d'id {absents} dans {chemin.name}")
+            raise CadranError(tr("{ou} : ombre: aucun élément d'id {ids} dans {fichier}")
+                              .format(ou=ou, ids=absents, fichier=chemin.name))
         self.fenetres = {}
         fenetres = self.r["fenetres"] or {}
         if not isinstance(fenetres, dict):
-            raise CadranError(f"{ou} : fenetres: {{element: [x, y, rayon]}}")
+            raise CadranError(tr("{ou} : fenetres: {{element: [x, y, rayon]}}").format(ou=ou))
         for el, forme in fenetres.items():
             if el not in self.mobiles:
-                raise CadranError(f"{ou} : fenetres: « {el} » n'est pas un élément qui bouge"
-                                  f" (connus : {', '.join(self.mobiles)})")
+                raise CadranError(tr("{ou} : fenetres: « {id} » n'est pas un élément qui bouge"
+                                     " (connus : {connus})").format(
+                    ou=ou, id=el, connus=", ".join(self.mobiles)))
             n = len(forme) if isinstance(forme, list) else 0
             self.fenetres[el] = _nombres(forme, 4 if n == 4 else 3, f"{ou}.fenetres.{el}",
-                                         "[x, y, rayon] ou [x, y, largeur, hauteur] en mm")
+                                         tr("[x, y, rayon] ou [x, y, largeur, hauteur] en mm"))
         # calques, dans l'ordre du document (le premier dessous) : les morceaux fixes
         # (« #0 », « #1 »…) entre les éléments qui bougent ; le dessus en dernier
         self.ordre, self.calques, self.lueurs = [], {}, {}
@@ -1126,8 +1164,8 @@ def load_base(folder=CADRANS_DIR):
             data = yaml.safe_load(f) or {}
         for nom, entree in (data.get("cadrans") or {}).items():
             if nom in out:
-                raise CadranError(f"cadrans/{path.name} : cadran « {nom} » déjà dans"
-                                  f" {out[nom][1]}")
+                raise CadranError(tr("{fichier} : cadran « {cadran} » déjà dans {autre}").format(
+                    fichier=f"cadrans/{path.name}", cadran=nom, autre=out[nom][1]))
             out[str(nom)] = (entree, f"cadrans/{path.name}")
     return out
 
@@ -1148,20 +1186,25 @@ class Catalogue:
 
     def extend(self, cadrans, where, dossier=None):
         for nom, entree in cadrans.items():
-            ou = f"{where} : cadran « {nom} »"
+            ou = tr("{ou} : cadran « {cadran} »").format(ou=where, cadran=nom)
             modele = self._modele(entree, {}, ou, dossier)
             entrees = entree.get("entrees") or {}
             if not isinstance(entrees, dict):
-                raise CadranError(f"{ou} : entrees: {{nom: fonction}} attendu")
+                raise CadranError(tr("{ou} : entrees: {{nom: fonction}} attendu").format(ou=ou))
             inconnues = set(entrees) - set(modele.entrees())
             manque = [e for e in modele.entrees() if e not in entrees]
             if inconnues or manque:
-                raise CadranError(
-                    f"{ou} : entrées" + (f" inconnues {sorted(inconnues)}" if inconnues else "")
-                    + (" ;" if inconnues and manque else "")
-                    + (f" manquantes {manque}" if manque else "")
-                    + f" (le dessin « {entree['dessin']} » lit : {', '.join(modele.entrees())} ;"
-                    " null pour une entrée non branchée)")
+                if inconnues and manque:
+                    quoi = tr("entrées inconnues {inconnues} ; manquantes {manque}")
+                elif inconnues:
+                    quoi = tr("entrées inconnues {inconnues}")
+                else:
+                    quoi = tr("entrées manquantes {manque}")
+                quoi = quoi.format(inconnues=sorted(inconnues), manque=manque)
+                raise CadranError(tr("{ou} : {erreur} (le dessin « {dessin} » lit : {entrees} ;"
+                                     " null pour une entrée non branchée)").format(
+                    ou=ou, erreur=quoi, dessin=entree['dessin'],
+                    entrees=", ".join(modele.entrees())))
             self.cadrans[str(nom)] = dict(entree)
             self.modeles[str(nom)] = modele
             self.origine[str(nom)] = where
@@ -1170,59 +1213,67 @@ class Catalogue:
     @staticmethod
     def _modele(entree, surcharge, ou, dossier=None):
         if not isinstance(entree, dict):
-            raise CadranError(f"{ou} : il faut des champs (dessin, entrees…)")
+            raise CadranError(tr("{ou} : il faut des champs (dessin, entrees…)").format(ou=ou))
         dessin = entree.get("dessin")
         if dessin not in MODELES:
-            raise CadranError(f"{ou} : dessin {dessin!r} inconnu (connus : {', '.join(MODELES)})")
+            raise CadranError(tr("{ou} : dessin {dessin} inconnu (connus : {connus})").format(
+                ou=ou, dessin=repr(dessin), connus=", ".join(MODELES)))
         cls = MODELES[dessin]
         inconnus = set(entree) - CHAMPS - set(cls.REGLAGES)
         if inconnus:
-            raise CadranError(f"{ou} : champs inconnus {sorted(inconnus)} (connus :"
-                              f" {', '.join(sorted(CHAMPS | set(cls.REGLAGES)))})")
+            raise CadranError(tr("{ou} : champs inconnus {inconnus} (connus : {connus})").format(
+                ou=ou, inconnus=sorted(inconnus), connus=", ".join(sorted(CHAMPS | set(cls.REGLAGES)))))
         reglages = {k: v for k, v in entree.items() if k in cls.REGLAGES}
         reglages.update(surcharge)
         modele = cls(reglages, ou, None if cls.PROPRE else entree.get("taille"), dossier)
         essai = entree.get("essai") or {}
         if not isinstance(essai, dict) or set(essai) - set(modele.entrees()):
-            raise CadranError(f"{ou} : essai: {{entrée: valeur}}, entrées parmi"
-                              f" {', '.join(modele.entrees())}")
+            raise CadranError(tr("{ou} : essai: {{entrée: valeur}}, entrées parmi {entrees}")
+                              .format(ou=ou, entrees=", ".join(modele.entrees())))
         modele._essai.update(essai)
         return modele
 
     def entree(self, nom, ou):
         if nom not in self.cadrans:
             proches = difflib.get_close_matches(str(nom), self.cadrans, n=3)
-            aide = f" (vouliez-vous {', '.join(proches)} ?)" if proches else ""
-            raise CadranError(f"{ou} : cadran « {nom} » absent du catalogue{aide}")
+            if proches:
+                raise CadranError(tr("{ou} : cadran « {cadran} » absent du catalogue (vouliez-vous"
+                                     " {proches} ?)").format(ou=ou, cadran=nom,
+                                                             proches=", ".join(proches)))
+            raise CadranError(tr("{ou} : cadran « {cadran} » absent du catalogue").format(
+                ou=ou, cadran=nom))
         return self.cadrans[nom]
 
     def poser(self, nom, spec, dictionary, ou):
         """Un cadran de la planche : {cadran:, position: [x, y], taille:, entrees:, et les
         réglages du modèle à changer} → Pose, entrées résolues en datarefs."""
         if not isinstance(spec, dict) or "cadran" not in spec:
-            raise CadranError(f"{ou} : {{cadran: <nom au catalogue>, position: [x, y]}} attendu")
+            raise CadranError(tr("{ou} : {{cadran: <nom au catalogue>, position: [x, y]}} attendu")
+                              .format(ou=ou))
         entree = self.entree(spec["cadran"], ou)
         cls = MODELES[entree["dessin"]]
         inconnus = set(spec) - CHAMPS_POSE - set(cls.REGLAGES)
         if inconnus:
-            raise CadranError(f"{ou} : champs inconnus {sorted(inconnus)} (connus :"
-                              f" {', '.join(sorted(CHAMPS_POSE | set(cls.REGLAGES)))})")
+            raise CadranError(tr("{ou} : champs inconnus {inconnus} (connus : {connus})").format(
+                ou=ou, inconnus=sorted(inconnus),
+                connus=", ".join(sorted(CHAMPS_POSE | set(cls.REGLAGES)))))
         surcharge = {k: v for k, v in spec.items() if k in cls.REGLAGES}
         modele = self._modele(entree, surcharge, ou, self.dossiers.get(spec["cadran"])) \
             if surcharge else self.modeles[spec["cadran"]]
         branchements = dict(entree.get("entrees") or {})
         autres = spec.get("entrees") or {}
         if not isinstance(autres, dict) or set(autres) - set(modele.entrees()):
-            raise CadranError(f"{ou} : entrees: {{entrée: fonction}}, entrées parmi"
-                              f" {', '.join(modele.entrees())}")
+            raise CadranError(tr("{ou} : entrees: {{entrée: fonction}}, entrées parmi {entrees}")
+                              .format(ou=ou, entrees=", ".join(modele.entrees())))
         branchements.update(autres)
         essai = spec.get("essai") or {}
         if not isinstance(essai, dict) or set(essai) - set(modele.entrees()):
-            raise CadranError(f"{ou} : essai: {{entrée: valeur}}, entrées parmi"
-                              f" {', '.join(modele.entrees())}")
+            raise CadranError(tr("{ou} : essai: {{entrée: valeur}}, entrées parmi {entrees}")
+                              .format(ou=ou, entrees=", ".join(modele.entrees())))
         refs = {e: self.brancher(branchements.get(e), dictionary, f"{ou}.entrees.{e}")
                 for e in modele.entrees()}
-        x, y = _nombres(spec.get("position"), 2, ou, "position: [x, y] en mm (coin haut gauche)")
+        x, y = _nombres(spec.get("position"), 2, ou,
+                        tr("position: [x, y] en mm (coin haut gauche)"))
         if "taille" in spec:
             largeur, hauteur = _taille(spec["taille"], ou)
         elif "taille" in entree and cls.PROPRE:
@@ -1238,11 +1289,13 @@ class Catalogue:
         if nom is None:
             return None
         if not isinstance(nom, str):
-            raise CadranError(f"{ou} : fonction du dictionnaire ou dataref attendu, pas {nom!r}")
+            raise CadranError(tr("{ou} : fonction du dictionnaire ou dataref attendu, pas {nom}")
+                              .format(ou=ou, nom=repr(nom)))
         if not is_logical(nom):
             return (nom, 1.0)
         if dictionary is None:
-            raise CadranError(f"{ou} : « {nom} » : pas de dictionnaire (section sim: absente)")
+            raise CadranError(tr("{ou} : « {nom} » : pas de dictionnaire (section sim: absente)")
+                              .format(ou=ou, nom=nom))
         return (dictionary.field(nom, "dataref", ou),
                 float(dictionary.functions[nom].get("echelle", 1.0)))
 
@@ -1258,14 +1311,16 @@ class Catalogue:
                 continue
             w, h = modele.taille
             lignes.append(f"{nom}  ({entree['dessin']}, {w:g} × {h:g} mm)")
-            lignes.append(f"    {entree.get('description') or modele.resume}")
-            for champ, titre in (("avion", "inspiré de"), ("auteur", "auteur")):
+            lignes.append(f"    {entree.get('description') or langues.tr(modele.resume)}")
+            for champ, titre in (("avion", tr("inspiré de")), ("auteur", tr("auteur"))):
                 if entree.get(champ):
                     lignes.append(f"    {titre:<14} {entree[champ]}")
             for e, f in (entree.get("entrees") or {}).items():
-                lignes.append(f"    entrée {e:<18} {f if f is not None else '(non branchée)'}")
+                lignes.append("    " + tr("entrée {entree:<18} {fonction}").format(
+                    entree=e, fonction=f if f is not None else tr("(non branchée)")))
             lignes.append(f"    source         {self.origine.get(nom, '')}"
-                          + (f" ; vérifié {entree['verifie']}" if entree.get("verifie") else ""))
+                          + (tr(" ; vérifié {date}").format(date=entree['verifie'])
+                             if entree.get("verifie") else ""))
         return lignes
 
 

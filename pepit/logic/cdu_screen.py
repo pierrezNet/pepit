@@ -9,6 +9,7 @@ screen ») ; vérifié le 2026-11-14 avec le 737 de Laminar (ligne 0 « INDEX 1/
 Les tableaux sont lus élément par élément (abonnements RREF « …lineN[i] »).
 """
 
+from ..langues import tr
 from .controls import Control
 
 LINES, COLUMNS = 16, 24
@@ -22,7 +23,7 @@ class CduScreen(Control):
     def __init__(self, name, side=1, **kw):
         super().__init__(name, [], **kw)
         if side not in (1, 2):
-            raise ValueError(f"{name} : side 1 (commandant) ou 2 (copilote)")
+            raise ValueError(tr("{nom} : side 1 (commandant) ou 2 (copilote)").format(nom=name))
         self.side = side
         self.text = [bytearray(MAX_BYTES) for _ in range(LINES)]
         self.style = [bytearray(COLUMNS) for _ in range(LINES)]
@@ -64,7 +65,8 @@ class CduScreen(Control):
             return None
         self._changed = False
         title = self.lines()[0][0].strip()
-        return title or "(écran vide)"
+        return title or tr("(écran vide)")
 
     def describe(self):
-        return f"écran du CDU {'commandant' if self.side == 1 else 'copilote'} lu dans X-Plane"
+        return (tr("écran du CDU commandant lu dans X-Plane") if self.side == 1
+                else tr("écran du CDU copilote lu dans X-Plane"))

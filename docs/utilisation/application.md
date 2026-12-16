@@ -35,6 +35,21 @@ Menu de l'icône Pepit → **« Thème »** :
 
 Le changement s'applique tout de suite, sans relancer Pepit. Sans icône dans la barre du haut, le choix est dans le menu « Pages » de la fenêtre.
 
+## Français ou anglais
+
+Menu de l'icône Pepit → **« Langue »** :
+
+- **Comme le système** (par défaut) : Pepit est en français si le bureau est en français, en anglais pour toute autre langue ;
+- **Français** ou **English** : la langue choisie, quel que soit le bureau.
+
+Pepit propose de redémarrer pour appliquer le changement. Sans icône dans la barre du haut, le choix est dans le menu « Pages » de la fenêtre. La ligne de commande (`bin/pepit`) suit le même réglage.
+
+Ce qui reste en français dans toutes les langues :
+
+- **les profils** : noms des fichiers et des clés YAML (`fonction:`, `entrees:`…), et le dictionnaire des fonctions. C'est le format des fichiers, le même pour tout le monde ; les libellés que vous écrivez dans vos profils s'affichent tels quels ;
+- **le journal technique** (`pepit.log`) et le rapport de diagnostic, lus par le mainteneur ;
+- **ce site**, pour l'instant.
+
 ## Les cartes partagées
 
 Chaque carte n'est ouverte qu'une fois, pour toutes les pages : on peut regarder le banc de test pendant que le cockpit tourne, sans que l'un dérange l'autre. Dans la page Cartes, une carte pilotée par le cockpit porte une pastille bleue et un bandeau le rappelle ; une carte qu'il ne fait que lire (manettes des gaz), une pastille bleu clair.

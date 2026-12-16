@@ -21,6 +21,7 @@ le 2026-12-09. Vérifiés avec le C172 au sol : fréquences, mode du CDI, pleine
 
 from ..hw import radar_card as ecran
 from ..hw.radar_card import rgb
+from ..langues import tr
 from .controls import Control
 
 FOND = 0x1010                   # bleu du 430 (16, 0, 132) : ses deux octets sont égaux,
@@ -112,7 +113,7 @@ class Gns430Page(Control):
         super().__init__(name, [], **kw)
         self.gps = int(gps)
         if self.gps not in (1, 2):
-            raise ValueError(f"{name} : gps = 1 ou 2 (le premier ou le second 430)")
+            raise ValueError(tr("{nom} : gps = 1 ou 2 (le premier ou le second 430)").format(nom=name))
         self.bandeau = bool(bandeau)
         n, autre = self.gps, 3 - self.gps
         p = "gps" if n == 1 else "gps2"
@@ -292,7 +293,7 @@ class Gns430Page(Control):
             self._aiguille = None
             self._trames += self.fixe() if allume else [ecran.effacer_page(NOIR)]
         if not allume:
-            return self._valeur("avionique coupée : écran noir")
+            return self._valeur(tr("avionique coupée : écran noir"))
         for zone, trames in self.zones().items():
             if self._envoye.get(zone) != trames:
                 self._envoye[zone] = trames
@@ -318,4 +319,4 @@ class Gns430Page(Control):
         return out
 
     def describe(self):
-        return f"page NAV du GNS 430 n° {self.gps} (écran série)"
+        return tr("page NAV du GNS 430 n° {gps} (écran série)").format(gps=self.gps)

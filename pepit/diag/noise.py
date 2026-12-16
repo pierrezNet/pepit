@@ -4,6 +4,7 @@ import time
 
 from ..hw import mastercard
 from ..hw.hidraw import HidDevice
+from ..langues import tr
 
 
 def measure(detected, seconds=10.0):
@@ -35,8 +36,8 @@ def report(flips, state, inputs=mastercard.INPUTS):
                 cells.append(f"{i:2d}:{'.' if not flips[i] else flips[i]:>4}")
         lines.append("  " + "  ".join(cells))
     if state is None:
-        lines.append("Aucun état reçu : la carte n'a envoyé aucune entrée.")
+        lines.append(tr("Aucun état reçu : la carte n'a envoyé aucune entrée."))
     else:
         noisy = [i for i in range(inputs) if flips[i]]
-        lines.append(f"Instables : {noisy if noisy else 'aucune'}")
+        lines.append(tr("Instables : {entrees}").format(entrees=noisy if noisy else tr("aucune")))
     return "\n".join(lines)

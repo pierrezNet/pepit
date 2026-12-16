@@ -16,6 +16,7 @@ Les axes de la manette doivent être désaffectés dans les réglages joystick d
 sinon X-Plane et Pepit écrivent tous deux la poussée.
 """
 
+from ..langues import tr, trn
 from .controls import Control
 
 SEND_EVERY = 1 / 30      # s : au plus 30 écritures par seconde vers X-Plane
@@ -34,16 +35,18 @@ class ThrottleAxis(Control):
         self.axis = int(axis)
         self.datarefs = [datarefs] if isinstance(datarefs, str) else list(datarefs)
         if not self.datarefs:
-            raise ValueError(f"{name} : au moins un dataref de poussée (datarefs)")
+            raise ValueError(tr("{nom} : au moins un dataref de poussée (datarefs)").format(nom=name))
         self.idle, self.full = float(ralenti), float(plein_gaz)
         if self.idle == self.full:
-            raise ValueError(f"{name} : ralenti et plein_gaz doivent être différents")
+            raise ValueError(tr("{nom} : ralenti et plein_gaz doivent être différents")
+                             .format(nom=name))
         self.cut_at = None if coupure is None else float(coupure)
         if self.cut_at is not None:
             if valeur_coupure is None:
-                raise ValueError(f"{name} : coupure demande valeur_coupure (valeur écrite pour OFF)")
+                raise ValueError(tr("{nom} : coupure demande valeur_coupure (valeur écrite pour OFF)")
+                                 .format(nom=name))
             if not self._beyond_idle(self.cut_at):
-                raise ValueError(f"{name} : coupure doit être derrière le ralenti")
+                raise ValueError(tr("{nom} : coupure doit être derrière le ralenti").format(nom=name))
         self.cut_value = None if valeur_coupure is None else float(valeur_coupure)
         self.cutoff = False         # carburant coupé (position OFF)
         self.position = None        # position de l'axe, 0..1
@@ -114,28 +117,36 @@ class ThrottleAxis(Control):
 
     def summary(self):
         if self.ratio is None:
-            return "manette pas encore lue"
+            return tr("manette pas encore lue")
         if self.cutoff:
-            return f"OFF, carburant coupé (position {self.position:.3f})"
-        return f"poussée {self.ratio * 100:.0f} % (position {self.position:.3f})"
+            return tr("OFF, carburant coupé (position {position:.3f})").format(position=self.position)
+        return tr("poussée {poussee:.0f} % (position {position:.3f})").format(
+            poussee=self.ratio * 100, position=self.position)
 
     def zone(self):
         """Où est la manette, en mots : OFF, derrière le cran, plein gaz, ou rien."""
         if self.cutoff:
-            return "OFF : carburant coupé"
+            return tr("OFF : carburant coupé")
         if self._beyond_idle(self.position):
-            return "derrière le cran (ralenti)"
-        return "plein gaz" if self.ratio >= 1 else ""
+            return tr("derrière le cran (ralenti)")
+        return tr("plein gaz") if self.ratio >= 1 else ""
 
     def affichage(self):
         """(grand affichage, ligne de détail) du panneau ; None avant la 1re lecture."""
         if self.ratio is None:
             return None
         return ("OFF" if self.cutoff else f"{self.ratio * 100:.0f} %",
-                f"position {self.position:.3f}  (ralenti {self.idle:g},"
-                f" plein gaz {self.full:g})  {self.zone()}")
+                tr("position {position:.3f}  (ralenti {ralenti:g}, plein gaz {plein_gaz:g})"
+                   "  {zone}").format(position=self.position, ralenti=self.idle,
+                                      plein_gaz=self.full, zone=self.zone()))
 
     def describe(self):
-        cut = f", OFF au-delà de {self.cut_at:g}" if self.cut_at is not None else ""
-        return (f"manette des gaz : axe {self.axis} → {len(self.datarefs)} moteur(s), "
-                f"ralenti {self.idle:g}, plein gaz {self.full:g}{cut}")
+        moteurs = trn("{n} moteur", "{n} moteurs", len(self.datarefs)).format(n=len(self.datarefs))
+        if self.cut_at is not None:
+            return tr("manette des gaz : axe {axe} → {moteurs}, ralenti {ralenti:g},"
+                      " plein gaz {plein_gaz:g}, OFF au-delà de {coupure:g}").format(
+                axe=self.axis, moteurs=moteurs, ralenti=self.idle, plein_gaz=self.full,
+                coupure=self.cut_at)
+        return tr("manette des gaz : axe {axe} → {moteurs}, ralenti {ralenti:g},"
+                  " plein gaz {plein_gaz:g}").format(
+            axe=self.axis, moteurs=moteurs, ralenti=self.idle, plein_gaz=self.full)

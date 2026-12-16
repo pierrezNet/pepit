@@ -11,6 +11,8 @@ import json
 import urllib.parse
 import urllib.request
 
+from ..langues import tr
+
 TIMEOUT = 5.0
 
 
@@ -26,7 +28,7 @@ def lister(host="127.0.0.1", port=8086):
         commandes = _get(host, port, "/v2/commands")["data"]
         datarefs = _get(host, port, "/v2/datarefs")["data"]
     except (ValueError, KeyError) as e:
-        raise OSError(f"réponse inattendue d'X-Plane : {e}") from None
+        raise OSError(tr("réponse inattendue d'X-Plane : {erreur}").format(erreur=e)) from None
     return commandes, datarefs
 
 
@@ -39,10 +41,10 @@ def valeur(name, host="127.0.0.1", port=8086):
     try:
         found = _get(host, port, "/v2/datarefs?filter[name]=" + urllib.parse.quote(base))["data"]
         if not found:
-            raise OSError(f"dataref inconnu : {base}")
+            raise OSError(tr("dataref inconnu : {nom}").format(nom=base))
         v = _get(host, port, f"/v2/datarefs/{found[0]['id']}/value")["data"]
     except (ValueError, KeyError) as e:
-        raise OSError(f"réponse inattendue d'X-Plane : {e}") from None
+        raise OSError(tr("réponse inattendue d'X-Plane : {erreur}").format(erreur=e)) from None
     if index is not None and isinstance(v, list):
         return v[index] if index < len(v) else None
     return v

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import yaml
 
 from ..chemins import REGLAGES
+from ..langues import N_, tr
 from .config import ConfigError, aircraft_codes
 
 ROOT = str(REGLAGES)          # les chemins de profil se lisent depuis le dossier des réglages
@@ -66,7 +67,7 @@ def same(a, b):
     return norm(a) == norm(b)
 
 
-AVIONS, SIMULES, EXEMPLES = "Avions (X-Plane)", "Avions simulés (sans X-Plane)", "Exemples"
+AVIONS, SIMULES, EXEMPLES = N_("Avions (X-Plane)"), N_("Avions simulés (sans X-Plane)"), N_("Exemples")
 RUBRIQUES = (AVIONS, SIMULES, EXEMPLES)
 
 
@@ -90,13 +91,14 @@ def creer(icao, nom=None, root=ROOT, folder=PROFILES):
     ValueError si le code ou le nom ne conviennent pas, ou si le dossier existe."""
     icao = (icao or "").strip().upper()
     if not re.fullmatch(r"[A-Z0-9]{2,4}", icao):
-        raise ValueError(f"code OACI de l'avion attendu (ex. C172), pas {icao!r}")
+        raise ValueError(tr("code OACI de l'avion attendu (ex. C172), pas {code}").format(
+            code=repr(icao)))
     nom = (nom or icao.lower()).strip()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", nom):
-        raise ValueError("nom du profil : lettres, chiffres, « - », « _ » ou « . », sans espace")
+        raise ValueError(tr("nom du profil : lettres, chiffres, « - », « _ » ou « . », sans espace"))
     dossier = os.path.join(root, folder, nom)
     if os.path.exists(dossier):
-        raise ValueError(f"le profil « {nom} » existe déjà")
+        raise ValueError(tr("le profil « {nom} » existe déjà").format(nom=nom))
     os.makedirs(dossier)
     with open(os.path.join(dossier, "sim.yaml"), "w", encoding="utf-8") as f:
         f.write(f"# Profil créé par Pepit (page Simulateur) pour l'avion {icao} d'X-Plane.\n"

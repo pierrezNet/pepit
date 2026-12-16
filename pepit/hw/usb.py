@@ -16,6 +16,8 @@ from dataclasses import dataclass, field
 
 import yaml
 
+from .. import langues
+from ..langues import N_, tr
 from .cards import UNKNOWN, classify, maker
 
 log = logging.getLogger(__name__)
@@ -25,10 +27,11 @@ DEV = "/dev"
 _DEVICE = re.compile(r"^\d+-[\d.]+$")              # « 1-4.4 » : un périphérique (pas « 1-4:1.0 »)
 _NODE = re.compile(r"^(hidraw\d+|event\d+|ttyUSB\d+|ttyACM\d+)$")
 _JOYSTICK = re.compile(r"^js\d+$")                  # joydev : le noyau y voit un joystick
-SPEEDS = {"1.5": "1,5 Mbit/s (low)", "12": "12 Mbit/s (full)", "480": "480 Mbit/s (high)",
-          "5000": "5 Gbit/s", "10000": "10 Gbit/s", "20000": "20 Gbit/s"}
-CLASSES = {"09": "concentrateur USB", "0e": "caméra", "01": "audio", "08": "stockage",
-           "e0": "sans fil", "ef": ""}
+SPEEDS = {"1.5": N_("1,5 Mbit/s (low)"), "12": N_("12 Mbit/s (full)"),
+          "480": N_("480 Mbit/s (high)"), "5000": "5 Gbit/s", "10000": "10 Gbit/s",
+          "20000": "20 Gbit/s"}
+CLASSES = {"09": N_("concentrateur USB"), "0e": N_("caméra"), "01": N_("audio"),
+           "08": N_("stockage"), "e0": N_("sans fil"), "ef": ""}
 
 
 @dataclass(frozen=True)
@@ -86,12 +89,13 @@ class UsbDevice:
     def pepit(self):
         """Ce que Pepit en fait (texte court), ou « » s'il ne le connaît pas."""
         if self.card_type is not UNKNOWN:
-            return self.card_type.label
+            return langues.tr(self.card_type.label)
         if maker(self.manufacturer):
-            return f"{maker(self.manufacturer)} (non pris en charge)"
+            return tr("{fabricant} (non pris en charge)").format(fabricant=maker(self.manufacturer))
         if self.joystick:
-            return "joystick (X-Plane, ou Pepit : page Cartes)"
-        return CLASSES.get(self.device_class, "")
+            return tr("joystick (X-Plane, ou Pepit : page Cartes)")
+        classe = CLASSES.get(self.device_class, "")
+        return langues.tr(classe) if classe else ""
 
     @property
     def is_hub(self):
@@ -99,7 +103,9 @@ class UsbDevice:
 
     @property
     def speed_label(self):
-        return SPEEDS.get(self.speed, f"{self.speed} Mbit/s" if self.speed else "")
+        if self.speed in SPEEDS:
+            return langues.tr(SPEEDS[self.speed])
+        return f"{self.speed} Mbit/s" if self.speed else ""
 
     @property
     def useful_nodes(self):

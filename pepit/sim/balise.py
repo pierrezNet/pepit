@@ -23,11 +23,14 @@ import struct
 import time
 from dataclasses import dataclass
 
+from .. import langues
+from ..langues import N_, tr
+
 GROUPE = "239.255.1.1"
 PORT = 49707
 OUBLI = 5.0              # s sans annonce → cet X-Plane est considéré parti
 _ENTETE = struct.Struct("<BBiiIH")
-ROLES = {1: "maître", 2: "visuel externe", 3: "poste instructeur"}
+ROLES = {1: N_("maître"), 2: N_("visuel externe"), 3: N_("poste instructeur")}
 
 
 @dataclass
@@ -49,8 +52,14 @@ class Annonce:
         return str(self.version // 10000) if self.version >= 10000 else str(self.version)
 
     def __str__(self):
-        role = "" if self.maitre else f", {ROLES.get(self.role, f'rôle {self.role}')}"
-        return f"X-Plane {self.version_texte} sur « {self.nom} » ({self.adresse}{role})"
+        if self.maitre:
+            role = ""
+        elif self.role in ROLES:
+            role = ", " + langues.tr(ROLES[self.role])
+        else:
+            role = ", " + tr("rôle {n}").format(n=self.role)
+        return tr("X-Plane {version} sur « {machine} » ({adresse}{role})").format(
+            version=self.version_texte, machine=self.nom, adresse=self.adresse, role=role)
 
 
 def lire(data, adresse, vu=0.0):

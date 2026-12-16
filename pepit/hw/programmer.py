@@ -19,6 +19,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..chemins import PROGRAMME
+from .. import langues
+from ..langues import N_, tr
 
 SOURCE = PROGRAMME / "arduino" / "pepit_nano"
 COMPILES = PROGRAMME / "firmware"            # programmes compilés d'une version publiée
@@ -27,16 +29,21 @@ COMPILES = PROGRAMME / "firmware"            # programmes compilés d'une versio
 @dataclass(frozen=True)
 class Modele:
     cle: str            # « nano », « nano_ancien », « d1mini »
-    nom: str            # affiché
+    libelle: str        # affiché (traduit par `nom`)
     env: str            # environnement PlatformIO (platformio.ini)
     extension: str      # .hex (avrdude) ou .bin (esptool)
     outil: str          # « avrdude » ou « esptool »
     vitesse: int        # bauds du téléversement
 
+    @property
+    def nom(self):
+        """Le nom affiché, dans la langue de l'interface."""
+        return langues.tr(self.libelle)
+
 
 MODELES = {
     "nano": Modele("nano", "Arduino Nano", "nano", ".hex", "avrdude", 115200),
-    "nano_ancien": Modele("nano_ancien", "Arduino Nano, ancien chargeur (clones)",
+    "nano_ancien": Modele("nano_ancien", N_("Arduino Nano, ancien chargeur (clones)"),
                           "nano_ancien", ".hex", "avrdude", 57600),
     "d1mini": Modele("d1mini", "Wemos D1 mini (ESP8266)", "d1_mini", ".bin", "esptool", 460800),
 }
@@ -44,7 +51,7 @@ MODELES = {
 PAR_CARTE = {"nano": "nano", "d1mini": "d1mini"}
 # cartes que Pepit reconnaît mais ne sait pas programmer (autre processeur, autre outil) :
 # le programme générique s'y téléverse avec l'IDE Arduino
-SANS_TELEVERSEMENT = {"2341:0074": "Arduino Nano R4 (processeur Renesas RA4M1)",
+SANS_TELEVERSEMENT = {"2341:0074": N_("Arduino Nano R4 (processeur Renesas RA4M1)"),
                       "2341:0010": "Arduino Mega 2560", "2341:0042": "Arduino Mega 2560 R3"}
 
 
@@ -54,11 +61,13 @@ def non_programmable(vid_pid):
     if nom is None:
         return None
     if "Mega" in nom:
-        return (f"{nom} : le programme générique Pepit n'existe pas pour cette carte. Elle a"
-                " sans doute son propre programme (le radar, par exemple) : rien à faire ici.")
-    return (f"{nom} : Pepit ne sait pas encore la programmer. Ouvrez"
-            " arduino/pepit_nano/pepit_nano.ino dans l'IDE Arduino, choisissez cette carte et"
-            " téléversez : le programme générique y fonctionne, et Pepit la reconnaît ensuite.")
+        return tr("{nom} : le programme générique Pepit n'existe pas pour cette carte. Elle a"
+                  " sans doute son propre programme (le radar, par exemple) : rien à faire"
+                  " ici.").format(nom=langues.tr(nom))
+    return tr("{nom} : Pepit ne sait pas encore la programmer. Ouvrez"
+              " arduino/pepit_nano/pepit_nano.ino dans l'IDE Arduino, choisissez cette carte"
+              " et téléversez : le programme générique y fonctionne, et Pepit la reconnaît"
+              " ensuite.").format(nom=langues.tr(nom))
 
 
 # ce que contient la carte, avant de l'effacer
@@ -77,7 +86,7 @@ def identifier(port, attente=2.5):
     from . import nano
     from .serial_link import ouvrir_port
     if nano.port_occupe(port):
-        return OCCUPEE, "ouvert par un autre programme"
+        return OCCUPEE, tr("ouvert par un autre programme")
     try:
         fd = ouvrir_port(port, nano.VITESSE)
     except OSError as e:
@@ -154,10 +163,10 @@ def outil_manquant(modele):
     """Texte de ce qu'il faut installer, ou None si l'outil est là."""
     m = MODELES[modele] if isinstance(modele, str) else modele
     if m.outil == "avrdude" and shutil.which("avrdude") is None:
-        return "avrdude n'est pas installé : sudo apt install avrdude"
+        return tr("avrdude n'est pas installé : sudo apt install avrdude")
     if m.outil == "esptool" and importlib.util.find_spec("esptool") is None:
-        return ("esptool n'est pas installé dans l'environnement de Pepit :"
-                f" {sys.executable} -m pip install esptool")
+        return tr("esptool n'est pas installé dans l'environnement de Pepit :"
+                  " {python} -m pip install esptool").format(python=sys.executable)
     return None
 
 

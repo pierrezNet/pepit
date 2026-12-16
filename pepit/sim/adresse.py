@@ -18,6 +18,8 @@ import socket
 import time
 from dataclasses import dataclass
 
+from ..langues import tr, trn
+
 AUTO, LOCAL = "auto", "local"
 LOCALE = "127.0.0.1"
 PORT = 49000
@@ -37,7 +39,7 @@ class Choix:
 
     def __str__(self):
         if self.local:
-            return "cette machine"
+            return tr("cette machine")
         return f"{self.nom} ({self.host})" if self.nom and self.nom != self.host else self.host
 
 
@@ -80,12 +82,13 @@ def lire_reglage(texte):
     Lève ValueError si le texte n'est pas une adresse."""
     texte = (texte or "").strip()
     if not texte or any(c.isspace() for c in texte) or "/" in texte:
-        raise ValueError(f"adresse invalide : « {texte} »")
+        raise ValueError(tr("adresse invalide : « {adresse} »").format(adresse=texte))
     host, sep, port = texte.rpartition(":")
     if not sep:
         return texte, None
     if not host or not port.isdigit() or not 0 < int(port) < 65536:
-        raise ValueError(f"adresse invalide : « {texte} » (port attendu après « : »)")
+        raise ValueError(tr("adresse invalide : « {adresse} » (port attendu après « : »)")
+                         .format(adresse=texte))
     return host, int(port)
 
 
@@ -96,23 +99,26 @@ def choisir(reglage, annonces, profil=(LOCALE, PORT), locales=None):
     locales = adresses_locales() if locales is None else locales
     p_host, p_port = profil
     if reglage == LOCAL:
-        return Choix(LOCALE, p_port, True, "réglé sur cette machine")
+        return Choix(LOCALE, p_port, True, tr("réglé sur cette machine"))
     if reglage != AUTO:
         try:
             host, port = lire_reglage(reglage)
         except ValueError:
-            return Choix(LOCALE, p_port, True, f"adresse réglée illisible ({reglage}), cette"
-                                               " machine en attendant")
-        return Choix(host, port or p_port, est_locale(host, locales), "adresse réglée")
+            return Choix(LOCALE, p_port, True, tr("adresse réglée illisible ({reglage}), cette"
+                                                  " machine en attendant").format(reglage=reglage))
+        return Choix(host, port or p_port, est_locale(host, locales), tr("adresse réglée"))
     if not est_locale(p_host, locales):
-        return Choix(p_host, p_port, False, "adresse écrite dans le profil (sim.yaml)")
+        return Choix(p_host, p_port, False, tr("adresse écrite dans le profil (sim.yaml)"))
     maitres = [a for a in annonces if a.maitre] or list(annonces)
     if not maitres:
-        return Choix(LOCALE, p_port, True, "en attente : X-Plane ne s'est pas encore annoncé")
+        return Choix(LOCALE, p_port, True, tr("en attente : X-Plane ne s'est pas encore annoncé"))
     ici = [a for a in maitres if est_locale(a.adresse, locales)]
     if ici:
-        return Choix(LOCALE, ici[0].port, True, "trouvé sur cette machine par sa balise",
+        return Choix(LOCALE, ici[0].port, True, tr("trouvé sur cette machine par sa balise"),
                      ici[0].nom)
     a = maitres[0]
-    autres = f" (et {len(maitres) - 1} autre(s))" if len(maitres) > 1 else ""
-    return Choix(a.adresse, a.port, False, f"trouvé sur le réseau par sa balise{autres}", a.nom)
+    n = len(maitres) - 1
+    pourquoi = trn("trouvé sur le réseau par sa balise (et {n} autre)",
+                   "trouvé sur le réseau par sa balise (et {n} autres)", n).format(n=n) \
+        if n else tr("trouvé sur le réseau par sa balise")
+    return Choix(a.adresse, a.port, False, pourquoi, a.nom)

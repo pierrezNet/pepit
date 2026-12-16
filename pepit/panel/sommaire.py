@@ -9,11 +9,13 @@ from PySide6.QtGui import QColor, QFont, QPalette
 from PySide6.QtWidgets import (QApplication, QListWidget, QListWidgetItem, QStyle,
                                QStyledItemDelegate, QStyleOptionViewItem)
 
+from .. import langues
+from ..langues import N_
 from ..logic import sommaire
 
 COULEURS = {sommaire.OK: "#2e9e44", sommaire.ATTENTE: "#e0a030", sommaire.ABSENTE: "#e05555"}
-LEGENDE = {sommaire.OK: "carte connectée", sommaire.ATTENTE: "en attente",
-           sommaire.ABSENTE: "non trouvée ou en erreur"}
+LEGENDE = {sommaire.OK: N_("carte connectée"), sommaire.ATTENTE: N_("en attente"),
+           sommaire.ABSENTE: N_("non trouvée ou en erreur")}
 
 ROLE_ID = Qt.UserRole            # instrument de la ligne (None : titre de groupe)
 ROLE_DETAIL = Qt.UserRole + 1
@@ -95,7 +97,7 @@ class Sommaire(QListWidget):
         for l in lignes:
             if l.groupe != groupe:
                 groupe = l.groupe
-                titre = QListWidgetItem(groupe)
+                titre = QListWidgetItem(langues.tr(groupe))
                 titre.setFlags(Qt.NoItemFlags)
                 titre.setData(ROLE_ID, None)
                 self.addItem(titre)
@@ -131,5 +133,5 @@ class Sommaire(QListWidget):
 
 
 def legende():
-    return "<br>".join(f"<span style='color:{COULEURS[k]}'>●</span> {t}"
+    return "<br>".join(f"<span style='color:{COULEURS[k]}'>●</span> {langues.tr(t)}"
                            for k, t in LEGENDE.items())

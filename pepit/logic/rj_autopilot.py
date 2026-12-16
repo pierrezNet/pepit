@@ -21,6 +21,8 @@ lui-même de l'état des modes) :
 Les poussoirs du MCP valent 1 au repos et 0 pendant l'appui (vérifié).
 """
 
+from .. import langues
+from ..langues import N_, tr
 from .controls import Control
 
 LATERAL = {"HDG SEL": "HDG", "VOR LOC": "NAV", "LNAV": "LNAV"}
@@ -30,7 +32,7 @@ NAV_SOURCE = {"CMD A": "NAV1", "CMD B": "NAV2"}
 # boutons sans fonction dans cette logique (leurs voyants suivent les F/D) ;
 # un appui alors que le F/D correspondant est sur OFF donne une alerte
 UNUSED = ("CWS A", "CWS B")
-CWS_FD = {"CWS A": ("fd_left", "F/D gauche"), "CWS B": ("fd_right", "F/D droit")}
+CWS_FD = {"CWS A": ("fd_left", N_("F/D gauche")), "CWS B": ("fd_right", N_("F/D droit"))}
 # voyant du MCP → mode RJ qui l'allume
 LED_OF_MODE = {"HDG": "HDG SEL", "NAV": "VOR LOC", "LNAV": "LNAV", "ALT": "ALT HLD",
                "VS": "V/S", "LVL CHG": "LVL CHG", "VNAV": "VNAV", "APP": "APP"}
@@ -45,7 +47,8 @@ class RjAutopilot(Control):
         known = set(LATERAL) | set(VERTICAL) | set(THRUST_BUTTONS) | set(NAV_SOURCE) | set(UNUSED) | {"APP"}
         unknown = set(buttons) - known
         if unknown:
-            raise ValueError(f"{name} : boutons inconnus {sorted(unknown)} (connus : {sorted(known)})")
+            raise ValueError(tr("{nom} : boutons inconnus {inconnus} (connus : {connus})").format(
+                nom=name, inconnus=sorted(unknown), connus=sorted(known)))
         self.buttons = dict(buttons)
         self.switches = {k: v for k, v in (("fd_left", fd_left), ("fd_right", fd_right),
                                            ("at_arm", at_arm), ("disengage", disengage))
@@ -114,12 +117,13 @@ class RjAutopilot(Control):
         if button in CWS_FD:
             key, label = CWS_FD[button]
             if not self.fd[key]:
-                self.alert = f"{button} : sans effet, {label} sur OFF"
+                self.alert = tr("{bouton} : sans effet, {fd} sur OFF").format(
+                    bouton=button, fd=langues.tr(label))
                 self._changed = True
                 return self.alert
             return None
         if self.disengaged:
-            self.alert = f"{button} : sans effet, barre DISENGAGE baissée"
+            self.alert = tr("{bouton} : sans effet, barre DISENGAGE baissée").format(bouton=button)
             self._changed = True
             return self.alert
         if button == "APP":
@@ -175,7 +179,7 @@ class RjAutopilot(Control):
 
     def summary(self):
         if self.disengaged:
-            return "DÉSENGAGÉ"
+            return tr("DÉSENGAGÉ")
         parts = [f"lat {self.lateral or '-'}", f"vert {self.vertical or '-'}"]
         if self.thrust:
             parts.append("THRUST")
@@ -189,5 +193,6 @@ class RjAutopilot(Control):
         return " · ".join(parts)
 
     def describe(self):
-        return (f"pilote automatique RJ : {len(self.buttons)} boutons, "
-                f"interrupteurs {', '.join(f'{k} {v}' for k, v in self.switches.items())}")
+        return tr("pilote automatique RJ : {n} boutons, interrupteurs {interrupteurs}").format(
+            n=len(self.buttons),
+            interrupteurs=", ".join(f"{k} {v}" for k, v in self.switches.items()))

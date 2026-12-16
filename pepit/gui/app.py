@@ -16,6 +16,8 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout, QInputDialo
 
 from ..hw import usb
 from . import erreurs
+from .. import langues
+from ..langues import N_, tr
 from ..hw.hub import DeviceHub
 from ..hw.names import Names
 from .carte import CardView
@@ -25,8 +27,8 @@ from .winstate import remember
 
 # pastilles : état de la carte -> couleur
 DOTS = {"connectée": "#2e9e44", "pilotée": "#3d8bfd", "lue": "#7fd0e6", "erreur": "#e05555"}
-LEGEND = {"connectée": "connectée", "pilotée": "pilotée par le cockpit",
-          "lue": "lue par le cockpit", "erreur": "erreur"}
+LEGEND = {"connectée": N_("connectée"), "pilotée": N_("pilotée par le cockpit"),
+          "lue": N_("lue par le cockpit"), "erreur": N_("erreur")}
 ROLE_KEY = Qt.UserRole      # clé de la carte portée par la ligne
 
 log = logging.getLogger(__name__)
@@ -54,7 +56,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.hub = hub if hub is not None else DeviceHub()   # partagé avec le cockpit
         self.contexte = contexte  # assistant « Assigner » : profil, cockpit, X-Plane (app/main.py)
-        self.setWindowTitle("Pepit — cartes")
+        self.setWindowTitle(tr("Pepit — cartes"))
         remember(self, "banc_de_test", (1200, 700))   # position et taille mémorisées
         self.settings = QSettings("pepit", "app")
         self.views = {}  # clé de la carte -> CardView
@@ -67,35 +69,35 @@ class MainWindow(QMainWindow):
         # le profil où « Assigner » écrit : choisi dans la page Simulateur
         self.profil = QLabel()
         self.profil.setTextFormat(Qt.RichText)
-        self.profil.setToolTip("Les assignations s'écrivent dans ce profil. Il se choisit dans"
-                               " la page Simulateur (ou tout seul, selon l'avion d'X-Plane).")
+        self.profil.setToolTip(tr("Les assignations s'écrivent dans ce profil. Il se choisit dans"
+                                  " la page Simulateur (ou tout seul, selon l'avion d'X-Plane)."))
         self.profil.linkActivated.connect(lambda _l: self.contexte and self.contexte.changer_profil())
         bar.addWidget(self.profil)
         self.found = QLabel()
-        refresh = QPushButton("Actualiser")
-        refresh.setToolTip("Les cartes branchées apparaissent toutes seules. Ce bouton refait la"
-                           " recherche, et réinterroge les Arduino qui n'ont pas répondu (une"
-                           " carte qui démarrait au moment du branchement).")
+        refresh = QPushButton(tr("Actualiser"))
+        refresh.setToolTip(tr("Les cartes branchées apparaissent toutes seules. Ce bouton refait la"
+                              " recherche, et réinterroge les Arduino qui n'ont pas répondu (une"
+                              " carte qui démarrait au moment du branchement)."))
         refresh.clicked.connect(self.rechercher)
-        self.follow = QCheckBox("Suivre la carte actionnée")
-        self.follow.setToolTip("Affiche la carte dont on vient d'actionner une commande."
-                               " Décochez si une carte a des entrées instables.")
+        self.follow = QCheckBox(tr("Suivre la carte actionnée"))
+        self.follow.setToolTip(tr("Affiche la carte dont on vient d'actionner une commande."
+                                  " Décochez si une carte a des entrées instables."))
         self.follow.setChecked(True)
-        self.assigner = QPushButton("Assigner une commande…")
-        self.assigner.setToolTip("Actionnez une commande de la carte affichée, choisissez ce"
-                                 " qu'elle fait dans X-Plane : Pepit écrit la configuration.")
+        self.assigner = QPushButton(tr("Assigner une commande…"))
+        self.assigner.setToolTip(tr("Actionnez une commande de la carte affichée, choisissez ce"
+                                    " qu'elle fait dans X-Plane : Pepit écrit la configuration."))
         self.assigner.clicked.connect(self.assign)
-        self.liste_btn = QPushButton("Voir les assignations…")
-        self.liste_btn.setToolTip("Ce que fait déjà chaque entrée de la carte affichée, dans le"
-                                  " profil chargé : la lire, ouvrir son fichier, supprimer ce que"
-                                  " l'assistant a écrit. Pour en créer une : « Assigner une"
-                                  " commande… ».")
+        self.liste_btn = QPushButton(tr("Voir les assignations…"))
+        self.liste_btn.setToolTip(tr("Ce que fait déjà chaque entrée de la carte affichée, dans le"
+                                     " profil chargé : la lire, ouvrir son fichier, supprimer ce que"
+                                     " l'assistant a écrit. Pour en créer une : « Assigner une"
+                                     " commande… »."))
         self.liste_btn.clicked.connect(self.assignations)
         if contexte is None:
             self.liste_btn.setEnabled(False)
             self.assigner.setEnabled(False)
-            self.assigner.setToolTip("Disponible dans l'application Pepit (bin/pepit-cartes),"
-                                     " avec le profil de l'avion chargé")
+            self.assigner.setToolTip(tr("Disponible dans l'application Pepit (bin/pepit-cartes),"
+                                        " avec le profil de l'avion chargé"))
         bar.addWidget(self.found, 1)
         bar.addWidget(self.follow)
         bar.addWidget(self.assigner)
@@ -110,8 +112,8 @@ class MainWindow(QMainWindow):
         self.list.setWordWrap(True)          # nom long (« Thrustmaster TCA Q-Eng 1&2 ») : 2 lignes
         self.list.setTextElideMode(Qt.ElideNone)
         self.stack = QStackedWidget()
-        self.empty = QLabel("Aucune carte de cockpit détectée.\n"
-                            "Branchez-la : elle apparaît toute seule (ou « Actualiser »).")
+        self.empty = QLabel(tr("Aucune carte de cockpit détectée.\n"
+                               "Branchez-la : elle apparaît toute seule (ou « Actualiser »)."))
         self.empty.setAlignment(Qt.AlignCenter)
         self.stack.addWidget(self.empty)
         self.list.currentItemChanged.connect(self._select)
@@ -121,7 +123,7 @@ class MainWindow(QMainWindow):
         side_lay = QVBoxLayout(side)
         side_lay.setContentsMargins(0, 0, 0, 0)
         side_lay.addWidget(self.list, 1)
-        legend = QLabel("<br>".join(f"<span style='color:{DOTS[k]}'>●</span> {text}"
+        legend = QLabel("<br>".join(f"<span style='color:{DOTS[k]}'>●</span> {langues.tr(text)}"
                                     for k, text in LEGEND.items()))
         legend.setStyleSheet("padding:2px 4px;")
         side_lay.addWidget(legend)
@@ -158,12 +160,12 @@ class MainWindow(QMainWindow):
             log.warning("profil chargé illisible", exc_info=True)
             self.profil.hide()
             return
-        texte = f"Profil : <b>{html.escape(nom)}</b>"
+        texte = tr("Profil : <b>{nom}</b>").format(nom=html.escape(nom))
         if avions:
             texte += f" ({html.escape(', '.join(avions))})"
         if erreur:
-            texte += " <span style='color:#e55'>invalide</span>"
-        self.profil.setText(texte + " — <a href='changer'>changer</a>")
+            texte += " " + tr("<span style='color:#e55'>invalide</span>")
+        self.profil.setText(texte + " — " + tr("<a href='changer'>changer</a>"))
         self.profil.show()
 
     def rescan(self):
@@ -187,11 +189,12 @@ class MainWindow(QMainWindow):
                 log.warning("cartes reliées par le cockpit illisibles", exc_info=True)
                 relais = []
         if not cards and not relais:
-            self.found.setText("Aucune carte de cockpit détectée.")
+            self.found.setText(tr("Aucune carte de cockpit détectée."))
             self.stack.setCurrentWidget(self.empty)
             return
-        self.found.setText(f"{len(cards)} carte(s) détectée(s)"
-                           + (f", {len(relais)} reliée(s) par le cockpit" if relais else ""))
+        self.found.setText(tr("{n} carte(s) détectée(s)").format(n=len(cards))
+                           + (tr(", {n} reliée(s) par le cockpit").format(n=len(relais))
+                              if relais else ""))
         for d in sorted(cards, key=lambda d: (d.label, d.info.usb_port or "")):
             key = card_key(d)
             if key in self.views:                  # deux nœuds sur un même port
@@ -210,10 +213,10 @@ class MainWindow(QMainWindow):
             self._paint(view, item)
             self._accueillir(key, view)
         if relais:                                # cartes série, IOCP, tablette : à part
-            titre = QListWidgetItem("RELIÉES PAR LE COCKPIT")
+            titre = QListWidgetItem(tr("RELIÉES PAR LE COCKPIT"))
             titre.setFlags(Qt.NoItemFlags)
-            titre.setToolTip("Cartes du profil chargé que le cockpit relie lui-même (port"
-                             " série, IOCP, tablette, écran du PC)")
+            titre.setToolTip(tr("Cartes du profil chargé que le cockpit relie lui-même (port"
+                                " série, IOCP, tablette, écran du PC)"))
             self.list.addItem(titre)
         for c in relais:
             key = f"relais:{c['id']}"
@@ -241,7 +244,8 @@ class MainWindow(QMainWindow):
     def _label(self, d):
         """Nom donné dans la page Périphériques, sinon le type de carte ; puis la prise."""
         name = self.names.get(usb.key_for(d.info.vid_pid, d.info.usb_port))
-        return f"{name or d.label.split(' (')[0]}\nport {d.info.usb_port}"
+        return tr("{nom}\nport {port}").format(nom=name or d.label.split(' (')[0],
+                                               port=d.info.usb_port)
 
     def refresh_names(self, _key=None):
         """Un périphérique a été renommé : les lignes reprennent leurs noms."""
@@ -257,13 +261,16 @@ class MainWindow(QMainWindow):
         state, detail = view.health()
         item.setIcon(self.dots[state])
         d = view.detected
-        item.setToolTip(f"{d.label}\n{d.info.path}, port {d.info.usb_port}\n{detail}"
-                        "\n(nom : clic droit dans la page Périphériques)")
+        item.setToolTip(tr("{carte}\n{chemin}, port {port}\n{detail}"
+                           "\n(nom : clic droit dans la page Périphériques)").format(
+                               carte=d.label, chemin=d.info.path, port=d.info.usb_port,
+                               detail=detail))
 
     def _paint_relais(self, view, item):
         state, detail = view.health()
         item.setIcon(self.dots[state])
-        item.setToolTip(f"Carte « {view.cid} » du profil, reliée par le cockpit\n{detail}")
+        item.setToolTip(tr("Carte « {carte} » du profil, reliée par le cockpit\n{detail}").format(
+            carte=view.cid, detail=detail))
 
     def _select(self, item, _previous=None):
         if item is None or item.data(ROLE_KEY) is None:
@@ -287,9 +294,9 @@ class MainWindow(QMainWindow):
         if not isinstance(view, CardView):
             return
         if view.detected.type.protocol not in ("mastercard", "bitmap", "dme", "evdev", "pepit_nano"):
-            QMessageBox.information(self, "Assigner une commande",
-                                    "Cette carte n'a pas d'entrées à assigner de cette façon"
-                                    " (clavier du CDU, jauges, carte non prise en charge).")
+            QMessageBox.information(self, tr("Assigner une commande"),
+                                    tr("Cette carte n'a pas d'entrées à assigner de cette façon"
+                                       " (clavier du CDU, jauges, carte non prise en charge)."))
             return
         self.follow.setChecked(False)         # ne pas changer de carte pendant l'assistant
         dialog = AssignDialog(view, self.contexte, self)
@@ -307,28 +314,30 @@ class MainWindow(QMainWindow):
         if not isinstance(view, CardView):
             return
         menu = QMenu(self)
-        a = menu.addAction("Assigner une commande…", self.assign)
+        a = menu.addAction(tr("Assigner une commande…"), self.assign)
         a.setEnabled(self.contexte is not None)
-        a = menu.addAction("Voir les assignations…", self.assignations)
+        a = menu.addAction(tr("Voir les assignations…"), self.assignations)
         a.setEnabled(self.contexte is not None)
         if view.detected.type.protocol == "pepit_nano":
-            menu.addAction("Programmer cette carte…", view._programmer)
+            menu.addAction(tr("Programmer cette carte…"), view._programmer)
         menu.addSeparator()
-        menu.addAction("Renommer…", lambda: self._renommer(view))
-        menu.addAction("Actualiser la liste", self.rechercher)
+        menu.addAction(tr("Renommer…"), lambda: self._renommer(view))
+        menu.addAction(tr("Actualiser la liste"), self.rechercher)
         menu.exec(self.list.viewport().mapToGlobal(pos))
 
     def _renommer(self, view):
         d = view.detected
         key = usb.key_for(d.info.vid_pid, d.info.usb_port)
-        nom, ok = QInputDialog.getText(self, "Renommer la carte",
-                                       f"Nom de « {d.label.split(' (')[0]} » (vide : le nom"
-                                       " d'origine) :", text=self.names.get(key))
+        nom, ok = QInputDialog.getText(self, tr("Renommer la carte"),
+                                       tr("Nom de « {carte} » (vide : le nom d'origine) :").format(
+                                           carte=d.label.split(' (')[0]),
+                                       text=self.names.get(key))
         if ok:
             try:
                 self.names.set(key, nom.strip())
             except OSError as e:
-                erreurs.signaler(f"nom non enregistré : {e}", titre="Renommer la carte")
+                erreurs.signaler(tr("nom non enregistré : {erreur}").format(erreur=e),
+                                 titre=tr("Renommer la carte"))
                 return
             self.refresh_names(key)
 
@@ -343,25 +352,25 @@ class MainWindow(QMainWindow):
         if key in vues:
             return
         proto = view.detected.type.protocol
-        etapes = ["<b>Essayez-la</b> : actionnez ses boutons, interrupteurs et encodeurs, les"
-                  " cases correspondantes s'allument ici."]
+        etapes = [tr("<b>Essayez-la</b> : actionnez ses boutons, interrupteurs et encodeurs, les"
+                     " cases correspondantes s'allument ici.")]
         if proto == "pepit_nano":
-            etapes.append("<b>Son écran</b>, s'il y en a un sans module I2C, se règle dans la"
-                          " section « Écran » à droite ; « Programme de la carte » dit si elle"
-                          " est à jour.")
+            etapes.append(tr("<b>Son écran</b>, s'il y en a un sans module I2C, se règle dans la"
+                             " section « Écran » à droite ; « Programme de la carte » dit si elle"
+                             " est à jour."))
         if proto == "evdev" and view.axes:
-            etapes.append("<b>Ses manettes</b> (axes) se règlent dans le profil : voir la doc,"
-                          " « Manettes des gaz ».")
-        etapes += ["<b>Reliez-la à X-Plane</b> : « Assigner une commande… », actionnez une"
-                   " commande de la carte, puis cliquez le bouton voulu dans le cockpit 3D"
-                   " d'X-Plane.",
-                   "<b>Relisez</b> ce qui est assigné avec « Voir les assignations… », ou le"
-                   " clic droit sur la carte dans la liste."]
+            etapes.append(tr("<b>Ses manettes</b> (axes) se règlent dans le profil : voir la doc,"
+                             " « Manettes des gaz »."))
+        etapes += [tr("<b>Reliez-la à X-Plane</b> : « Assigner une commande… », actionnez une"
+                      " commande de la carte, puis cliquez le bouton voulu dans le cockpit 3D"
+                      " d'X-Plane."),
+                   tr("<b>Relisez</b> ce qui est assigné avec « Voir les assignations… », ou le"
+                      " clic droit sur la carte dans la liste.")]
         texte = "<ol>" + "".join(f"<li>{e}</li>" for e in etapes) + "</ol>"
 
         def compris():
             self.settings.setValue("cartes/accueillies", vues + [key])
-        view.montrer_accueil(texte, [("Assigner une commande…", self.assign)], compris)
+        view.montrer_accueil(texte, [(tr("Assigner une commande…"), self.assign)], compris)
 
     def assignations(self):
         """Liste des assignations de la carte affichée."""

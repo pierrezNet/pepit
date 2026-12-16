@@ -14,7 +14,9 @@ from PySide6.QtCore import QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QComboBox, QGridLayout, QGroupBox, QLabel, QSlider
 
+from .. import langues
 from ..hw import screens
+from ..langues import N_, tr
 
 from .annonces import AnnoncesWidget
 from ..logic.planche import MODES_LUMIERE, eclat
@@ -62,7 +64,7 @@ class PlancheWidget(AnnoncesWidget):
 
     ECHELLE = 1.1
     DESSIN = staticmethod(dessiner)
-    ESSAI = "Mire : valeurs d'essai (cadrage de l'écran)"
+    ESSAI = N_("Mire : valeurs d'essai (cadrage de l'écran)")
 
     def __init__(self, ctrl, page=None):
         super().__init__(ctrl, page)
@@ -76,25 +78,25 @@ class PlancheWidget(AnnoncesWidget):
         """La lumière de l'écran : selon X-Plane, ou jour / nuit forcés (pour régler
         l'écran dans le cockpit), et l'intensité de la lampe des instruments."""
         setup = self.setups.get(self.key, screens.ScreenSetup())
-        box = QGroupBox("Éclairage")
+        box = QGroupBox(tr("Éclairage"))
         g = QGridLayout(box)
         self.mode_lumiere = QComboBox()
         for mode, libelle in MODES_LUMIERE.items():
-            self.mode_lumiere.addItem(libelle, mode)
+            self.mode_lumiere.addItem(langues.tr(libelle), mode)
         self.mode_lumiere.setCurrentIndex(max(0, self.mode_lumiere.findData(setup.lumiere)))
-        self.mode_lumiere.setToolTip(
+        self.mode_lumiere.setToolTip(tr(
             "Selon X-Plane : lumière du jour et bouton de rétroéclairage de l'avion.\n"
-            "Jour ou Nuit : forcés, même sans X-Plane (réglage de l'écran dans le cockpit).")
-        g.addWidget(QLabel("Lumière"), 0, 0)
+            "Jour ou Nuit : forcés, même sans X-Plane (réglage de l'écran dans le cockpit)."))
+        g.addWidget(QLabel(tr("Lumière")), 0, 0)
         g.addWidget(self.mode_lumiere, 0, 1, 1, 2)
         self.intensite = QSlider(Qt.Horizontal, minimum=0, maximum=100, singleStep=5,
                                  pageStep=10, value=setup.intensite)
-        self.intensite.setToolTip(
+        self.intensite.setToolTip(tr(
             "Lueur de la lampe des instruments. Nuit : la lampe elle-même ;\n"
-            "selon X-Plane : le bouton de l'avion, tempéré (un écran éclaire plus qu'un cadran).")
+            "selon X-Plane : le bouton de l'avion, tempéré (un écran éclaire plus qu'un cadran)."))
         self.intensite_lue = QLabel()
         self.intensite_lue.setMinimumWidth(40)
-        g.addWidget(QLabel("Intensité"), 1, 0)
+        g.addWidget(QLabel(tr("Intensité")), 1, 0)
         g.addWidget(self.intensite, 1, 1)
         g.addWidget(self.intensite_lue, 1, 2)
         outer.addWidget(box)

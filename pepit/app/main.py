@@ -31,7 +31,8 @@ from ..gui import erreurs, theme
 from ..gui.peripheriques import PeripheriquesPage, UsbWatcher
 from ..gui.qtenv import prepare
 from ..gui.winstate import forget, remember
-from .. import devmode, journal
+from .. import devmode, journal, langues
+from ..langues import N_, tr, trn
 from ..chemins import PROGRAMME, REGLAGES, preparer
 from ..hw.hub import DeviceHub
 from ..logic.profiles import same as same_profile
@@ -41,7 +42,8 @@ ROOT = REGLAGES                       # les chemins de profil se lisent depuis l
 # réglages que Pepit écrit lui-même (pages Cartes, écrans) : pas de relecture du profil
 REGLAGES_PROPRES = ("config/ecrans.yaml", "config/fdbus.yaml", "config/nano.yaml")
 ICON = PROGRAMME / "docs" / "assets" / "favicon.svg"
-PAGES = {"simulateur": "Simulateur", "cartes": "Cartes", "peripheriques": "Périphériques"}
+PAGES = {"simulateur": N_("Simulateur"), "cartes": N_("Cartes"),
+         "peripheriques": N_("Périphériques")}
 DEFAULT_PROFILE = "config/avions/rj85-simule"
 log = logging.getLogger(__name__)
 
@@ -61,9 +63,11 @@ def settings():
 
 
 def traduire_qt(app, langue="fr"):
-    """Les textes propres à Qt en français : Oui / Non / Annuler, menus contextuels des
-    champs. L'interface de Pepit est en français ; la langue suivra le système en 0.8.
-    Rend le traducteur (None si les traductions de Qt sont absentes)."""
+    """Les textes propres à Qt dans la langue de Pepit : Oui / Non / Annuler, menus
+    contextuels des champs. Rend le traducteur (None si les traductions de Qt sont
+    absentes, ou pour l'anglais, la langue d'origine de Qt)."""
+    if langue == "en":
+        return None
     t = QTranslator(app)
     if not t.load(QLocale(langue), "qtbase", "_", QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
         log.info("traductions de Qt introuvables : boutons standard en anglais")
@@ -175,11 +179,11 @@ class PepitWindow(QMainWindow):
         self.bandeau_texte = QLabel()
         self.bandeau_texte.setStyleSheet("font-weight:bold;")
         bl.addWidget(self.bandeau_texte, 1)
-        self.bandeau_voir = QPushButton("Voir les nouveautés et mettre à jour")
+        self.bandeau_voir = QPushButton(tr("Voir les nouveautés et mettre à jour"))
         self._maj_ouvrir = None
         self.bandeau_voir.clicked.connect(lambda: self._maj_ouvrir and self._maj_ouvrir())
         bl.addWidget(self.bandeau_voir)
-        plus_tard = QPushButton("Plus tard")
+        plus_tard = QPushButton(tr("Plus tard"))
         plus_tard.clicked.connect(self.bandeau.hide)
         bl.addWidget(plus_tard)
         self.bandeau.hide()
@@ -194,13 +198,13 @@ class PepitWindow(QMainWindow):
         self.erreur_texte.setWordWrap(True)
         self.erreur_texte.setTextFormat(Qt.PlainText)
         el.addWidget(self.erreur_texte, 1)
-        self.erreur_fichier = QPushButton("Ouvrir le fichier")
+        self.erreur_fichier = QPushButton(tr("Ouvrir le fichier"))
         self.erreur_fichier.clicked.connect(self.ouvrir_fichier_erreur)
         el.addWidget(self.erreur_fichier)
-        details = QPushButton("Détails…")
+        details = QPushButton(tr("Détails…"))
         details.clicked.connect(self.details_erreurs)
         el.addWidget(details)
-        fermer = QPushButton("Fermer")
+        fermer = QPushButton(tr("Fermer"))
         fermer.clicked.connect(self.fermer_erreurs)
         el.addWidget(fermer)
         self.erreur.hide()
@@ -213,7 +217,7 @@ class PepitWindow(QMainWindow):
 
     def montrer_maj(self, version, ouvrir):
         """Le bandeau de la nouvelle version ; `ouvrir` : la fenêtre de mise à jour."""
-        self.bandeau_texte.setText(f"Pepit {version} est disponible.")
+        self.bandeau_texte.setText(tr("Pepit {version} est disponible.").format(version=version))
         self._maj_ouvrir = ouvrir
         self.bandeau.show()
 
@@ -239,16 +243,18 @@ class PepitWindow(QMainWindow):
             self.erreur.hide()
             return
         titre, texte, _d, fois, fichier = self.erreurs[-1]
-        ligne = f"{titre} : {texte}" if titre != "Erreur" else texte
+        ligne = (tr("{titre} : {texte}").format(titre=titre, texte=texte)
+                 if titre != "Erreur" else texte)
         self.erreur_fichier.setVisible(bool(fichier))
         if fichier:
-            self.erreur_fichier.setText(f"Ouvrir {os.path.basename(fichier)}")
+            self.erreur_fichier.setText(
+                tr("Ouvrir {fichier}").format(fichier=os.path.basename(fichier)))
             self.erreur_fichier.setToolTip(fichier)
         if fois > 1:
             ligne += f" (×{fois})"
         if len(self.erreurs) > 1:
             autres = len(self.erreurs) - 1
-            ligne += f" — et {autres} autre{'s' if autres > 1 else ''}"
+            ligne += trn(" — et {n} autre", " — et {n} autres", autres).format(n=autres)
         self.erreur_texte.setText(ligne)
         self.erreur.show()
 
@@ -264,14 +270,17 @@ class PepitWindow(QMainWindow):
     def details_erreurs(self):
         """Toutes les erreurs du bandeau, la plus récente d'abord, et le journal."""
         texte = "\n\n".join(
-            f"{titre} : {texte}" + (f" (×{fois})" if fois > 1 else "") + (f"\n{d}" if d else "")
+            tr("{titre} : {texte}").format(titre=tr("Erreur") if titre == "Erreur" else titre,
+                                           texte=texte)
+            + (f" (×{fois})" if fois > 1 else "") + (f"\n{d}" if d else "")
             for titre, texte, d, fois, _f in reversed(self.erreurs))
-        boite = QMessageBox(QMessageBox.Warning, "Erreurs de Pepit",
-                            f"{len(self.erreurs)} erreur(s) depuis la dernière fermeture du"
-                            f" bandeau. Tout est aussi dans le journal :\n{journal.chemin()}",
+        boite = QMessageBox(QMessageBox.Warning, tr("Erreurs de Pepit"),
+                            tr("{n} erreur(s) depuis la dernière fermeture du bandeau. Tout est"
+                               " aussi dans le journal :\n{chemin}").format(
+                                   n=len(self.erreurs), chemin=journal.chemin()),
                             QMessageBox.Close, self)
         boite.setDetailedText(texte)
-        ouvrir = boite.addButton("Ouvrir le journal", QMessageBox.ActionRole)
+        ouvrir = boite.addButton(tr("Ouvrir le journal"), QMessageBox.ActionRole)
         boite.exec()
         if boite.clickedButton() is ouvrir:
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(journal.chemin())))
@@ -319,13 +328,14 @@ class Pepit(QObject):
         for i, name in enumerate(PAGES, 1):           # Ctrl+1, 2, 3 : changer de page
             QShortcut(QKeySequence(f"Ctrl+{i}"), self.window, lambda n=name: self.show(n))
         if self.tray is None:                         # pas d'icône : menu dans la fenêtre
-            menu = self.window.menuBar().addMenu("Pages")
+            menu = self.window.menuBar().addMenu(tr("Pages"))
             for action in self._actions.values():
                 menu.addAction(action)
             menu.addSeparator()
             menu.addAction(self._maj_action)
             menu.addAction(self._maj_auto)
             menu.addMenu(self._theme_menu)
+            menu.addMenu(self._langue_menu)
             menu.addAction(self._diag_action)
         self.profile = profile or settings().value("profil", DEFAULT_PROFILE)
         if not profile and not os.path.isdir(os.path.join(ROOT, self.profile)):
@@ -361,7 +371,7 @@ class Pepit(QObject):
                 from ..gui.app import MainWindow
                 window = MainWindow(self.hub, AssignContext(self))
             else:
-                window = PeripheriquesPage(self.usb, self.hub, self.utilisation)
+                window = PeripheriquesPage(self.usb, self.hub, self.utilisation, self.carte_du_port)
                 window.renamed.connect(self._renamed)
             self.window.add(window)
             self.pages[name] = window
@@ -404,8 +414,9 @@ class Pepit(QObject):
             panel.load()
             if "cartes" in self.pages:           # profil devenu valide (ou invalide)
                 self.pages["cartes"].maj_profil()
-            panel._log(f"fichier modifié : {', '.join(names[:3])}{' …' if len(names) > 3 else ''}"
-                       " — profil relu")
+            fichiers = ", ".join(names[:3]) + (" …" if len(names) > 3 else "")
+            panel._log(tr("fichier modifié : {fichiers} — profil relu")
+                       .format(fichiers=fichiers))
 
     def _remember_profile(self, path):
         self.profile = path
@@ -428,8 +439,9 @@ class Pepit(QObject):
         if "cartes" in self.pages:
             self.pages["cartes"].rescan()
         if self.tray is not None:
-            self.tray.showMessage("Pepit", "Carte Arduino reconnue (programme générique Pepit) :"
-                                  " voir la page Cartes.", QSystemTrayIcon.Information, 5000)
+            self.tray.showMessage("Pepit", tr("Carte Arduino reconnue (programme générique"
+                                              " Pepit) : voir la page Cartes."),
+                                  QSystemTrayIcon.Information, 5000)
 
     def _renamed(self, key):
         if "cartes" in self.pages:
@@ -453,8 +465,9 @@ class Pepit(QObject):
         refused = [seen.name for kind, seen, dev in cockpit
                    if dev is not None and dev.access in ("refusé", "partiel")]
         if refused and self.tray is not None:
-            self.tray.showMessage("Pepit", f"Accès refusé : {', '.join(refused)}."
-                                  " Voir la page Périphériques.", QSystemTrayIcon.Warning, 8000)
+            self.tray.showMessage("Pepit", tr("Accès refusé : {cartes}. Voir la page"
+                                              " Périphériques.").format(cartes=", ".join(refused)),
+                                  QSystemTrayIcon.Warning, 8000)
 
     # ------------------------------------------------------------ barre du haut
     def _make_tray(self):
@@ -462,19 +475,20 @@ class Pepit(QObject):
         group.setExclusive(True)
         self._actions = {}
         for name, label in PAGES.items():
-            action = QAction(label, group)
+            action = QAction(langues.tr(label), group)
             action.setCheckable(True)
             action.triggered.connect(lambda _=False, n=name: self.show(n))
             self._actions[name] = action
-        self._maj_action = QAction("Vérifier les mises à jour", self)
+        self._maj_action = QAction(tr("Vérifier les mises à jour"), self)
         self._maj_action.triggered.connect(self.maj_menu)
         # la réponse donnée au premier lancement, qu'on peut changer ici
-        self._maj_auto = QAction("Chercher les nouvelles versions au lancement", self)
+        self._maj_auto = QAction(tr("Chercher les nouvelles versions au lancement"), self)
         self._maj_auto.setCheckable(True)
         self._maj_auto.toggled.connect(self._maj_auto_change)
-        self._diag_action = QAction("Rapport de diagnostic (pour le forum)…", self)
+        self._diag_action = QAction(tr("Rapport de diagnostic (pour le forum)…"), self)
         self._diag_action.triggered.connect(self.diagnostic)
         self._theme_menu = self._menu_theme()
+        self._langue_menu = self._menu_langue()
         if not QSystemTrayIcon.isSystemTrayAvailable():
             return None
         tray = QSystemTrayIcon(QIcon(str(ICON)), self)
@@ -483,16 +497,17 @@ class Pepit(QObject):
         for action in self._actions.values():
             menu.addAction(action)
         menu.addSeparator()
-        xplane = QAction("Lancer X-Plane", menu)
+        xplane = QAction(tr("Lancer X-Plane"), menu)
         xplane.triggered.connect(self.launch_xplane)
         menu.addAction(xplane)
         menu.addSeparator()
         menu.addAction(self._maj_action)
         menu.addAction(self._maj_auto)
         menu.addMenu(self._theme_menu)
+        menu.addMenu(self._langue_menu)
         menu.addAction(self._diag_action)
         menu.addSeparator()
-        quit_action = QAction("Quitter Pepit", menu)
+        quit_action = QAction(tr("Quitter Pepit"), menu)
         quit_action.triggered.connect(self.quit)
         menu.addAction(quit_action)
         tray.setContextMenu(menu)
@@ -504,17 +519,45 @@ class Pepit(QObject):
 
     def _menu_theme(self):
         """Sous-menu « Thème » : comme le système, clair ou sombre (appliqué tout de suite)."""
-        menu = QMenu("Thème")
+        menu = QMenu(tr("Thème"))
         group = QActionGroup(menu)
         group.setExclusive(True)
         actuel = theme.lire(settings())
         for nom, texte in theme.CHOIX.items():
-            action = QAction(texte, group)
+            action = QAction(langues.tr(texte), group)
             action.setCheckable(True)
             action.setChecked(nom == actuel)
             action.triggered.connect(lambda _=False, n=nom: self.changer_theme(n))
             menu.addAction(action)
         return menu
+
+    def _menu_langue(self):
+        """Sous-menu « Langue » : celle du système, ou une langue choisie (au redémarrage)."""
+        menu = QMenu(tr("Langue"))
+        group = QActionGroup(menu)
+        group.setExclusive(True)
+        actuel = settings().value(langues.CLE, langues.SYSTEME)
+        choix = {langues.SYSTEME: tr("Comme le système"), **langues.LANGUES}
+        for code, texte in choix.items():
+            action = QAction(texte, group)
+            action.setCheckable(True)
+            action.setChecked(code == actuel)
+            action.triggered.connect(lambda _=False, c=code: self.changer_langue(c))
+            menu.addAction(action)
+        return menu
+
+    def changer_langue(self, code):
+        """La langue est lue au lancement : proposer de redémarrer Pepit."""
+        settings().setValue(langues.CLE, code)
+        nouvelle = langues.langue_systeme() if code == langues.SYSTEME else code
+        if nouvelle == langues.langue():
+            return
+        r = QMessageBox.question(self.window if self.window.isVisible() else None,
+                                 tr("Langue"),
+                                 tr("La nouvelle langue s'affichera au redémarrage de Pepit."
+                                    " Redémarrer maintenant ?"))
+        if r == QMessageBox.Yes:
+            self.relancer()
 
     def changer_theme(self, nom):
         settings().setValue(theme.CLE, nom)
@@ -559,10 +602,11 @@ class Pepit(QObject):
             return
         from PySide6.QtWidgets import QDialog, QDialogButtonBox, QTextBrowser
         d = QDialog(self.window if self.window.isVisible() else None)
-        d.setWindowTitle(f"Quoi de neuf dans Pepit {__version__}")
+        d.setWindowTitle(tr("Quoi de neuf dans Pepit {version}").format(version=__version__))
         d.resize(640, 520)
         lay = QVBoxLayout(d)
-        lay.addWidget(QLabel(f"Pepit est passé de la version {vue} à la {__version__}."))
+        lay.addWidget(QLabel(tr("Pepit est passé de la version {avant} à la {version}.")
+                             .format(avant=vue, version=__version__)))
         vue_texte = QTextBrowser()
         vue_texte.setOpenExternalLinks(True)
         vue_texte.setMarkdown(texte)
@@ -578,27 +622,31 @@ class Pepit(QObject):
             self.maj_ouvrir()
             return
         self._maj_manuelle = True
-        self._maj_action.setText("Vérification…")
+        self._maj_action.setText(tr("Vérification…"))
         self.maj.verifier()
 
     def _maj_resultat(self, publication, erreur):
         from .. import __version__
         manuelle, self._maj_manuelle = self._maj_manuelle, False
         if publication is not None:
-            self._maj_action.setText(f"Mettre à jour Pepit ({publication.version})…")
+            self._maj_action.setText(
+                tr("Mettre à jour Pepit ({version})…").format(version=publication.version))
             self.window.montrer_maj(publication.version, self.maj_ouvrir)
             if self.tray is not None:
-                self.tray.showMessage("Pepit", f"Pepit {publication.version} est disponible :"
-                                      " menu de l'icône, « Mettre à jour Pepit ».",
+                self.tray.showMessage("Pepit", tr("Pepit {version} est disponible : menu de"
+                                                  " l'icône, « Mettre à jour Pepit ».")
+                                      .format(version=publication.version),
                                       QSystemTrayIcon.Information, 8000)
             if manuelle:
                 self.maj_ouvrir()
             return
-        self._maj_action.setText("Vérifier les mises à jour")
+        self._maj_action.setText(tr("Vérifier les mises à jour"))
         if manuelle:
             QMessageBox.information(self.window if self.window.isVisible() else None,
-                                    "Pepit", f"Impossible de vérifier : {erreur}" if erreur
-                                    else f"Pepit {__version__} est à jour.")
+                                    "Pepit",
+                                    tr("Impossible de vérifier : {erreur}").format(erreur=erreur)
+                                    if erreur else
+                                    tr("Pepit {version} est à jour.").format(version=__version__))
 
     def maj_ouvrir(self):
         from ..gui.maj_dialog import MajDialog
@@ -606,19 +654,22 @@ class Pepit(QObject):
         self._maj_dialog.relancer.connect(self.relancer)
         self._maj_dialog.show()
 
+    def carte_du_port(self, port):
+        """(carte du profil, présentation) ouverte sur ce port série, ou None."""
+        engine = getattr(self.pages.get("simulateur"), "engine", None)
+        return None if engine is None else engine.carte_du_port(port)
+
     def utilisation(self, port):
-        """Qui, dans Pepit, utilise ce port série : « carte radar du profil bae146-jf (PEPIT
-        RADAR 1.0) », ou « » si personne."""
-        panel = self.pages.get("simulateur")
-        engine = getattr(panel, "engine", None)
-        if engine is None:
-            return ""
-        trouve = engine.carte_du_port(port)
+        """Qui, dans Pepit, utilise ce port série : « carte « radar » du profil bae146-jf
+        (PEPIT RADAR 1.0) », ou « » si personne."""
+        trouve = self.carte_du_port(port)
         if trouve is None:
             return ""
         cid, banniere = trouve
+        panel = self.pages.get("simulateur")
         profil = os.path.basename(os.path.normpath(getattr(panel, "path", "") or ""))
-        return f"carte « {cid} » du profil {profil}" + (f" ({banniere})" if banniere else "")
+        texte = tr("carte « {carte} » du profil {profil}").format(carte=cid, profil=profil)
+        return texte + (f" ({banniere})" if banniere else "")
 
     def diagnostic(self):
         from .. import diagnostic
@@ -659,7 +710,7 @@ def main(argv=None):
     os.chdir(REGLAGES)
     app = QApplication(sys.argv[:1])
     app.setApplicationName("Pepit")
-    traduire_qt(app)
+    traduire_qt(app, langues.choisir(settings().value(langues.CLE, langues.SYSTEME)))
     theme.appliquer(app, theme.lire(settings()))      # avant la première fenêtre
     CHRONO.etape("Qt")
     from .lenteurs import Sentinelle             # sablier : noter où l'interface bloque
@@ -673,7 +724,8 @@ def main(argv=None):
     CHRONO.etape("préparation")
     message = instance.encode("afficher", args.page, *([profile] if profile else []))
     if not args.fond and instance.send(message):
-        print(f"Pepit est déjà ouvert : page « {PAGES[args.page]} » affichée.", flush=True)
+        print(tr("Pepit est déjà ouvert : page « {page} » affichée.")
+              .format(page=langues.tr(PAGES[args.page])), flush=True)
         return 0
     if args.fond and instance.send(instance.encode("rien")):
         return 0                             # déjà en fond : rien à faire

@@ -6,12 +6,20 @@ import threading
 import time
 from dataclasses import dataclass
 
+from .. import langues
+from ..langues import N_, tr, trn
 from . import bitmap, dme, evdev, fdbus, mastercard, usbfmc
 from .cards import CardType
 from .debounce import Debouncer
 from .hidraw import HidDevice, HidInfo
 
 log = logging.getLogger(__name__)
+
+# FDBUS : texte du journal de la page qui annonce une nouvelle exploration du bus (l'état
+# rejoué repart de zéro quand il passe)
+EXPLORATION = N_("exploration du bus (adresses 195 à 254)…")
+ETAPES_FDBUS = {"explore": N_("exploration"), "params": N_("lecture des paramètres"),
+                "ending": N_("fin d'initialisation")}
 
 
 @dataclass
@@ -59,9 +67,9 @@ class Card:
 
     @property
     def name(self):
-        label = self.type.label
+        label = langues.tr(self.type.label)
         if self.type.key == "joystick":              # manette USB : son vrai nom
-            label = f"{self.info.hid_name} (manette USB)"
+            label = tr("{nom} (manette USB)").format(nom=self.info.hid_name)
         if self.type.protocol == "pepit_nano":       # Nano ou D1 mini : selon sa présentation
             from .nano import LIBELLES, carte_de
             carte = (self.nano or {}).get("carte") if hasattr(self, "nano") else None
@@ -83,7 +91,7 @@ class Card:
         if self.type.protocol == "evdev":       # joystick : lu par evdev, jamais écrit
             node = evdev.event_node(self.info.path)
             if node is None:
-                raise OSError(f"pas de nœud evdev pour {self.info.path}")
+                raise OSError(tr("pas de nœud evdev pour {chemin}").format(chemin=self.info.path))
             self.dev = evdev.EvdevDevice(node)
             self._thread = threading.Thread(target=self._garde(self._run_evdev), name=self.name,
                                             daemon=True)
@@ -112,15 +120,15 @@ class Card:
                 run()
             except Exception as e:
                 log.exception("%s : lecture arrêtée par une erreur imprévue", self.name)
-                self._emit("error", value=f"erreur imprévue ({type(e).__name__} : {e}),"
-                                          " voir le journal")
+                self._emit("error", value=tr("erreur imprévue ({type} : {erreur}), voir le"
+                                             " journal").format(type=type(e).__name__, erreur=e))
         return fil
 
     def write(self, report: bytes):
         if not self.type.send_init:
-            raise PermissionError("carte inconnue : écriture interdite (écoute passive)")
+            raise PermissionError(tr("carte inconnue : écriture interdite (écoute passive)"))
         if self.dev is None:
-            raise OSError("carte non ouverte")
+            raise OSError(tr("carte non ouverte"))
         with self._wlock:
             return self.dev.write(report)
 
@@ -184,7 +192,7 @@ class Card:
             r["state"] = ev.value
         elif ev.kind == "module":
             r["modules"].append(ev.value)
-        elif ev.kind == "log" and ev.value.startswith("exploration"):
+        elif ev.kind == "log" and ev.value in (EXPLORATION, langues.tr(EXPLORATION)):
             r["modules"], r["ready"], r["failed"] = [], None, None   # bus réexploré
         elif ev.kind == "init_failed":
             r["failed"] = ev.value
@@ -341,7 +349,7 @@ class Card:
                 now = time.monotonic()
                 if self._init_request.is_set():
                     self._init_request.clear()
-                    self._emit("log", value="exploration du bus (adresses 195 à 254)…")
+                    self._emit("log", value=langues.tr(EXPLORATION))
                     send(bus.start())
                     last, since = None, now
                 pkt = self.dev.read(timeout=0.02)
@@ -354,17 +362,19 @@ class Card:
                     for m in bus.modules[count:]:
                         self._emit("module", index=m.address, value=m)
                     if state == "params" and bus.state != "params":
-                        self._emit("log", value=f"paramètres lus ({len(bus.modules)} module(s))")
+                        n = len(bus.modules)
+                        self._emit("log", value=trn("paramètres lus ({n} module)",
+                                                    "paramètres lus ({n} modules)", n).format(n=n))
                     send(out)
                     if bus.state == "ready":
-                        self._emit("log", value="← fe : initialisation terminée")
+                        self._emit("log", value="← fe : " + tr("initialisation terminée"))
                         self._emit("ready", value=list(bus.modules))
                     elif bus.state == "empty":
                         self._emit("ready", value=[])
                 elif now - since > self.FDBUS_TIMEOUTS[bus.state]:
-                    step = {"explore": "exploration", "params": "lecture des paramètres",
-                            "ending": "fin d'initialisation"}[bus.state]
+                    step = langues.tr(ETAPES_FDBUS[bus.state])
                     bus.state = "failed"
-                    self._emit("init_failed", value=f"pas de réponse pendant l'étape « {step} »")
+                    self._emit("init_failed", value=tr("pas de réponse pendant l'étape « {etape} »")
+                               .format(etape=step))
         except OSError as e:
             self._emit("error", value=str(e))

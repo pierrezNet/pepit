@@ -26,6 +26,8 @@ L'octet 0 vaut 0x0a au repos, 0x01 tant que SEL est enfoncé et 0x02 tant que PW
 L'octet 2 a valu 0x9b puis 0xbb d'une séance à l'autre : rôle inconnu.
 """
 
+from ..langues import tr
+
 CLEAR, BACKLIGHT, OFF, ON = 0x07, 0x08, 0x09, 0x0A
 DISTANCE, RIGHT_TEXT, TEXT = 0x01, 0x02, 0x06
 # Les dixièmes ne sont plus affichés à partir de cette distance (vérifié).
@@ -47,9 +49,10 @@ BUTTON_NAMES = {0: "SEL", 1: "PWR"}
 def _ascii(text, width):
     text = str(text).upper()
     if len(text) > width:
-        raise ValueError(f"« {text} » dépasse {width} caractères")
+        raise ValueError(tr("« {texte} » dépasse {n} caractères").format(texte=text, n=width))
     if not text.isascii() or not text.isprintable():
-        raise ValueError(f"« {text} » : caractères ASCII imprimables uniquement")
+        raise ValueError(tr("« {texte} » : caractères ASCII imprimables uniquement").format(
+            texte=text))
     return text.ljust(width).encode("ascii")
 
 
@@ -57,7 +60,7 @@ def distance(nm) -> bytes:
     """Distance en NM (nombre décimal) → trame. Arrondie au dixième."""
     tenths = round(float(nm) * 10)
     if not 0 <= tenths <= 0xFFFF:
-        raise ValueError(f"distance hors limites : {nm}")
+        raise ValueError(tr("distance hors limites : {distance}").format(distance=nm))
     return bytes([DISTANCE, tenths >> 8, tenths & 0xFF]) + bytes(5)
 
 
@@ -65,7 +68,7 @@ def right_text(text, align_right=False) -> bytes:
     """4 caractères à droite (identifiant de balise à gauche, vitesse ou temps calés à droite)."""
     text = str(text).upper()
     if len(text) > 4:
-        raise ValueError(f"« {text} » dépasse 4 caractères")
+        raise ValueError(tr("« {texte} » dépasse {n} caractères").format(texte=text, n=4))
     return bytes([RIGHT_TEXT]) + _ascii(text.rjust(4) if align_right else text, 4) + bytes(3)
 
 
@@ -77,7 +80,7 @@ def no_distance() -> bytes:
 def text(column, chars) -> bytes:
     """4 caractères à partir de la colonne 1 à 9."""
     if not 1 <= column <= 9:
-        raise ValueError(f"colonne {column} : 1 à 9")
+        raise ValueError(tr("colonne {colonne} : 1 à 9").format(colonne=column))
     return bytes([TEXT, column]) + _ascii(chars, 4) + bytes(2)
 
 
@@ -93,7 +96,7 @@ def annunciator(group, label=None) -> bytes:
 def backlight(level=None) -> bytes:
     """Rétroéclairage : None = réglé par la cellule photo du DME, sinon 1 à 255."""
     if level is not None and not 1 <= level <= 255:
-        raise ValueError("rétroéclairage : 1 à 255, ou None pour la cellule photo")
+        raise ValueError(tr("rétroéclairage : 1 à 255, ou None pour la cellule photo"))
     return bytes([BACKLIGHT, level or 0]) + bytes(6)
 
 

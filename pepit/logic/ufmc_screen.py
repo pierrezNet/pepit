@@ -22,6 +22,7 @@ Codage, établi en comparant ces lignes à une capture de l'écran de l'avion (2
   (« 100 » sous « FL100 »).
 """
 
+from ..langues import tr
 from .controls import Control
 
 ROWS, COLUMNS = 14, 25
@@ -93,7 +94,8 @@ class UfmcScreen(Control):
     def __init__(self, name, side=1, **kw):
         super().__init__(name, [], **kw)
         if side != 1:
-            raise ValueError(f"{name} : l'UFMC ne publie qu'un écran, celui du FO (sans « side »)")
+            raise ValueError(tr("{nom} : l'UFMC ne publie qu'un écran, celui du FO (sans « side »)")
+                             .format(nom=name))
         self.side = side
         self.raw = [b""] * ROWS
         self._changed = False
@@ -119,7 +121,7 @@ class UfmcScreen(Control):
         if not self._changed:
             return None
         self._changed = False
-        return self.lines()[0][0].strip() or "(écran vide)"
+        return self.lines()[0][0].strip() or tr("(écran vide)")
 
     def describe(self):
-        return "écran de l'UFMC (FJCC), CDU du FO, lu par l'API web d'X-Plane"
+        return tr("écran de l'UFMC (FJCC), CDU du FO, lu par l'API web d'X-Plane")

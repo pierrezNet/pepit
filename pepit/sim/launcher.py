@@ -8,6 +8,8 @@ sa liaison UDP réponde (le chargement prend plusieurs minutes).
 import os
 import subprocess
 
+from ..langues import tr
+
 CANDIDATES = ("~/X-Plane 12/X-Plane-x86_64", "~/X-Plane 11/X-Plane-x86_64")
 
 
@@ -46,7 +48,8 @@ def running(path, proc="/proc"):
 def launch(path):
     """Démarre X-Plane, détaché, depuis son dossier. Lève OSError si c'est impossible."""
     if not usable(path):
-        raise OSError(f"exécutable introuvable : {path or '(non réglé)'}")
+        raise OSError(tr("exécutable introuvable : {chemin}").format(
+            chemin=path or tr("(non réglé)")))
     return subprocess.Popen([path], cwd=os.path.dirname(path), start_new_session=True,
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL)

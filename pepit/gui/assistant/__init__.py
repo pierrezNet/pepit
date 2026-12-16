@@ -11,6 +11,7 @@ from PySide6.QtCore import QSettings, QTimer
 from PySide6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QPushButton, QStackedWidget,
                                QVBoxLayout)
 
+from ...langues import tr
 from ...logic import assign
 from ...logic.learn import Learner
 from ...logic.reperage import Reperage
@@ -33,7 +34,8 @@ class AssignDialog(PageGeste, PageCible, Ecoute, Options, Fin, QDialog):
         super().__init__(parent)
         self.view, self.ctx = view, contexte
         d = view.detected
-        self.setWindowTitle(f"Assigner une commande — {d.label.split(' (')[0]} [{d.info.usb_port}]")
+        self.setWindowTitle(tr("Assigner une commande — {carte} [{port}]").format(
+            carte=d.label.split(' (')[0], port=d.info.usb_port))
         self.resize(820, 560)
         self.learner = Learner([v if v is not None else 0 for v in view.state])
         self.detection = None
@@ -55,9 +57,9 @@ class AssignDialog(PageGeste, PageCible, Ecoute, Options, Fin, QDialog):
         lay.addWidget(self.titre)
         lay.addWidget(self.pages, 1)
         boutons = QHBoxLayout()
-        self.precedent = QPushButton("Précédent")
-        self.suivant = QPushButton("Suivant")
-        fermer = QPushButton("Fermer")
+        self.precedent = QPushButton(tr("Précédent"))
+        self.suivant = QPushButton(tr("Suivant"))
+        fermer = QPushButton(tr("Fermer"))
         self.precedent.clicked.connect(lambda: self._aller(self.pages.currentIndex() - 1))
         self.suivant.clicked.connect(lambda: self._aller(self.pages.currentIndex() + 1))
         fermer.clicked.connect(self.close)
@@ -89,8 +91,8 @@ class AssignDialog(PageGeste, PageCible, Ecoute, Options, Fin, QDialog):
             self._arreter_commandes()
             self._arreter_suivi()                    # l'écoute ne survit pas à l'étape 2
         self.pages.setCurrentIndex(n)
-        self.titre.setText(["1. Actionnez la commande", "2. Que doit-elle faire dans X-Plane ?",
-                            "3. Vérifier et enregistrer"][n])
+        self.titre.setText([tr("1. Actionnez la commande"), tr("2. Que doit-elle faire dans X-Plane ?"),
+                            tr("3. Vérifier et enregistrer")][n])
         self.precedent.setEnabled(n > 0)
         self.suivant.setVisible(n < 2)
         self._etat_suivant()

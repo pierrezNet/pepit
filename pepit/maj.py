@@ -40,6 +40,7 @@ from pathlib import Path
 
 from . import __version__
 from .chemins import PROGRAMME
+from .langues import tr
 
 DEPOT_GITHUB = "pierrezNet/pepit"
 API_DERNIERE = f"https://api.github.com/repos/{DEPOT_GITHUB}/releases/latest"
@@ -147,10 +148,12 @@ def telecharger(url, dest, empreinte="", timeout=60.0, ecrire=print):
             f.write(bloc)
             h.update(bloc)
             recu += len(bloc)
-        ecrire(f"téléchargé : {recu // 1024} Ko" + (f" sur {taille // 1024}" if taille else ""))
+        ecrire(tr("téléchargé : {recu} Ko sur {taille}").format(recu=recu // 1024,
+                                                                  taille=taille // 1024)
+               if taille else tr("téléchargé : {recu} Ko").format(recu=recu // 1024))
     if empreinte and h.hexdigest() != empreinte.lower():
         os.unlink(dest)
-        raise OSError("archive abîmée : son empreinte SHA-256 ne correspond pas")
+        raise OSError(tr("archive abîmée : son empreinte SHA-256 ne correspond pas"))
     return dest
 
 
@@ -166,7 +169,7 @@ def extraire(archive, versions, version):
             tar.extractall(tmp, filter="data")
         racines = [p for p in tmp.iterdir()]
         if len(racines) != 1 or not (racines[0] / "pepit" / "__init__.py").is_file():
-            raise OSError("archive inattendue : il faut un seul dossier pepit-<version>/")
+            raise OSError(tr("archive inattendue : il faut un seul dossier pepit-<version>/"))
         if cible.exists():
             shutil.rmtree(cible)
         racines[0].rename(cible)
@@ -203,7 +206,7 @@ def finir(version_dir, racine=None, bin_dir=None, menu_dir=None, pip=True, ecrir
     bin_dir = Path(bin_dir) if bin_dir else Path.home() / ".local" / "bin"
     menu_dir = Path(menu_dir) if menu_dir else Path.home() / ".local" / "share" / "applications"
     if pip:
-        ecrire("dépendances (PySide6, PyYAML, esptool)…")
+        ecrire(tr("dépendances (PySide6, PyYAML, esptool)…"))
         subprocess.run([str(racine / "venv" / "bin" / "python"), "-m", "pip", "install",
                         "--quiet", "--disable-pip-version-check", "-r",
                         str(version_dir / "requirements.txt")], check=True)
@@ -226,7 +229,7 @@ def finir(version_dir, racine=None, bin_dir=None, menu_dir=None, pip=True, ecrir
     for ancienne in versions[GARDER:]:
         if ancienne != version_dir:
             shutil.rmtree(ancienne, ignore_errors=True)
-    ecrire(f"Pepit {version_dir.name} installé.")
+    ecrire(tr("Pepit {version} installé.").format(version=version_dir.name))
     return lien
 
 
@@ -236,13 +239,13 @@ def installer(publication=None, racine=None, ecrire=print):
     NOUVELLE version : elle sait ce dont elle a besoin."""
     racine = Path(racine) if racine else installation()
     if racine is None:
-        raise OSError("Pepit n'a pas été installé par installer-pepit.sh (clone git :"
-                      " git pull)")
+        raise OSError(tr("Pepit n'a pas été installé par installer-pepit.sh (clone git :"
+                         " git pull)"))
     publication = publication or derniere()
     if publication is None or not plus_recente(publication.version):
-        ecrire(f"Pepit {__version__} est à jour.")
+        ecrire(tr("Pepit {version} est à jour.").format(version=__version__))
         return None
-    ecrire(f"Pepit {publication.version} : téléchargement…")
+    ecrire(tr("Pepit {version} : téléchargement…").format(version=publication.version))
     with tempfile.TemporaryDirectory() as d:
         archive = telecharger(publication.archive, Path(d) / "pepit.tar.gz",
                               publication.empreinte, ecrire=ecrire)
@@ -260,11 +263,12 @@ def main(argv=None):
         if argv[:1] == ["verifier"]:
             p = derniere()
             if p is None:
-                print("aucune version publiée")
+                print(tr("aucune version publiée"))
             else:
-                etat = "nouvelle" if plus_recente(p.version) else "à jour"
-                print(f"dernière version publiée : {p.version} ({etat} ; installée :"
-                      f" {__version__})")
+                etat = tr("nouvelle") if plus_recente(p.version) else tr("à jour")
+                print(tr("dernière version publiée : {version} ({etat} ; installée :"
+                         " {installee})").format(version=p.version, etat=etat,
+                                                 installee=__version__))
             return 0
         if argv[:1] == ["installer"]:
             installer(ecrire=ecrire)
@@ -273,11 +277,13 @@ def main(argv=None):
             finir(argv[1], ecrire=ecrire)
             return 0
     except (OSError, subprocess.CalledProcessError) as e:
-        print(f"échec : {e}", file=sys.stderr)
+        print(tr("échec : {erreur}").format(erreur=e), file=sys.stderr)
         return 1
     print(__doc__.split("Ligne de commande")[1], file=sys.stderr)
     return 2
 
 
 if __name__ == "__main__":
+    from .cli import choisir_langue        # la fenêtre de mise à jour montre ces messages
+    choisir_langue()
     sys.exit(main())

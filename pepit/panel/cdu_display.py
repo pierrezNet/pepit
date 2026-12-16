@@ -8,6 +8,7 @@ from PySide6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ..hw.screens import content_rect
+from ..langues import tr
 from ..logic.cdu_screen import COLUMNS, LINES
 
 COLORS = {0: "#000000", 1: "#3ad6f0", 2: "#ff4040", 3: "#ffe14d", 4: "#36e05a",
@@ -84,7 +85,7 @@ class CduDisplayWindow(QWidget):
 
     def __init__(self, ctrl, owner):
         super().__init__(owner, Qt.Window | Qt.FramelessWindowHint)
-        self.setWindowTitle("Pepit — écran du CDU")
+        self.setWindowTitle(tr("Pepit — écran du CDU"))
         self.setCursor(Qt.BlankCursor)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)

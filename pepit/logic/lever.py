@@ -20,6 +20,7 @@ L'axe doit être désaffecté dans les réglages joystick d'X-Plane : sinon X-Pl
 écrivent tous deux le levier.
 """
 
+from ..langues import tr
 from .controls import Control
 
 HYSTERESIS = 0.03     # écart de position au-delà de la mi-distance pour changer de cran
@@ -37,19 +38,21 @@ class LeverAxis(Control):
         super().__init__(name, [], **kw)
         self.axis = int(axis)
         if not dataref:
-            raise ValueError(f"{name} : le dataref du levier manque (dataref)")
+            raise ValueError(tr("{nom} : le dataref du levier manque (dataref)").format(nom=name))
         self.dataref = dataref
         if not isinstance(crans, dict) or len(crans) < 2:
-            raise ValueError(f"{name} : au moins deux crans (crans: {{nom: [position, valeur]}})")
+            raise ValueError(tr("{nom} : au moins deux crans (crans: {{nom: [position, valeur]}})")
+                             .format(nom=name))
         self.crans = []                 # [(nom, position, valeur)], par position croissante
         for nom, pv in crans.items():
             if not isinstance(pv, (list, tuple)) or len(pv) != 2:
-                raise ValueError(f"{name} : cran « {nom} » : [position de l'axe, valeur écrite]")
+                raise ValueError(tr("{nom} : cran « {cran} » : [position de l'axe, valeur écrite]")
+                                 .format(nom=name, cran=nom))
             self.crans.append((str(nom), float(pv[0]), float(pv[1])))
         self.crans.sort(key=lambda c: c[1])
         positions = [c[1] for c in self.crans]
         if len(set(positions)) != len(positions):
-            raise ValueError(f"{name} : deux crans à la même position")
+            raise ValueError(tr("{nom} : deux crans à la même position").format(nom=name))
         self.position = None            # position de l'axe, 0..1
         self.cran = None                # indice du cran actuel dans self.crans
         self.sim_value = None           # valeur lue dans le simulateur
@@ -135,26 +138,32 @@ class LeverAxis(Control):
 
     def summary(self):
         if self.cran is None:
-            return "levier pas encore lu"
-        texte = f"cran {self.value} (position {self.position:.3f})"
+            return tr("levier pas encore lu")
         if self.aligne() is False:
-            texte += f", X-Plane sur {self.nom_valeur(self.sim_value)}"
-        return texte
+            return tr("cran {cran} (position {position:.3f}), X-Plane sur {cran_xplane}").format(
+                cran=self.value, position=self.position,
+                cran_xplane=self.nom_valeur(self.sim_value))
+        return tr("cran {cran} (position {position:.3f})").format(
+            cran=self.value, position=self.position)
 
     def affichage(self):
         """(grand affichage, ligne de détail) du panneau ; None avant la 1re lecture."""
         if self.cran is None:
             return None
-        detail = f"position {self.position:.3f}"
         etat = self.aligne()
         if etat is True:
-            detail += "  X-Plane : même cran"
+            detail = tr("position {position:.3f}  X-Plane : même cran")
+        elif etat is False and self._tries >= MAX_TRIES:
+            detail = tr("position {position:.3f}  X-Plane : {cran_xplane} (ne prend pas le cran :"
+                        " axe encore affecté dans X-Plane ?)")
         elif etat is False:
-            detail += f"  X-Plane : {self.nom_valeur(self.sim_value)}"
-            if self._tries >= MAX_TRIES:
-                detail += " (ne prend pas le cran : axe encore affecté dans X-Plane ?)"
-        return self.value, detail
+            detail = tr("position {position:.3f}  X-Plane : {cran_xplane}")
+        else:
+            detail = tr("position {position:.3f}")
+        cran_xplane = self.nom_valeur(self.sim_value) if etat is False else None
+        return self.value, detail.format(position=self.position, cran_xplane=cran_xplane)
 
     def describe(self):
         crans = ", ".join(f"{n} ({p:g} → {v:g})" for n, p, v in self.crans)
-        return f"levier à crans : axe {self.axis} → {self.dataref}, crans {crans}"
+        return tr("levier à crans : axe {axe} → {dataref}, crans {crans}").format(
+            axe=self.axis, dataref=self.dataref, crans=crans)

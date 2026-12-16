@@ -7,6 +7,7 @@ import threading
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QGridLayout, QHBoxLayout,
                                QLabel, QLineEdit, QPushButton, QWidget)
 
+from ...langues import tr
 from ...logic import assign
 from ...logic.catalogue import COMMANDE, est_bascule
 from ...sim import xplane_catalog
@@ -27,19 +28,20 @@ class Options:
         ref = self._dataref_de(e)
         seq = self._reperees(ref)
         if seq and (d.kind == "selecteur" or e.is_writable_value):
-            note = QLabel("Valeurs vues dans le cockpit 3D pendant l'écoute. Pour vérifier une"
-                          " position : mettez la commande du cockpit 3D dans cette position,"
-                          " puis « Relever ».")
+            note = QLabel(tr("Valeurs vues dans le cockpit 3D pendant l'écoute. Pour vérifier une"
+                             " position : mettez la commande du cockpit 3D dans cette position,"
+                             " puis « Relever »."))
             note.setWordWrap(True)
             self.options_lay.addRow(note)
         if d.kind == "poussoir" and e.is_writable_value and not e.is_command:
             pre = assign.proposer_valeurs("poussoir", seq)
-            for cle, lib in (("valeur_on", "Valeur tant qu'on appuie"), ("valeur_off", "Valeur relâché")):
+            for cle, lib in (("valeur_on", tr("Valeur tant qu'on appuie :")),
+                             ("valeur_off", tr("Valeur relâché :"))):
                 ligne, champ = self._champ_valeur(pre[cle], ref)
-                self.options_lay.addRow(f"{lib} :", ligne)
+                self.options_lay.addRow(lib, ligne)
                 self.champs[cle] = champ
         elif d.kind == "poussoir":
-            repete = QCheckBox("Répéter tant que le bouton est enfoncé (trim, compensateur)")
+            repete = QCheckBox(tr("Répéter tant que le bouton est enfoncé (trim, compensateur)"))
             repete.setChecked("trim" in e.name.lower())
             self.options_lay.addRow(repete)
             self.champs["repeter"] = repete
@@ -47,46 +49,48 @@ class Options:
             on, off = self.catalogue.paire(e.name)
             if on is None:                      # bascule sans paire : l'état fait foi
                 on = e.name
-                note = QLabel(f"« {e.name.rsplit('/', 1)[-1]} » bascule : envoyée seulement tant"
-                              " que l'avion n'est pas dans la position de l'interrupteur, d'après"
-                              " le dataref d'état ci-dessous.")
+                note = QLabel(tr("« {nom} » bascule : envoyée seulement tant que l'avion n'est pas"
+                                 " dans la position de l'interrupteur, d'après le dataref d'état"
+                                 " ci-dessous.").format(nom=e.name.rsplit('/', 1)[-1]))
                 note.setWordWrap(True)
                 self.options_lay.addRow(note)
             elif est_bascule(e.name):
-                note = QLabel(f"Plutôt que la bascule, la paire {on.rsplit('/', 1)[-1]} /"
-                              f" {off.rsplit('/', 1)[-1]} : l'interrupteur et l'avion restent d'accord.")
+                note = QLabel(tr("Plutôt que la bascule, la paire {on} / {off} : l'interrupteur et"
+                                 " l'avion restent d'accord.").format(
+                                     on=on.rsplit('/', 1)[-1], off=off.rsplit('/', 1)[-1]))
                 note.setWordWrap(True)
                 self.options_lay.addRow(note)
             champ_on = QLineEdit(on)
             champ_off = QLineEdit(off or "")
-            champ_off.setPlaceholderText("(aucune)")
-            self.options_lay.addRow("Commande pour ON :", champ_on)
-            self.options_lay.addRow("Commande pour OFF :", champ_off)
+            champ_off.setPlaceholderText(tr("(aucune)"))
+            self.options_lay.addRow(tr("Commande pour ON :"), champ_on)
+            self.options_lay.addRow(tr("Commande pour OFF :"), champ_off)
             self.champs["commande_on"], self.champs["commande_off"] = champ_on, champ_off
             if not off:
                 etat = QLineEdit(self.catalogue.etat_de(e.name) or "")
-                etat.setPlaceholderText("dataref d'état (ex. sim/cockpit2/controls/parking_brake_ratio)")
+                etat.setPlaceholderText(tr("dataref d'état (ex. sim/cockpit2/controls/parking_brake_ratio)"))
                 valeur = QDoubleSpinBox()
                 valeur.setRange(-1e6, 1e6)
                 valeur.setValue(1)
-                self.options_lay.addRow("État lu dans X-Plane :", etat)
-                self.options_lay.addRow("Valeur de l'état en ON :", valeur)
+                self.options_lay.addRow(tr("État lu dans X-Plane :"), etat)
+                self.options_lay.addRow(tr("Valeur de l'état en ON :"), valeur)
                 self.champs["etat"], self.champs["etat_on"] = etat, valeur
         elif d.kind == "interrupteur" and e.is_writable_value and not e.is_switch_function:
             pre = assign.proposer_valeurs("interrupteur", seq)
             for cle in ("valeur_on", "valeur_off"):
                 ligne, champ = self._champ_valeur(pre[cle], ref)
-                self.options_lay.addRow(f"Valeur {'ON' if cle == 'valeur_on' else 'OFF'} :", ligne)
+                self.options_lay.addRow(tr("Valeur ON :") if cle == "valeur_on" else tr("Valeur OFF :"),
+                                        ligne)
                 self.champs[cle] = champ
         elif d.kind == "selecteur":
             grille = QWidget()
             g = QGridLayout(grille)
-            g.addWidget(QLabel("Position"), 0, 0)
-            g.addWidget(QLabel("Nom"), 0, 1)
-            g.addWidget(QLabel("Valeur écrite"), 0, 2)
+            g.addWidget(QLabel(tr("Position")), 0, 0)
+            g.addWidget(QLabel(tr("Nom")), 0, 1)
+            g.addWidget(QLabel(tr("Valeur écrite")), 0, 2)
             vues = assign.proposer_valeurs("selecteur", seq, len(d.positions)) or \
                 [k + 1 for k in range(len(d.positions))]
-            lignes = [("repos", "OFF", 0)] + [(f"entrée {i}", f"POS{k + 1}", vues[k])
+            lignes = [(tr("repos"), "OFF", 0)] + [(tr("entrée {n}").format(n=i), f"POS{k + 1}", vues[k])
                                               for k, i in enumerate(d.positions)]
             self.champs["positions"] = []
             for r, (qui, lib, val) in enumerate(lignes, 1):
@@ -102,29 +106,30 @@ class Options:
                 plus, moins = (self.catalogue.paire_encodeur(e.name) if e.kind == COMMANDE
                                else (e.name, None))
                 champ_plus, champ_moins = QLineEdit(plus), QLineEdit(moins or "")
-                champ_moins.setPlaceholderText("commande du sens inverse (ex. …_down)")
-                self.options_lay.addRow("Commande, sens horaire :", champ_plus)
-                self.options_lay.addRow("Commande, sens inverse :", champ_moins)
+                champ_moins.setPlaceholderText(tr("commande du sens inverse (ex. …_down)"))
+                self.options_lay.addRow(tr("Commande, sens horaire :"), champ_plus)
+                self.options_lay.addRow(tr("Commande, sens inverse :"), champ_moins)
                 self.champs["commande_plus"], self.champs["commande_moins"] = champ_plus, champ_moins
             else:
-                for cle, lib, defaut in (("min", "Minimum", 0), ("max", "Maximum", 100), ("pas", "Pas", 1)):
+                for cle, lib, defaut in (("min", tr("Minimum :"), 0), ("max", tr("Maximum :"), 100),
+                                         ("pas", tr("Pas :"), 1)):
                     champ = QDoubleSpinBox()
                     champ.setRange(-1e6, 1e6)
                     champ.setDecimals(3)
                     champ.setValue(defaut)
-                    self.options_lay.addRow(f"{lib} :", champ)
+                    self.options_lay.addRow(lib, champ)
                     self.champs[cle] = champ
-                boucle = QCheckBox("Boucler (359 → 0, pour un cap)")
+                boucle = QCheckBox(tr("Boucler (359 → 0, pour un cap)"))
                 self.options_lay.addRow(boucle)
                 self.champs["boucle"] = boucle
             crans = QComboBox()
-            for n, lib in ((1, "1 (MCP OpenCockpits)"), (2, "2"), (4, "4 (module KY-040)")):
+            for n, lib in ((1, tr("1 (MCP OpenCockpits)")), (2, "2"), (4, tr("4 (module KY-040)"))):
                 crans.addItem(lib, n)
             defaut = getattr(self.view.detected.type, "encoder_transitions", 1)
             crans.setCurrentIndex([1, 2, 4].index(defaut) if defaut in (1, 2, 4) else 0)
-            crans.setToolTip("Changements d'état de l'encodeur pour un cran : si un cran compte"
-                             " double ou quadruple, ou s'il faut plusieurs crans pour un pas")
-            self.options_lay.addRow("Changements par cran :", crans)
+            crans.setToolTip(tr("Changements d'état de l'encodeur pour un cran : si un cran compte"
+                                " double ou quadruple, ou s'il faut plusieurs crans pour un pas"))
+            self.options_lay.addRow(tr("Changements par cran :"), crans)
             self.champs["transitions"] = crans
 
     def _reperees(self, ref):
@@ -144,11 +149,12 @@ class Options:
         champ.setDecimals(3)
         champ.setValue(float(defaut) if isinstance(defaut, (int, float)) else 0)
         h.addWidget(champ, 1)
-        bouton = QPushButton("Relever")
+        bouton = QPushButton(tr("Relever"))
         bouton.setEnabled(bool(ref and self.ctx))
-        bouton.setToolTip(f"Mettez la commande du cockpit 3D dans cette position, puis cliquez :"
-                          f" Pepit lit la valeur actuelle de {ref} (une seule lecture)."
-                          if ref else "Pas de dataref à lire")
+        bouton.setToolTip(tr("Mettez la commande du cockpit 3D dans cette position, puis cliquez :"
+                             " Pepit lit la valeur actuelle de {ref} (une seule lecture).").format(
+                                 ref=ref)
+                          if ref else tr("Pas de dataref à lire"))
         bouton.clicked.connect(lambda: self._relever(champ, ref))
         h.addWidget(bouton)
         return ligne, champ
@@ -162,7 +168,7 @@ class Options:
             except Exception as err:
                 if not isinstance(err, OSError):
                     log.exception("valeur de %s illisible", ref)
-                v = f"illisible ({err})"
+                v = tr("illisible ({erreur})").format(erreur=err)
             self._arrivee.releve.emit(champ, v)
 
         threading.Thread(target=lire, daemon=True).start()
@@ -172,10 +178,10 @@ class Options:
             if isinstance(v, bool) or not isinstance(v, (int, float)):
                 raise TypeError
             champ.setValue(float(v))
-            champ.setToolTip(f"Relevé dans X-Plane : {_court(v)}")
+            champ.setToolTip(tr("Relevé dans X-Plane : {valeur}").format(valeur=_court(v)))
         except TypeError:
-            self.source.setText(f"Relever : {_court(v) if not isinstance(v, str) else v}"
-                                " (pas une valeur numérique)")
+            self.source.setText(tr("Relever : {valeur} (pas une valeur numérique)").format(
+                valeur=_court(v) if not isinstance(v, str) else v))
         except RuntimeError:
             pass                                   # options refaites entre-temps
 

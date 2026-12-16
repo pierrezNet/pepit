@@ -31,6 +31,7 @@ import re
 import string
 
 from ..hw import nano
+from ..langues import tr, trn
 from .controls import Control
 
 _LARGEUR = re.compile(r"^[^\d]*(\d+)")
@@ -55,9 +56,9 @@ class LcdText(Control):
                          if isinstance(lignes, dict) else None)
         toutes = list(self.par_mode.values()) if self.par_mode else [[str(l) for l in (lignes or [])]]
         if not any(toutes):
-            raise ValueError(f"{name} : au moins une ligne")
+            raise ValueError(tr("{nom} : au moins une ligne").format(nom=name))
         if any(len(ls) > 4 for ls in toutes):
-            raise ValueError(f"{name} : 4 lignes au plus")
+            raise ValueError(tr("{nom} : 4 lignes au plus").format(nom=name))
         self._fixes = None if self.par_mode else toutes[0]
         self.n_lignes = max(len(ls) for ls in toutes)
         self.valeurs = {str(k): str(v) for k, v in dict(valeurs or {}).items()}
@@ -67,7 +68,9 @@ class LcdText(Control):
                   for _t, f, _s, _c in string.Formatter().parse(l) if f}
         inconnus = champs - set(self.valeurs)
         if inconnus:
-            raise ValueError(f"{name} : {', '.join(sorted(inconnus))} absent(s) de « valeurs »")
+            raise ValueError(trn("{nom} : {champs} absent de « valeurs »",
+                                 "{nom} : {champs} absents de « valeurs »", len(inconnus)).format(
+                nom=name, champs=", ".join(sorted(inconnus))))
         self.connues = {}                # nom → valeur du simulateur
         self.texte = [None] * self.n_lignes
         self._envoye = [None] * self.n_lignes
@@ -130,5 +133,11 @@ class LcdText(Control):
         return out
 
     def describe(self):
-        return f"écran LCD, {self.n_lignes} ligne(s) de {self.largeur} caractères" + \
-            (f", selon le mode ({', '.join(self.par_mode)})" if self.par_mode else "")
+        if self.par_mode:
+            return trn("écran LCD, {n} ligne de {largeur} caractères, selon le mode ({modes})",
+                       "écran LCD, {n} lignes de {largeur} caractères, selon le mode ({modes})",
+                       self.n_lignes).format(n=self.n_lignes, largeur=self.largeur,
+                                             modes=", ".join(self.par_mode))
+        return trn("écran LCD, {n} ligne de {largeur} caractères",
+                   "écran LCD, {n} lignes de {largeur} caractères",
+                   self.n_lignes).format(n=self.n_lignes, largeur=self.largeur)

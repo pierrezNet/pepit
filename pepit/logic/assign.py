@@ -21,6 +21,7 @@ import re
 import yaml
 
 from ..hw.cards import canonique
+from ..langues import tr
 from .catalogue import COMMANDE, DATAREF, FONCTION
 
 FICHIER = "assignations.yaml"
@@ -96,9 +97,9 @@ def construire(detection, cible, options=None, card_active_level=1):
         spec["command_down"] = _liste([p.get("commande_moins") for p in en_plus],
                                       spec["command_down"])
     else:
-        raise AssignError("plusieurs commandes : seulement des commandes X-Plane envoyées"
-                          " telles quelles (pas une bascule suivie par un état, une fonction"
-                          " du dictionnaire ou une valeur écrite)")
+        raise AssignError(tr("plusieurs commandes : seulement des commandes X-Plane envoyées"
+                             " telles quelles (pas une bascule suivie par un état, une fonction"
+                             " du dictionnaire ou une valeur écrite)"))
     return nom, spec
 
 
@@ -120,7 +121,7 @@ def _construire(detection, cible, o, card_active_level):
                          "dataref_values": {"APPUYE": o.get("valeur_on", 1),
                                             "RELACHE": o.get("valeur_off", 0)}}
         if not cible.is_command:
-            raise AssignError("un poussoir envoie une commande ou écrit une valeur")
+            raise AssignError(tr("un poussoir envoie une commande ou écrit une valeur"))
         spec = {"type": "commands", "inputs": {inputs[0]: cible.name}}
         if o.get("repeter"):                     # trim : répétée tant qu'on appuie
             spec["repeter"] = 0.1
@@ -143,13 +144,13 @@ def _construire(detection, cible, o, card_active_level):
                     "dataref": cible.name,
                     "dataref_values": {"ON": o.get("valeur_on", 1), "OFF": o.get("valeur_off", 0)}}
         else:
-            raise AssignError("rien à écrire pour cet élément")
+            raise AssignError(tr("rien à écrire pour cet élément"))
         if invert and spec["type"] == "switch":
             spec["invert"] = True
         return nom, spec
     if kind == "selecteur":
         if not cible.is_writable_value:
-            raise AssignError("un sélecteur écrit une valeur : choisir un dataref")
+            raise AssignError(tr("un sélecteur écrit une valeur : choisir un dataref"))
         positions = list(detection.positions or inputs)
         libelles = list(o.get("libelles") or [f"POS{k + 1}" for k in range(len(positions))])
         defaut = o.get("defaut", "OFF")
@@ -164,8 +165,8 @@ def _construire(detection, cible, o, card_active_level):
             plus = o.get("commande_plus") or cible.name
             moins = o.get("commande_moins")
             if not moins:
-                raise AssignError("un encodeur à commandes demande aussi la commande du sens"
-                                  " inverse")
+                raise AssignError(tr("un encodeur à commandes demande aussi la commande du"
+                                     " sens inverse"))
             spec = {"type": "encoder", "inputs": inputs[:2], "command_up": plus,
                     "command_down": moins}
         elif cible.is_writable_value:
@@ -174,12 +175,12 @@ def _construire(detection, cible, o, card_active_level):
             if o.get("boucle"):
                 spec["wrap"] = True
         else:
-            raise AssignError("un encodeur fait varier une valeur (dataref) ou envoie une"
-                              " commande par cran")
+            raise AssignError(tr("un encodeur fait varier une valeur (dataref) ou envoie une"
+                                 " commande par cran"))
         if o.get("transitions", 1) != 1:            # module KY-040 : 4 changements par cran
             spec["transitions"] = o["transitions"]
         return nom, spec
-    raise AssignError(f"type de commande inconnu : {kind}")
+    raise AssignError(tr("type de commande inconnu : {sorte}").format(sorte=kind))
 
 
 # ---------------------------------------------------------------- cartes du profil
@@ -421,13 +422,14 @@ def resume(spec):
         parts = []                           # « en radio : 7 → pilote, 4 → nav1 »
         for mode, table in spec["changer"].items():
             if isinstance(table, dict):
-                parts.append(f"en {mode} : " + ", ".join(f"{i} → {c}" for i, c in table.items()))
+                parts.append(tr("en {mode} : {changements}").format(
+                    mode=mode, changements=", ".join(f"{i} → {c}" for i, c in table.items())))
             else:
                 parts.append(f"{mode} → {table}")
         return "; ".join(parts)
     cibles = _cibles(spec)
     texte = ", ".join(cibles[:3]) + (f" (+{len(cibles) - 3})" if len(cibles) > 3 else "")
-    return texte or "(voir le fichier)"
+    return texte or tr("(voir le fichier)")
 
 
 def liste(dossier, cid, cockpit=None):

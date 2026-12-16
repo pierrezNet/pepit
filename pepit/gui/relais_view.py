@@ -5,6 +5,8 @@ montre son état, ce que le cockpit en sait, et propose un essai (tout lui renvo
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import QGroupBox, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from ..langues import tr
+
 
 class RelaisView(QWidget):
     health_changed = Signal()
@@ -21,12 +23,12 @@ class RelaisView(QWidget):
         self.titre.setFont(f)
         self.titre.setAlignment(Qt.AlignCenter)
         lay.addWidget(self.titre)
-        aide = QLabel("Cette carte est reliée par le cockpit (page Simulateur), pas par le"
-                      " câble USB comme les cartes du haut de la liste : Pepit ne peut pas la"
-                      " tester entrée par entrée. Voici ce que le cockpit en sait.")
+        aide = QLabel(tr("Cette carte est reliée par le cockpit (page Simulateur), pas par le"
+                         " câble USB comme les cartes du haut de la liste : Pepit ne peut pas"
+                         " la tester entrée par entrée. Voici ce que le cockpit en sait."))
         aide.setWordWrap(True)
         lay.addWidget(aide)
-        boite = QGroupBox("État")
+        boite = QGroupBox(tr("État"))
         bl = QVBoxLayout(boite)
         self.etat = QLabel()
         self.etat.setWordWrap(True)
@@ -37,9 +39,9 @@ class RelaisView(QWidget):
         self.details.setTextInteractionFlags(Qt.TextSelectableByMouse)
         bl.addWidget(self.details)
         lay.addWidget(boite)
-        self.essai = QPushButton("Tout lui renvoyer (essai)")
-        self.essai.setToolTip("Renvoie tout ce que le cockpit affiche sur cette carte : l'image"
-                              " du radar, les valeurs d'un afficheur")
+        self.essai = QPushButton(tr("Tout lui renvoyer (essai)"))
+        self.essai.setToolTip(tr("Renvoie tout ce que le cockpit affiche sur cette carte :"
+                                 " l'image du radar, les valeurs d'un afficheur"))
         self.essai.clicked.connect(self._renvoyer)
         lay.addWidget(self.essai, 0, Qt.AlignLeft)
         self.resultat = QLabel()
@@ -61,21 +63,23 @@ class RelaisView(QWidget):
         c = self._carte()
         if c is None:
             self.titre.setText(self.cid)
-            self.etat.setText("Plus dans le profil chargé.")
+            self.etat.setText(tr("Plus dans le profil chargé."))
             self.details.clear()
             self.essai.hide()
-            nouveau = ("erreur", "plus dans le profil")
+            nouveau = ("erreur", tr("plus dans le profil"))
         else:
             self.titre.setText(c["id"])
-            self.etat.setText(c["etat"] or "—")
-            lignes = [f"Liaison : {c['liaison']} (produit {c['produit']})"]
+            self.etat.setText(c["etat_affiche"] or "—")
+            lignes = [tr("Liaison : {liaison} (produit {produit})").format(
+                liaison=c["liaison"], produit=c["produit"])]
             if c["instruments"]:
-                lignes.append("Instruments : " + ", ".join(c["instruments"]))
+                lignes.append(tr("Instruments : {liste}").format(
+                    liste=", ".join(c["instruments"])))
             lignes += c["details"]
             self.details.setText("\n".join(lignes))
             self.essai.setVisible(c["renvoyable"])
             relie = c["etat"].startswith("connectée")
-            nouveau = ("pilotée" if relie else "erreur", c["etat"])
+            nouveau = ("pilotée" if relie else "erreur", c["etat_affiche"])
         if nouveau != self._etat:
             self._etat = nouveau
             self.health_changed.emit()
@@ -85,5 +89,6 @@ class RelaisView(QWidget):
 
     def _renvoyer(self):
         ok = self.ctx.renvoyer(self.cid)
-        self.resultat.setText("Envoyé : la carte doit tout réafficher." if ok else
-                              "La carte n'est pas reliée en ce moment : rien n'a été envoyé.")
+        self.resultat.setText(tr("Envoyé : la carte doit tout réafficher.") if ok else
+                              tr("La carte n'est pas reliée en ce moment : rien n'a été"
+                                 " envoyé."))

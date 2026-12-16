@@ -22,6 +22,8 @@ import threading
 import urllib.parse
 import urllib.request
 
+from ..langues import tr
+
 WEB_PORT = 8086
 RETRY_EVERY = 2.0        # s entre deux tentatives de connexion
 
@@ -87,11 +89,12 @@ class WebSocket:
         while b"\r\n\r\n" not in buf:
             chunk = self.sock.recv(4096)
             if not chunk:
-                raise OSError("connexion fermée pendant la poignée de main")
+                raise OSError(tr("connexion fermée pendant la poignée de main"))
             buf += chunk
         head, self.buf = buf.split(b"\r\n\r\n", 1)
         if b" 101 " not in head.split(b"\r\n")[0] + b" ":
-            raise OSError(f"refus du WebSocket : {head.splitlines()[0]!r}")
+            raise OSError(tr("refus du WebSocket : {reponse}").format(
+                reponse=repr(head.splitlines()[0])))
 
     def send_json(self, obj):
         self.sock.sendall(ws_frame(json.dumps(obj).encode()))
@@ -104,13 +107,13 @@ class WebSocket:
             if frame is None:
                 chunk = self.sock.recv(65536)
                 if not chunk:
-                    raise OSError("connexion fermée")
+                    raise OSError(tr("connexion fermée"))
                 self.buf += chunk
                 continue
             fin, opcode, data, used = frame
             self.buf = self.buf[used:]
             if opcode == 0x8:
-                raise OSError("connexion fermée par X-Plane")
+                raise OSError(tr("connexion fermée par X-Plane"))
             if opcode == 0x9:
                 self.sock.sendall(ws_frame(data, opcode=0xA))
                 continue
@@ -189,7 +192,8 @@ class XPlaneWeb:
             try:
                 ids = self._lookup()
                 if not ids:
-                    raise OSError("aucun des datarefs demandés n'existe (avion pas chargé ?)")
+                    raise OSError(tr("aucun des datarefs demandés n'existe (avion pas"
+                                     " chargé ?)"))
                 self._ws = WebSocket(self.host, self.port, "/api/v2")
                 self._ws.send_json({"req_id": 1, "type": "dataref_subscribe_values",
                                     "params": {"datarefs": [{"id": i} for i in ids]}})

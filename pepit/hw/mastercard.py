@@ -16,6 +16,8 @@ Limitation connue : une seule Master Card est décodée (carte 0).
 
 from dataclasses import dataclass, field
 
+from ..langues import tr
+
 SLOTS = 8
 INPUTS = 9 * SLOTS  # 72
 
@@ -56,7 +58,7 @@ def display_reports(digits: dict, card=0, ndisplays=64) -> list:
 def output_location(number):
     """Numéro SIOC de sortie (11, 12…) → (segment, bit)."""
     if number < FIRST_OUTPUT:
-        raise ValueError(f"les sorties commencent à {FIRST_OUTPUT}")
+        raise ValueError(tr("les sorties commencent à {n}").format(n=FIRST_OUTPUT))
     return divmod(number - FIRST_OUTPUT, OUTPUTS_PER_SEGMENT)
 
 

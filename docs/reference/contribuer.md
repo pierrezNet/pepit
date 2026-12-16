@@ -26,6 +26,7 @@ pepit/hw/       accès aux cartes et protocoles (hidraw, evdev, serveur IOCP…)
                 périphériques USB et autorisations
 pepit/diag/     bruit, assistants de test des entrées et des sorties
 pepit/logic/    configuration, dictionnaire des fonctions, types de commandes, moteur
+pepit/langues/  langue de l'interface : tr(), traductions (en.po), glossaire, extracteur
 pepit/sim/      liaison X-Plane (UDP et API web), lancement d'X-Plane
 pepit/gui/      pages Cartes (banc de test) et Périphériques
 pepit/panel/    page Simulateur (le cockpit, écran physique du CDU)
@@ -52,6 +53,40 @@ Si une fenêtre a besoin d'un calcul, il descend d'abord dans `hw/` ou `logic/`,
 2. Relever les commandes et datarefs propres à l'avion (lecture seule) et les mettre dans son `fonctions.yaml`.
 3. Citer ces fonctions dans les fichiers d'instruments.
 4. N'ajouter au dictionnaire de base (`config/dictionnaire/xplane.yaml`) que des branchements essayés, avec la date et l'avion dans `verifie`.
+
+## Les textes de l'interface et leurs traductions
+
+Les textes sont écrits **en français dans le code** et traduits à l'affichage
+(`pepit/langues/`, format gettext, sans Qt : la logique s'en sert aussi).
+
+- `tr("Carte introuvable")` pour un texte affiché ; avec des valeurs :
+  `tr("{nom} : port {port}").format(nom=…, port=…)`, jamais de f-string dans `tr()` ;
+- `trn("{n} carte", "{n} cartes", n).format(n=n)` pour un singulier et un pluriel ;
+- `N_("Clair")` pour une constante de module, traduite là où on l'affiche
+  (`langues.tr(variable)`) : un `tr()` exécuté au chargement d'un module resterait en
+  français, la langue n'étant choisie qu'au lancement.
+
+Ne passent pas par `tr()` : le journal (`log.…`), les clés YAML et les identifiants, le
+texte envoyé aux cartes ou à X-Plane, les textes d'avionique. Un texte que le code compare
+reste en français ; on traduit seulement sa copie affichée (voir `Engine.etat_affiche`).
+
+Après avoir ajouté ou changé des textes :
+
+```sh
+.venv/bin/python -m pepit.langues.extraire
+```
+
+met à jour `pepit/langues/en.po`. Les tests échouent tant qu'il n'est pas à jour, qu'un
+texte n'y est pas traduit, ou qu'une traduction perd un champ `{…}`.
+
+**Traduire** : ouvrir le fichier `.po` avec [Poedit](https://poedit.net/) ou un éditeur de
+texte et remplir les lignes `msgstr`, en suivant le glossaire `pepit/langues/glossaire.md`
+(les mots de Pepit et leur traduction, et les morceaux à garder tels quels).
+
+**Ajouter une langue** : ajouter son code à `LANGUES` dans `pepit/langues/__init__.py`
+(`"de": "Deutsch"`), lancer l'extracteur, qui crée `de.po`, puis le traduire. Un texte pas
+encore traduit s'affiche en français. Les boutons propres à Qt (Oui, Annuler…) prennent la
+traduction fournie avec Qt.
 
 ## La documentation
 

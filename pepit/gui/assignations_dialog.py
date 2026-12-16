@@ -10,33 +10,38 @@ from PySide6.QtWidgets import (QAbstractItemView, QDialog, QHBoxLayout, QHeaderV
                                QMessageBox, QPushButton, QTableWidget, QTableWidgetItem,
                                QVBoxLayout)
 
+from .. import langues
+from ..langues import N_, tr
 from ..logic import assign
 
-COLONNES = ("Entrée", "Sorte", "Ce que ça fait dans X-Plane", "Nom", "Fichier")
+COLONNES = (N_("Entrée"), N_("Sorte"), N_("Ce que ça fait dans X-Plane"), N_("Nom"),
+            N_("Fichier"))
 # types du YAML → ce que c'est, en clair
-SORTES = {"commands": "poussoir", "switch": "interrupteur", "encoder": "encodeur",
-          "selector": "sélecteur", "octal_digits": "chiffres (transpondeur)",
-          "lcd_text": "écran", "throttle_axis": "manette (axe)", "lever_axis": "levier à crans (axe)",
-          "sim_leds": "voyants",
-          "iocp_inputs": "entrées IOCP", "iocp_outputs": "sorties IOCP", "gauge": "jauge",
-          "keypad": "clavier", "dme_indicator": "DME", "radio_panel": "radio",
-          "annunciator_panel": "panneau d'annonces", "weather_radar": "radar météo",
-          "rj_autopilot": "pilote automatique", "modes": "changement de mode",
-          "boitier": "boîtier à modes"}
+SORTES = {"commands": N_("poussoir"), "switch": N_("interrupteur"), "encoder": N_("encodeur"),
+          "selector": N_("sélecteur"), "octal_digits": N_("chiffres (transpondeur)"),
+          "lcd_text": N_("écran"), "throttle_axis": N_("manette (axe)"),
+          "lever_axis": N_("levier à crans (axe)"),
+          "sim_leds": N_("voyants"),
+          "iocp_inputs": N_("entrées IOCP"), "iocp_outputs": N_("sorties IOCP"),
+          "gauge": N_("jauge"),
+          "keypad": N_("clavier"), "dme_indicator": N_("DME"), "radio_panel": N_("radio"),
+          "annunciator_panel": N_("panneau d'annonces"), "weather_radar": N_("radar météo"),
+          "rj_autopilot": N_("pilote automatique"), "modes": N_("changement de mode"),
+          "boitier": N_("boîtier à modes")}
 
 
 class AssignationsDialog(QDialog):
     def __init__(self, view, contexte, parent=None):
         super().__init__(parent)
         self.view, self.ctx = view, contexte
-        self.setWindowTitle("Assignations de la carte")
+        self.setWindowTitle(tr("Assignations de la carte"))
         self.resize(900, 460)
         lay = QVBoxLayout(self)
         self.titre = QLabel()
         self.titre.setWordWrap(True)
         lay.addWidget(self.titre)
         self.table = QTableWidget(0, len(COLONNES))
-        self.table.setHorizontalHeaderLabels(COLONNES)
+        self.table.setHorizontalHeaderLabels([langues.tr(c) for c in COLONNES])
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -46,20 +51,20 @@ class AssignationsDialog(QDialog):
         self.table.itemSelectionChanged.connect(self._choisie)
         self.table.itemDoubleClicked.connect(lambda _item: self._ouvrir())
         lay.addWidget(self.table, 1)
-        aide = QLabel("Cliquez une ligne : ses entrées s'encadrent en bleu sur la carte ;"
-                      " double-cliquez pour ouvrir son fichier. Pour changer une assignation :"
-                      " refaites-la avec « Assigner une commande… » (elle remplace l'ancienne),"
-                      " ou modifiez le fichier. Celles de assignations.yaml viennent de"
-                      " l'assistant et se suppriment ici (l'entrée redevient libre) ; les"
-                      " autres sont écrites à la main.")
+        aide = QLabel(tr("Cliquez une ligne : ses entrées s'encadrent en bleu sur la carte ;"
+                         " double-cliquez pour ouvrir son fichier. Pour changer une assignation :"
+                         " refaites-la avec « Assigner une commande… » (elle remplace l'ancienne),"
+                         " ou modifiez le fichier. Celles de assignations.yaml viennent de"
+                         " l'assistant et se suppriment ici (l'entrée redevient libre) ; les"
+                         " autres sont écrites à la main."))
         aide.setWordWrap(True)
         lay.addWidget(aide)
         boutons = QHBoxLayout()
-        self.retirer = QPushButton("Supprimer l'assignation")
+        self.retirer = QPushButton(tr("Supprimer l'assignation"))
         self.retirer.clicked.connect(self._retirer)
-        self.ouvrir = QPushButton("Ouvrir le fichier")
+        self.ouvrir = QPushButton(tr("Ouvrir le fichier"))
         self.ouvrir.clicked.connect(self._ouvrir)
-        fermer = QPushButton("Fermer")
+        fermer = QPushButton(tr("Fermer"))
         fermer.clicked.connect(self.close)
         boutons.addWidget(self.retirer)
         boutons.addWidget(self.ouvrir)
@@ -82,25 +87,27 @@ class AssignationsDialog(QDialog):
         dossier = self.ctx.profile_path()
         profil = os.path.basename(os.path.normpath(dossier))
         if cockpit is None:
-            self.titre.setText("Aucun profil chargé dans la page Simulateur (ou profil invalide).")
+            self.titre.setText(tr("Aucun profil chargé dans la page Simulateur (ou profil invalide)."))
             self.lignes = []
         elif cid is None:
-            self.titre.setText(f"Cette carte n'est pas dans le profil « {profil} ». « Assigner"
-                               " une commande… » l'y ajoute à la première assignation.")
+            self.titre.setText(tr("Cette carte n'est pas dans le profil « {profil} ». « Assigner"
+                                  " une commande… » l'y ajoute à la première assignation.").format(
+                                      profil=profil))
             self.lignes = []
         else:
             self.lignes = assign.liste(dossier, cid, cockpit)
-            self.titre.setText(f"Profil « {profil} », carte « {cid} » :"
-                               f" {len(self.lignes)} commande(s).")
+            self.titre.setText(tr("Profil « {profil} », carte « {carte} » : {n} commande(s).").format(
+                profil=profil, carte=cid, n=len(self.lignes)))
         self.table.setRowCount(len(self.lignes))
         for r, l in enumerate(self.lignes):
             entrees = (", ".join(self.view.nom_entree(i) for i in l.entrees)
-                       or (f"axe {l.axe}" if l.axe is not None else "(sortie)"))
+                       or (tr("axe {n}").format(n=l.axe) if l.axe is not None else tr("(sortie)")))
             fait = l.resume.replace(", ", "\n")      # une commande par ligne
-            sorte = SORTES.get(l.type, l.type) + (f"\nmode {l.mode}" if l.mode else "")
+            sorte = ((langues.tr(SORTES[l.type]) if l.type in SORTES else l.type)
+                     + ("\n" + tr("mode {mode}").format(mode=l.mode) if l.mode else ""))
             cellules = [entrees, sorte, fait, l.nom,
-                        l.fichier + ("" if l.assistant else "\n(écrit à la main)")]
-            infos = [entrees, f"type : {l.type}", l.resume, f"{l.instrument}.{l.nom}",
+                        l.fichier + ("" if l.assistant else "\n" + tr("(écrit à la main)"))]
+            infos = [entrees, tr("type : {type}").format(type=l.type), l.resume, f"{l.instrument}.{l.nom}",
                      l.fichier]
             for c, (texte, info) in enumerate(zip(cellules, infos)):
                 item = QTableWidgetItem(texte)
@@ -120,10 +127,10 @@ class AssignationsDialog(QDialog):
     def _choisie(self):
         l = self._ligne()
         self.retirer.setEnabled(bool(l and l.assistant))
-        self.retirer.setToolTip("Retire cette assignation de assignations.yaml : l'entrée ne fait"
-                                " plus rien et redevient libre pour l'assistant"
+        self.retirer.setToolTip(tr("Retire cette assignation de assignations.yaml : l'entrée ne"
+                                   " fait plus rien et redevient libre pour l'assistant")
                                 if l is None or l.assistant else
-                                "Écrite à la main : à modifier ou retirer dans son fichier")
+                                tr("Écrite à la main : à modifier ou retirer dans son fichier"))
         self.ouvrir.setEnabled(l is not None)
         if l is not None and l.entrees:
             self.view.surligner(l.entrees)
@@ -132,9 +139,9 @@ class AssignationsDialog(QDialog):
         l = self._ligne()
         if l is None or not l.assistant:
             return
-        if QMessageBox.question(self, "Supprimer l'assignation",
-                                f"Supprimer « {l.nom} » ({l.resume}) ? L'entrée ne fera plus"
-                                " rien.",
+        if QMessageBox.question(self, tr("Supprimer l'assignation"),
+                                tr("Supprimer « {nom} » ({resume}) ? L'entrée ne fera plus"
+                                   " rien.").format(nom=l.nom, resume=l.resume),
                                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
             return
         if assign.supprimer(self.ctx.profile_path(), l.instrument, l.nom):

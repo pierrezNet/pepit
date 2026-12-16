@@ -11,6 +11,7 @@ from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
                                QPushButton, QVBoxLayout, QWidget)
 
+from ...langues import tr
 from ...logic import assign, essai
 
 from .communs import _usb
@@ -25,7 +26,7 @@ class Fin:
         lay = QVBoxLayout(w)
         form = QFormLayout()
         self.nom = QLineEdit()
-        form.addRow("Nom de la commande :", self.nom)
+        form.addRow(tr("Nom de la commande :"), self.nom)
         lay.addLayout(form)
         self.ou = QLabel()
         self.ou.setWordWrap(True)
@@ -35,21 +36,21 @@ class Fin:
         self.yaml.setFont(QFont("monospace"))
         lay.addWidget(self.yaml, 1)
         actions = QHBoxLayout()
-        self.essai_on = QPushButton("Essayer")
-        self.essai_off = QPushButton("Essayer OFF")
+        self.essai_on = QPushButton(tr("Essayer"))
+        self.essai_off = QPushButton(tr("Essayer OFF"))
         self.essai_on.pressed.connect(self._essai_appui)        # poussoir : tant qu'on
         self.essai_on.released.connect(self._essai_relache)     # appuie (trim répété)
         self.essai_on.clicked.connect(lambda: None if self._est_poussoir() else self._essayer(True))
         self._essai_timer = QTimer(self, interval=20, timeout=self._essai_repete)
         self.essai_off.clicked.connect(lambda: self._essayer(False))
-        self.enregistrer_btn = QPushButton("Enregistrer")
+        self.enregistrer_btn = QPushButton(tr("Enregistrer"))
         self.enregistrer_btn.setDefault(True)
         self.enregistrer_btn.clicked.connect(self._enregistrer)
         actions.addWidget(self.essai_on)
         actions.addWidget(self.essai_off)
         actions.addStretch()
-        self.autre_btn = QPushButton("Assigner une autre commande")
-        self.autre_btn.setToolTip("Retour à l'étape 1, sans fermer l'assistant")
+        self.autre_btn = QPushButton(tr("Assigner une autre commande"))
+        self.autre_btn.setToolTip(tr("Retour à l'étape 1, sans fermer l'assistant"))
         self.autre_btn.clicked.connect(lambda: self._aller(0))
         self.autre_btn.hide()
         actions.addWidget(self.autre_btn)
@@ -78,15 +79,17 @@ class Fin:
         d = self.view.detected
         cid = self._carte()
         profil = self.ctx.profile_path() if self.ctx else "?"
-        texte = f"Sera ajoutée à <b>{os.path.join(profil, assign.FICHIER)}</b>"
+        texte = tr("Sera ajoutée à <b>{fichier}</b>").format(
+            fichier=os.path.join(profil, assign.FICHIER))
         if cid is None:
-            texte += (f"<br>La carte n'est pas encore déclarée : elle sera ajoutée à"
-                      f" config/materiel.yaml (produit {d.info.product}, port {d.info.usb_port}).")
+            texte += "<br>" + tr("La carte n'est pas encore déclarée : elle sera ajoutée à"
+                                 " config/materiel.yaml (produit {produit}, port {port}).").format(
+                                     produit=d.info.product, port=d.info.usb_port)
         self.ou.setText(texte)
         kind = self.detection.kind
-        self.essai_on.setText("Essayer ON" if kind == "interrupteur" else
-                              "Essayer (maintenir appuyé)" if self.spec.get("repeter")
-                              or self._poussoir_valeur() else "Essayer")
+        self.essai_on.setText(tr("Essayer ON") if kind == "interrupteur" else
+                              tr("Essayer (maintenir appuyé)") if self.spec.get("repeter")
+                              or self._poussoir_valeur() else tr("Essayer"))
         self.essai_on.setVisible(kind in ("poussoir", "interrupteur"))
         self.essai_off.setVisible(kind == "interrupteur")
         self.resultat.clear()
@@ -113,7 +116,7 @@ class Fin:
         """Envoie à X-Plane les actions d'un essai (logic/essai) : l'utilisateur l'a demandé."""
         sim = self.ctx.sim() if self.ctx else None
         if sim is None or not getattr(sim, "connected", False):
-            self.resultat.setText("X-Plane n'est pas relié : rien n'a été envoyé.")
+            self.resultat.setText(tr("X-Plane n'est pas relié : rien n'a été envoyé."))
             return False
         for a in actions:
             if a[0] == "cmd":
@@ -141,8 +144,8 @@ class Fin:
             return
         if self._essai_timer.isActive():
             self._essai_timer.stop()
-            self.resultat.setText(f"{self.resultat.text().split(' (')[0]}"
-                                  f" ({self._repetition.envois} envois)")
+            self.resultat.setText(self.resultat.text().split(' (')[0] + " ("
+                                  + tr("{n} envois").format(n=self._repetition.envois) + ")")
 
     def _essai_repete(self):
         actions = self._repetition.prochaines(time.monotonic())
@@ -167,12 +170,14 @@ class Fin:
             nom, remplacees = assign.enregistrer(ctx.profile_path(), cid,
                                                  self.nom.text().strip() or "commande", self.spec)
         except OSError as e:
-            self.resultat.setText(f"<span style='color:#e55'>Impossible d'écrire : {e}</span>")
+            self.resultat.setText(tr("<span style='color:#e55'>Impossible d'écrire : {erreur}</span>")
+                                  .format(erreur=e))
             return
         ctx.reload()
-        remplace = f" Elle remplace : {', '.join(remplacees)}." if remplacees else ""
-        self.resultat.setText(f"Enregistrée sous « {nom} ».{remplace} Le profil est rechargé : la"
-                              " commande fonctionne déjà.")
+        remplace = " " + tr("Elle remplace : {noms}.").format(noms=', '.join(remplacees)) \
+            if remplacees else ""
+        self.resultat.setText(tr("Enregistrée sous « {nom} ».{remplace} Le profil est rechargé :"
+                                 " la commande fonctionne déjà.").format(nom=nom, remplace=remplace))
         self.autre_btn.show()
         self.autre_btn.setFocus()
         self.enregistrer_btn.setEnabled(False)

@@ -9,6 +9,7 @@ C'est l'avion simulé qui décide de l'état des modes : Pepit transmet les appu
 et recopie les voyants, comme un vrai MCP relié à ses calculateurs.
 """
 
+from ..langues import tr
 from .controls import Control
 
 LOCKOUT = 0.15     # s : un rebond dans ce délai n'est pas un nouvel appui
@@ -78,10 +79,10 @@ class Commands(Control):
         cmd, self._pressed = self._pressed, None
         noms = [cmd] if isinstance(cmd, str) else list(cmd)
         texte = " + ".join(c.rsplit("/", 1)[-1] for c in noms)
-        return texte + ("" if self.sim_connected else " (X-Plane absent)")
+        return texte if self.sim_connected else tr("{texte} (X-Plane absent)").format(texte=texte)
 
     def describe(self):
-        return f"{len(self.commands)} poussoirs → commandes X-Plane"
+        return tr("{n} poussoirs → commandes X-Plane").format(n=len(self.commands))
 
 
 class SimLeds(Control):
@@ -112,10 +113,10 @@ class SimLeds(Control):
             return None
         self._changed = False
         lit = [led for led, on in self.led_states().items() if on]
-        return ", ".join(lit) or "aucun"
+        return ", ".join(lit) or tr("aucun")
 
     def describe(self):
-        return f"{len(self.leds)} voyants ← datarefs X-Plane"
+        return tr("{n} voyants ← datarefs X-Plane").format(n=len(self.leds))
 
 
 class Keypad(Control):
@@ -131,7 +132,7 @@ class Keypad(Control):
         known = set(usbfmc.KEYS.values())
         unknown = sorted(set(map(str, keys)) - known)
         if unknown:
-            raise ValueError(f"{name} : touches inconnues {unknown}")
+            raise ValueError(tr("{nom} : touches inconnues {touches}").format(nom=name, touches=unknown))
         self.keys = {str(k): c for k, c in dict(keys).items()}
         self._code_to_name = usbfmc.KEYS
         super().__init__(name, [], **kw)
@@ -156,7 +157,7 @@ class Keypad(Control):
         if self._pressed is None:
             return None
         key, self._pressed = self._pressed, None
-        return key + ("" if self.sim_connected else " (X-Plane absent)")
+        return key if self.sim_connected else tr("{texte} (X-Plane absent)").format(texte=key)
 
     def describe(self):
-        return f"{len(self.keys)} touches → commandes X-Plane"
+        return tr("{n} touches → commandes X-Plane").format(n=len(self.keys))

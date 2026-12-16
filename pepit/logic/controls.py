@@ -6,6 +6,7 @@ plusieurs bits basculent à quelques ms d'écart.
 """
 
 from ..hw.debounce import GroupDebouncer
+from ..langues import tr
 from .atmosphere import cas_to_mach, mach_to_cas
 
 
@@ -115,7 +116,7 @@ class Control:
         return shown, dot
 
     def describe(self):
-        return f"{self.type} sur {self.indexes}"
+        return tr("{type} sur {entrees}").format(type=self.type, entrees=self.indexes)
 
 
 class PushToSim:
@@ -154,7 +155,8 @@ class OctalDigits(PushToSim, Control):
         self.groups = [list(g) for g in inputs]
         for g in self.groups:
             if len(g) != 3:
-                raise ValueError(f"{name} : chaque chiffre doit avoir 3 entrées, reçu {g}")
+                raise ValueError(tr("{nom} : chaque chiffre doit avoir 3 entrées, reçu {entrees}")
+                                 .format(nom=name, entrees=g))
         super().__init__(name, [i for g in self.groups for i in g], **kw)
 
     def decode(self, bits):
@@ -192,9 +194,10 @@ class Selector(PushToSim, Control):
         return sorted(noms, key=lambda n: (n not in rang, rang.get(n, 0)))
 
     def describe(self):
-        return "sélecteur : " + ", ".join(
-            f"{n} (sans entrée)" if n == self.default else f"{n} (entrée {self.positions[n]})"
-            for n in self.ordre())
+        return tr("sélecteur : {positions}").format(positions=", ".join(
+            tr("{nom} (sans entrée)").format(nom=n) if n == self.default
+            else tr("{nom} (entrée {entree})").format(nom=n, entree=self.positions[n])
+            for n in self.ordre()))
 
 
 class Switch(Control):
@@ -312,14 +315,16 @@ class Encoder(Control):
                  invert=False, accel=None, dataref=None, transitions=1, command_up=None,
                  command_down=None, **kw):
         if len(inputs) != 2:
-            raise ValueError(f"{name} : un encodeur a 2 entrées, reçu {inputs}")
+            raise ValueError(tr("{nom} : un encodeur a 2 entrées, reçu {entrees}")
+                             .format(nom=name, entrees=inputs))
         super().__init__(name, inputs, **kw)
         self.dataref = dataref          # valeur suivie et écrite dans X-Plane
         self.transitions = int(transitions)
         if self.transitions not in (1, 2, 4):
-            raise ValueError(f"{name} : transitions = 1, 2 ou 4 (changements par cran)")
+            raise ValueError(tr("{nom} : transitions = 1, 2 ou 4 (changements par cran)")
+                             .format(nom=name))
         if bool(command_up) != bool(command_down):
-            raise ValueError(f"{name} : command_up et command_down vont ensemble")
+            raise ValueError(tr("{nom} : command_up et command_down vont ensemble").format(nom=name))
         self.commands = (command_up, command_down) if command_up else None
         if accel is None:               # d'office : valeur accélérée, commande non (un cran,
             accel = not self.commands   # une commande : une fréquence ne saute pas)
@@ -415,13 +420,14 @@ class Encoder(Control):
         return None
 
     def describe(self):
-        mode = "en boucle" if self.wrap else "borné"
         if self.commands:
             def court(c):
                 return " + ".join(x.rsplit("/", 1)[-1] for x in ([c] if isinstance(c, str) else c))
-            return (f"encodeur {self.indexes} → {court(self.commands[0])}"
-                    f" / {court(self.commands[1])}")
-        return f"encodeur {self.indexes}, {self.min}..{self.max} par {self.step}, {mode}"
+            return tr("encodeur {entrees} → {plus} / {moins}").format(
+                entrees=self.indexes, plus=court(self.commands[0]), moins=court(self.commands[1]))
+        texte = (tr("encodeur {entrees}, {min}..{max} par {pas}, en boucle") if self.wrap
+                 else tr("encodeur {entrees}, {min}..{max} par {pas}, borné"))
+        return texte.format(entrees=self.indexes, min=self.min, max=self.max, pas=self.step)
 
 
 class SpeedEncoder(Encoder):
@@ -522,8 +528,10 @@ class SpeedEncoder(Encoder):
         return value, False
 
     def describe(self):
-        return (f"vitesse {self.indexes[:2]} + bascule IAS/MACH sur {self._toggle} ; "
-                f"IAS {self._ranges['IAS']}, Mach {self._ranges['MACH']} (centièmes)")
+        return tr("vitesse {entrees} + bascule IAS/MACH sur {bascule} ; "
+                  "IAS {ias}, Mach {mach} (centièmes)").format(
+            entrees=self.indexes[:2], bascule=self._toggle, ias=self._ranges["IAS"],
+            mach=self._ranges["MACH"])
 
 
 TYPES = {c.type: c for c in (OctalDigits, Selector, Switch, Encoder, SpeedEncoder)}
@@ -556,10 +564,12 @@ def make(name, spec):
     kind = spec.pop("type", None)
     mode = spec.pop("mode", None)              # commande d'un mode de la carte (modes.py)
     if kind not in TYPES:
-        raise ValueError(f"{name} : type inconnu {kind!r} (connus : {', '.join(TYPES)})")
+        raise ValueError(tr("{nom} : type inconnu {type} (connus : {connus})").format(
+            nom=name, type=repr(kind), connus=", ".join(TYPES)))
     ctrl = TYPES[kind](name, **spec)
     if mode is not None:
         if kind == "modes":
-            raise ValueError(f"{name} : la commande des modes sert dans tous les modes")
+            raise ValueError(tr("{nom} : la commande des modes sert dans tous les modes")
+                             .format(nom=name))
         ctrl.modes_actifs = tuple(str(m) for m in ([mode] if isinstance(mode, str) else mode))
     return ctrl
