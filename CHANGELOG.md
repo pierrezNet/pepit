@@ -3,6 +3,32 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.7.0
+
+**Un code plus propre : la logique sort des fenêtres**
+
+Peu de changements à l'écran : cette version prépare la suite. Ce que les fenêtres
+calculaient elles-mêmes est sorti et testé à part, et les plus gros fichiers sont découpés.
+
+- **L'interface ne se fige plus** pendant l'envoi d'une série de trames à une carte (page
+  Cartes, jauges FDBUS) : les trames partent espacées sans bloquer la fenêtre. Une
+  écriture ratée (carte débranchée) est signalée une seule fois.
+- **L'assistant d'assignation** : le repérage de ce qui bouge dans le cockpit 3D, les
+  conflits d'entrées et « Essayer » sont sortis de la fenêtre et testés. Le compteur
+  « cliquée N fois » repart de zéro à chaque nouvelle commande.
+- **Le DME, la manette des gaz, les broches du Nano, les sorties de la Master Card** :
+  calculés hors de l'interface.
+- **Un seul journal** pour toutes les pages, au lieu de cinq copies.
+- Corrigé : l'encadré « Nouvelle carte : et maintenant ? » s'affichait sur une carte que
+  le profil chargé utilise déjà (le MCP du 146, par exemple).
+- Corrigé : le rapport de diagnostic pouvait échouer quand l'avion chargé était illisible.
+- Corrigé : un plantage possible à la fermeture du canal qui transmet la page demandée à
+  Pepit déjà ouvert.
+- **Feuille de route** : le petit relais à lancer sur le PC de jeu (Windows ou Linux), qui
+  donne à Pepit sur une autre machine tout le catalogue de l'assistant et l'écran du FMC,
+  passe dans la 0.6. Après la 1.0 : un assistant IA, en option, qui écrit les profils à
+  votre demande.
+
 ## 0.6.8
 
 **X-Plane ne démarre plus sans réseau à cause de Pepit, des sélecteurs plus lisibles**

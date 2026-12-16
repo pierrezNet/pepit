@@ -5,7 +5,7 @@ pas des promesses : l'ordre peut changer selon vos retours sur le
 [forum](https://avrobb.org/forum/15-pepit). Ce qui est déjà publié est dans
 [CHANGELOG.md](CHANGELOG.md).
 
-Version actuelle : **0.6.8**.
+Version actuelle : **0.7.0**.
 
 ## 0.5 : la fiabilité (faite, 0.5.0)
 
@@ -40,13 +40,20 @@ reliée au PC de jeu en Ethernet de préférence.
   connexions de sa propre machine. À distance, l'assistant propose donc les fonctions du
   dictionnaire ; tout le reste (interrupteurs, encodeurs, voyants, afficheurs) passe par le
   réseau. *(fait, 0.6.0)*
+- **Un petit relais sur le PC de jeu**, pour que rien ne manque à distance : un programme à
+  lancer à côté d'X-Plane (un simple `.exe` sous Windows, sans installation ; un script
+  sous Linux), qui ouvre l'API web d'X-Plane à la machine de Pepit, et à elle seule.
+  L'assistant d'assignation y retrouve tout le catalogue (commandes et datarefs d'X-Plane
+  et de l'avion), et les écrans publiés par un plugin (le FMC du BAe 146) s'affichent
+  aussi, comme sur une seule machine. Autre piste, à comparer avant de choisir : un plugin
+  X-Plane, qui ferait le même travail sans programme à lancer.
 - **Un essai réel à deux machines**, et la latence mesurée affichée dans Pepit.
 - **Une page de la documentation** : la machine conseillée, l'écran (dans le cockpit, ou à
   distance), le branchement des cartes.
 - **L'installation testée sur Raspberry Pi OS** (64 bits), quand un utilisateur du forum
   aura une Pi pour l'essayer.
 
-## 0.7 : un code plus propre
+## 0.7 : un code plus propre (faite, 0.7.0)
 
 Invisible à l'écran, mais c'est ce qui permet d'avancer vite sans casser : la logique sort
 des fenêtres pour être testée à part.
@@ -77,18 +84,30 @@ des fenêtres pour être testée à part.
 Une fois la 1.0 publiée, une mise à jour ne vous obligera plus à réécrire vos profils
 (comme l'a fait la 0.4).
 
+## Après la 1.0 : un assistant IA, en option
+
+Une fois le format des profils garanti, Pepit aura tout ce qu'il faut pour qu'une IA aide
+chacun à paramétrer son cockpit.
+
+- **Dire ce que l'on veut, en français** : « le bouton 3 de la TCA allume les phares
+  d'atterrissage », « affiche les volets sur l'écran de la planche ». L'assistant propose
+  les lignes du profil, les explique, et ne les écrit qu'avec votre accord.
+- **Il s'appuie sur ce que Pepit sait déjà faire** : reconnaître les cartes et leurs
+  entrées, chercher dans le dictionnaire des fonctions et le catalogue d'X-Plane, écrire
+  et vérifier les profils. Pepit lui ouvre ces outils par un serveur MCP, le protocole qui
+  permet à une IA (Claude, par exemple) de se servir d'un programme. C'est déjà ainsi que
+  Pepit est développé.
+- **Pepit reste gratuit et complet sans lui** : l'assistant IA est un service à part, payé
+  en crédits par ceux qui le souhaitent.
+- **Le profil reste un fichier YAML ordinaire**, lisible et modifiable à la main, avec ou
+  sans assistant.
+
 ## Plus tard, selon la demande
 
 - **Pepit lui-même sous Windows**, cartes branchées sur le PC Windows. C'est un gros chantier
   (accès USB, série, installation, mises à jour). La machine Linux de la 0.6 (mini-PC ou
   Raspberry Pi) répond au même besoin plus simplement ; dites-nous sur le forum si elle ne
   vous convient pas.
-- **L'assistant d'assignation complet à travers le réseau** : un petit relais, à lancer
-  sur la machine d'X-Plane (Windows ou Linux), qui ouvre l'API web d'X-Plane aux autres
-  machines du réseau, et seulement à celle de Pepit. L'assistant y retrouverait tout le
-  catalogue (commandes et datarefs d'X-Plane et de l'avion), comme sur une seule machine.
-  Autre piste, à comparer : un plugin X-Plane, qui ferait le même travail sans programme à
-  part.
 - **La documentation en anglais.**
 - **Les cartes réseau** (IOCP) dans la page Cartes, avec leur banc de test.
 - **Un banc de test pour tout joystick** (boutons et axes). *(fait, 0.6.2 : tout joystick

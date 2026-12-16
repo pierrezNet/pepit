@@ -52,7 +52,7 @@ class TestListes(unittest.TestCase):
 class TestAffichage(unittest.TestCase):
     def test_page_simulateur(self):
         """Un poussoir à deux commandes s'affiche (le profil se chargeait à moitié)."""
-        from pepit.panel.app import readable
+        from pepit.panel.outils import readable
         self.assertEqual(readable(["sim/audio_panel/monitor_audio_nav1",
                                    "sim/audio_panel/monitor_audio_dme"]),
                          "MONITOR AUDIO NAV1 + MONITOR AUDIO DME")

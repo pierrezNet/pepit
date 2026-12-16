@@ -31,7 +31,6 @@ trames différentes de la précédente comptent.
 """
 
 from dataclasses import dataclass, field
-from pathlib import Path
 
 EXPLORE, OUT1, OUT2, SERVO1, SERVO2, AD_READ, BACKLIGHT, RESET = 0, 1, 2, 3, 4, 5, 6, 7
 END_INIT, READ_PARAMS = 0xFE, 0xFF

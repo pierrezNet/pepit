@@ -78,3 +78,12 @@ def warning(device):
     return (f"« {device.name} » n'est pas reconnu comme matériel de simulation. S'il s'agit"
             " d'un clavier ou d'une souris, l'autoriser permettrait à tout programme de votre"
             " session de lire ce que vous tapez. Autoriser quand même ?")
+
+
+def resultat(code, nom, vid_pid, sortie=""):
+    """Ligne de journal après l'assistant d'autorisation (code de retour de pkexec)."""
+    if code == 0:
+        return f"accès ouvert : {nom} ({vid_pid})"
+    if code in (126, 127):                  # pkexec : refus de polkit ou fenêtre fermée
+        return f"autorisation refusée par le système : {nom} — {sortie}"
+    return f"échec de l'autorisation ({code}) : {nom} — {sortie}"

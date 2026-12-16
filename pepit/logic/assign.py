@@ -255,6 +255,34 @@ def entrees_utilisees(cockpit, cid):
     return out
 
 
+def conflits(cockpit, cid, entrees, mode=None, etape_commande=False):
+    """Commandes écrites à la main qui lisent déjà ces entrées : [(entrée, « instr.cmd »)].
+    À l'étape de la commande (`etape_commande`), seules comptent celles qui les lisent dans
+    tous les modes de la carte : une entrée prise dans certains modes seulement peut encore
+    servir dans un autre, que l'on choisira ensuite. Puis, `mode` : le mode choisi (None :
+    tous). Les commandes de l'assistant (assignations_*) ne comptent pas : il les remplace."""
+    voulus = None if mode is None else {mode}
+    modes = modes_de_la_carte(cockpit, cid)
+    tous = set(modes.modes) if modes is not None else set()
+    prises = occupants(cockpit, cid)
+    out = []
+    for i in entrees:
+        for qui, quand in prises.get(i, []):
+            if qui.startswith("assignations_"):
+                continue
+            if etape_commande and quand is not None and set(quand) != tous:
+                continue
+            if se_chevauchent(quand, voulus):
+                out.append((i, qui))
+    return out
+
+
+def entrees_prises(cockpit, cid, entrees):
+    """{entrée: « instrument.commande »} pour celles de ces entrées que le profil lit déjà."""
+    utilisees = entrees_utilisees(cockpit, cid)
+    return {i: utilisees[i] for i in entrees if i in utilisees}
+
+
 def ajouter_carte(materiel, product, usb_port, existantes, nom=None, usb=None):
     """Ajoute la carte à config/materiel.yaml (texte ajouté à la fin, commentaires gardés).
     Manette USB : `nom` (son vrai nom) donne le nom de la carte, `usb` (VID:PID) la

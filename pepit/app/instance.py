@@ -64,9 +64,16 @@ class Instance(QObject):
     def _accept(self):
         while self.server.hasPendingConnections():
             sock = self.server.nextPendingConnection()
-            sock.readyRead.connect(lambda s=sock: self._read(s))
+            # pas de lambda qui garde le socket : détruit avec le serveur, Python le
+            # détruirait une seconde fois en libérant la lambda (plantage, vu en test)
+            sock.readyRead.connect(self._lire)
             sock.disconnected.connect(sock.deleteLater)
             self._read(sock)                     # ce qui est déjà arrivé
+
+    def _lire(self):
+        sock = self.sender()
+        if sock is not None:
+            self._read(sock)
 
     def _read(self, sock):
         while sock.canReadLine():

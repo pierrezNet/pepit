@@ -19,6 +19,20 @@ from .controls import Control
 REPORT_EVERY = 0.25      # s : l'état affiché suit la valeur sans inonder le panneau
 
 
+def format_value(value, unit):
+    """−3350 ft/min, 18°, 1 200 tr/min… (signe moins typographique, milliers espacés)."""
+    if abs(value) >= 1000:
+        text = f"{abs(value):,.0f}".replace(",", " ")
+    elif abs(value - round(value)) < 0.05:
+        text = f"{abs(value):.0f}"
+    else:
+        text = f"{abs(value):.1f}".replace(".", ",")
+    if round(value, 1) < 0:
+        text = "−" + text
+    sep = "" if unit.startswith(("°", "%")) else " "
+    return f"{text}{sep}{unit}" if unit else text
+
+
 class Gauge(Control):
     type = "gauge"
     quiet = True         # change en continu : pas de ligne de journal à chaque valeur

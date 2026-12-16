@@ -19,7 +19,6 @@ import os
 import socket
 import struct
 import threading
-import time
 import urllib.parse
 import urllib.request
 

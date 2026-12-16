@@ -119,6 +119,22 @@ class ThrottleAxis(Control):
             return f"OFF, carburant coupé (position {self.position:.3f})"
         return f"poussée {self.ratio * 100:.0f} % (position {self.position:.3f})"
 
+    def zone(self):
+        """Où est la manette, en mots : OFF, derrière le cran, plein gaz, ou rien."""
+        if self.cutoff:
+            return "OFF : carburant coupé"
+        if self._beyond_idle(self.position):
+            return "derrière le cran (ralenti)"
+        return "plein gaz" if self.ratio >= 1 else ""
+
+    def affichage(self):
+        """(grand affichage, ligne de détail) du panneau ; None avant la 1re lecture."""
+        if self.ratio is None:
+            return None
+        return ("OFF" if self.cutoff else f"{self.ratio * 100:.0f} %",
+                f"position {self.position:.3f}  (ralenti {self.idle:g},"
+                f" plein gaz {self.full:g})  {self.zone()}")
+
     def describe(self):
         cut = f", OFF au-delà de {self.cut_at:g}" if self.cut_at is not None else ""
         return (f"manette des gaz : axe {self.axis} → {len(self.datarefs)} moteur(s), "

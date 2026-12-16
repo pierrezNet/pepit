@@ -31,10 +31,10 @@ def rassembler(pepit):
             except Exception:
                 log.warning("avion chargé illisible pour le rapport", exc_info=True)
                 d.avion = ""
-        log = getattr(panel, "log", None)
-        if log is not None:
-            d.journal = [log.item(i).text() for i in range(min(log.count(),
-                                                               diagnostic.LIGNES_JOURNAL))]
+        journal = getattr(panel, "log", None)       # pas « log » : c'est le logger du module
+        if journal is not None:
+            d.journal = [journal.item(i).text() for i in range(min(journal.count(),
+                                                                   diagnostic.LIGNES_JOURNAL))]
     for det in pepit.hub.present:
         carte = pepit.hub.cards.get(det.info.path)
         d.detectees.append((det.label, det.info.usb_port, det.info.path,

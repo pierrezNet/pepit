@@ -7,7 +7,6 @@ rien n'est figé dans le code.
 """
 
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from ..chemins import reglage  # noqa: E402
 

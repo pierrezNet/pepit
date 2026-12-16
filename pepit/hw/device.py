@@ -257,7 +257,6 @@ class Card:
                     demande = True
                     self.dev.write(b"?\n")
                 for ligne in self.dev.lignes(0.02):
-                    t = time.monotonic() - self.t0
                     if self.raw_events:
                         self._emit("raw", value=ligne.encode())
                     self._emit("ligne", value=ligne)     # console série de la page Cartes

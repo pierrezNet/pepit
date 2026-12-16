@@ -613,17 +613,12 @@ class Pepit(QObject):
         engine = getattr(panel, "engine", None)
         if engine is None:
             return ""
+        trouve = engine.carte_du_port(port)
+        if trouve is None:
+            return ""
+        cid, banniere = trouve
         profil = os.path.basename(os.path.normpath(getattr(panel, "path", "") or ""))
-        cible = os.path.realpath(port)
-        for cid, link in getattr(engine, "links", {}).items():
-            if os.path.realpath(getattr(link, "path", "") or "") == cible:
-                quoi = f" ({link.banner})" if getattr(link, "banner", "") else ""
-                return f"carte « {cid} » du profil {profil}{quoi}"
-        for cid, card in getattr(engine, "cards", {}).items():
-            info = getattr(card, "info", None)
-            if info is not None and os.path.realpath(info.path or "") == cible:
-                return f"carte « {cid} » du profil {profil}"
-        return ""
+        return f"carte « {cid} » du profil {profil}" + (f" ({banniere})" if banniere else "")
 
     def diagnostic(self):
         from .. import diagnostic
@@ -668,7 +663,7 @@ def main(argv=None):
     theme.appliquer(app, theme.lire(settings()))      # avant la première fenêtre
     CHRONO.etape("Qt")
     from .lenteurs import Sentinelle             # sablier : noter où l'interface bloque
-    sentinelle = Sentinelle().demarrer(app)
+    app.sentinelle = Sentinelle().demarrer(app)   # gardée vivante avec l'application
     from . import bureau                         # l'icône du dock (pas la roue dentée)
     app.setDesktopFileName(bureau.NOM)
     bureau.installer()

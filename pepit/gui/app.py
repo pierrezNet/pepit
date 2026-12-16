@@ -18,7 +18,7 @@ from ..hw import usb
 from . import erreurs
 from ..hw.hub import DeviceHub
 from ..hw.names import Names
-from .card_view import CardView
+from .carte import CardView
 from .relais_view import RelaisView
 from .qtenv import prepare
 from .winstate import remember
@@ -282,7 +282,7 @@ class MainWindow(QMainWindow):
 
     def assign(self):
         """Assistant « Assigner une commande » sur la carte affichée."""
-        from .assign_dialog import AssignDialog
+        from .assistant import AssignDialog
         view = self.stack.currentWidget()
         if not isinstance(view, CardView):
             return
@@ -336,6 +336,8 @@ class MainWindow(QMainWindow):
         """Première fois qu'une carte apparaît : un encadré dit quoi faire ensuite."""
         if not view.detected.known or self.contexte is None:
             return
+        if view.card is not None and "cockpit" in self.hub.drivers(view.card):
+            return                                 # déjà dans le profil chargé : pas nouvelle
         vues = self.settings.value("cartes/accueillies", []) or []
         vues = [vues] if isinstance(vues, str) else list(vues)
         if key in vues:

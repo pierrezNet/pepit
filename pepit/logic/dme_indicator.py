@@ -126,6 +126,27 @@ class DmeIndicator(Control):
         lit = {"canal": self.channel, "unite_gauche": "NM", "unite_droite": self.mode}
         return left, right, lit
 
+    def cellules(self):
+        """L'écran comme le dessine le panneau : (9 caractères, colonne du point, voyants
+        allumés). Le dixième s'affiche sous 200 NM, point après l'unité ; au-delà, l'entier."""
+        left, right, lit = self.fields()
+        cells, dot = [""] * 9, None
+        if left is None:
+            cells[1:4] = list("---")
+        else:
+            if left < dme.TENTHS_BELOW_NM:
+                digits, dot = str(round(left * 10)).rjust(2, "0"), 2
+            else:
+                digits = str(int(left))
+            digits = digits[-4:]
+            cells[4 - len(digits):4] = list(digits)
+        if right is None:
+            cells[6:9] = list("---")
+        else:
+            text = right.ljust(4) if self.mode == "ID" else right.rjust(4)
+            cells[5:9] = list(text[:4])
+        return cells, dot, [x for x in lit.values() if x]
+
     def _render(self):
         self._changed = True
         if not self.powered or self.testing:

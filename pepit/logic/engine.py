@@ -14,6 +14,7 @@ ensuite leurs trames de position. Une seule appli doit piloter le bus : fermer l
 de test avant de lancer le panneau.
 """
 
+import os
 import queue
 import time
 from dataclasses import dataclass
@@ -638,6 +639,19 @@ class Engine:
                 except OSError as e:
                     self.status[cid] = f"erreur d'écriture : {e}"
         return changes
+
+    def carte_du_port(self, port):
+        """(id de carte, présentation) de la carte du profil ouverte sur ce port série ou ce
+        nœud USB ; None si aucune."""
+        cible = os.path.realpath(port)
+        for cid, link in self.links.items():
+            if os.path.realpath(getattr(link, "path", "") or "") == cible:
+                return cid, getattr(link, "banner", "") or ""
+        for cid, card in self.cards.items():
+            info = getattr(card, "info", None)
+            if info is not None and os.path.realpath(info.path or "") == cible:
+                return cid, ""
+        return None
 
     def _drop(self, cid):
         """Se désabonne de la carte (le concentrateur la ferme s'il le faut)."""

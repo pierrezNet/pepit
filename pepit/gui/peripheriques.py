@@ -8,12 +8,11 @@ La page ne fait qu'afficher ce qu'il a relevé.
 """
 
 import html
-import time
 
 from PySide6.QtCore import QObject, QProcess, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QHBoxLayout, QHeaderView,
-                               QInputDialog, QLabel, QListWidget, QMainWindow, QMenu, QMessageBox,
+                               QInputDialog, QLabel, QMainWindow, QMenu, QMessageBox,
                                QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
                                QVBoxLayout, QWidget)
 
@@ -21,6 +20,7 @@ from ..hw import authorize, usb
 from ..hw.names import Names
 from ..hw.uevent import UeventMonitor
 from .winstate import remember
+from .journal import Journal
 
 SETTLE = 400         # ms sans événement avant de relire (un branchement en produit une rafale)
 ACL_DELAY = 2000     # ms : udev pose les droits un peu après le noyau, on relit encore
@@ -179,7 +179,7 @@ class PeripheriquesPage(QMainWindow):
         self.tabs.setCurrentIndex(int(self.settings.value("peripheriques/onglet", 0)))
         self.tabs.currentChanged.connect(
             lambda i: self.settings.setValue("peripheriques/onglet", i))
-        self.journal = QListWidget()
+        self.journal = Journal(heure=True)
         split = QSplitter(Qt.Vertical)
         split.addWidget(self.tabs)
         holder = QWidget()
@@ -505,15 +505,10 @@ class PeripheriquesPage(QMainWindow):
         if self.running.pop(dev.vid_pid, None) is None:
             return                           # déjà traité (erreur puis fin)
         out = bytes(proc.readAll()).decode("utf-8", "replace").strip()
-        if code == 0:
-            self._journal(f"accès ouvert : {dev.name} ({dev.vid_pid})")
-        elif code in (126, 127):             # pkexec : refus de polkit ou fenêtre fermée
-            self._journal(f"autorisation refusée par le système : {dev.name} — {out}")
-        else:
-            self._journal(f"échec de l'autorisation ({code}) : {dev.name} — {out}")
+        self._journal(authorize.resultat(code, dev.name, dev.vid_pid, out))
         proc.deleteLater()
         self.watcher.refresh()
         QTimer.singleShot(1500, self.watcher.refresh)    # droits posés par udev un peu après
 
     def _journal(self, text):
-        self.journal.insertItem(0, f"{time.strftime('%H:%M:%S')}   {text}")
+        self.journal.ajouter(text)

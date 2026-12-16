@@ -60,6 +60,30 @@ def output_location(number):
     return divmod(number - FIRST_OUTPUT, OUTPUTS_PER_SEGMENT)
 
 
+class MasqueSorties:
+    """État des sorties d'une Master Card, segment par segment (un octet chacun) : ce qu'il
+    faut écrire pour allumer ou éteindre une sortie sans toucher aux autres."""
+
+    def __init__(self):
+        self.bits = {}                           # segment → octet
+
+    def changer(self, numero, on):
+        """Une sortie → (segment, octet, rapport à écrire)."""
+        seg, bit = output_location(numero)
+        bits = self.bits.get(seg, 0)
+        self.bits[seg] = bits = bits | (1 << bit) if on else bits & ~(1 << bit)
+        return seg, bits, output_report(seg, bits)
+
+    def tout(self, numeros, on):
+        """Toutes ces sorties à 1 ou à 0 → [(segment, rapport)], un par segment touché."""
+        segments = {}
+        for n in numeros:
+            seg, bit = output_location(n)
+            segments[seg] = segments.get(seg, 0) | ((1 << bit) if on else 0)
+        self.bits.update(segments)
+        return [(seg, output_report(seg, bits)) for seg, bits in sorted(segments.items())]
+
+
 def init_packet(ncards=1, naxes=0) -> bytes:
     """Rapport d'initialisation ; sans lui la carte n'envoie que les axes."""
     return bytes([0x3D, 0x00, 0x3A, ncards & 0xFF, 0x39, naxes & 0xFF, 0xFF, 0xFF])

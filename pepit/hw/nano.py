@@ -190,6 +190,24 @@ def nom_broche(i, carte="nano"):
     return f"D{i}" if i < 14 else f"A{i - 14}"
 
 
+def conseil_broche(i, carte="nano"):
+    """Ce qu'il faut savoir d'une broche avant d'y câbler une entrée (bulle de la page Cartes)."""
+    nom = nom_broche(i, carte)
+    if carte == "d1mini":
+        if i == 16:
+            return "D0 (GPIO16) : pas de tirage interne, pas une entrée"
+        if i == 15:
+            return "D8 (GPIO15) : tirée à la masse sur la carte, pas une entrée"
+        return (f"Entrée {i} = broche {nom} (GPIO{i})"
+                + (" : l'écran I2C s'il y en a un" if i in (4, 5) else
+                   " : pas à la masse au démarrage" if i in (0, 2) else ""))
+    if i in (0, 1):
+        return f"{nom} : port série, pas une entrée"
+    if i == 13:
+        return "D13 : la LED de la carte, pas une entrée"
+    return f"Entrée {i} = broche {nom} (A4, A5 : l'écran I2C s'il y en a un)"
+
+
 def lire_accueil(ligne):
     """« PEPIT NANO 1 entrees=2-12,14-19 ecran=i2c:27 [carte=d1mini] » → {version, entrees,
     ecran, carte} ; None si ce n'est pas la présentation d'un Nano Pepit."""

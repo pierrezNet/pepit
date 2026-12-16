@@ -4,35 +4,23 @@ Rien n'est figé : le nom et l'unité de chaque jauge, comme l'étalonnage de so
 règlent ici et sont gardés dans config/fdbus.yaml (voir hw/fdbus.Calibration).
 """
 
-import time
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QAbstractItemView, QGridLayout, QGroupBox, QHBoxLayout,
-                               QHeaderView, QLabel, QLineEdit, QListWidget, QMessageBox,
+                               QHeaderView, QLabel, QLineEdit, QMessageBox,
                                QPushButton, QScrollArea, QSlider, QSpinBox, QTableWidget,
                                QTableWidgetItem, QToolButton, QVBoxLayout, QWidget)
 
 from ..hw import fdbus
+from ..logic.gauges import format_value
 from . import erreurs
+from .envoi import FileEnvoi
+from .journal import Journal
 
 GREY = "color:#999;"
 WARN = "#e05050"
 PER_ROW = 3          # jauges par rangée
 SHORTCUTS_PER_ROW = 6
-
-
-def format_value(value, unit):
-    """−3350 ft/min, 18°, 1 200 tr/min… (signe moins typographique, milliers espacés)."""
-    if abs(value) >= 1000:
-        text = f"{abs(value):,.0f}".replace(",", " ")
-    elif abs(value - round(value)) < 0.05:
-        text = f"{abs(value):.0f}"
-    else:
-        text = f"{abs(value):.1f}".replace(".", ",")
-    if round(value, 1) < 0:
-        text = "−" + text
-    sep = "" if unit.startswith(("°", "%")) else " "
-    return f"{text}{sep}{unit}" if unit else text
 
 
 def clear_layout(layout):
@@ -346,6 +334,8 @@ class FdbusView(QWidget):
         self.cals = fdbus.load_calibrations()      # (adresse, sortie) -> Calibration
         self.panels = {}                           # adresse -> GaugePanel
         self.pending = {}                          # adresse -> position à envoyer
+        self.envoi = FileEnvoi(lambda t: self.card.write(t), lambda e: self._erreur(e),
+                               parent=self)       # trames sans figer l'interface
         root = QVBoxLayout(self)
         self.last = QLabel("Initialisation du bus…")
         self.last.setStyleSheet("font-size:18px; font-weight:bold; padding:6px;")
@@ -379,7 +369,7 @@ class FdbusView(QWidget):
         scroll.setWidgetResizable(True)
         scroll.setWidget(holder)
         root.addWidget(scroll, 1)
-        self.log = QListWidget()
+        self.log = Journal()
         self.log.setMinimumHeight(140)
         root.addWidget(Section("Journal", self.log))
         self.status = QLabel()
@@ -416,9 +406,7 @@ class FdbusView(QWidget):
 
     # ---------------------------------------------------------------- événements
     def log_line(self, text):
-        self.log.insertItem(0, text)
-        if self.log.count() > 300:
-            self.log.takeItem(300)
+        self.log.ajouter(text)
 
     def _erreur(self, texte):
         """Une erreur de la carte : au journal de la page, et dans le bandeau de Pepit."""
@@ -488,14 +476,7 @@ class FdbusView(QWidget):
             if panel is None:
                 continue
             frames = self.out.position(panel.m, pos)
-            try:
-                for k, f in enumerate(frames):
-                    if k:
-                        time.sleep(0.03)
-                    self.card.write(f)
-            except OSError as e:
-                self._erreur(f"écriture impossible : {e}")
-                return
+            self.envoi.envoyer(*frames, ecart=0.03)      # deux trames : 30 ms entre elles
             if frames:
                 sent = self.out.sent[(adr, 1)]
                 panel.shown(sent)
@@ -503,12 +484,7 @@ class FdbusView(QWidget):
                               f"  (→ {frames[0][:3].hex(' ')}{' ×2' if len(frames) > 1 else ''})")
 
     def reset(self, m):
-        try:
-            for f in self.out.reset(m):
-                self.card.write(f)
-        except OSError as e:
-            self._erreur(f"écriture impossible : {e}")
-            return
+        self.envoi.envoyer(*self.out.reset(m))
         self.panels[m.address].raw.setText("remis à zéro (butée)")
         self.log_line(f"module {m.address} : remise à zéro (→ 07 {m.address:02x} 00)")
 
@@ -533,12 +509,11 @@ class FdbusView(QWidget):
         if ok != QMessageBox.Ok:
             self.log_line("changement d'adresse annulé")
             return
-        try:
-            self.card.write(frame)
-        except OSError as e:
-            self._erreur(f"écriture impossible : {e}")
-            return
-        time.sleep(0.1)   # le driver d'EFDE attend 100 ms après cette trame
+        # le driver d'EFDE attend 100 ms après cette trame : la suite vient ensuite
+        self.envoi.envoyer(frame, ecart=0.1,
+                           ensuite=lambda: self._adresse_ecrite(m, new, frame))
+
+    def _adresse_ecrite(self, m, new, frame):
         self.log_line(f"module {m.address} : nouvelle adresse {new} écrite"
                       f" (→ {frame[:3].hex(' ')})")
         QMessageBox.information(
@@ -550,13 +525,9 @@ class FdbusView(QWidget):
 
     def _backlight(self):
         level = self.light.value()
-        try:
-            for f in self.out.backlight(level):
-                self.card.write(f)
-        except OSError as e:
-            self._erreur(f"écriture impossible : {e}")
-            return
+        self.envoi.envoyer(*self.out.backlight(level))
         self.log_line(f"rétroéclairage {level}/15 (→ 06 32 {level * 17:02x})")
 
     def stop(self):
         self.timer.stop()
+        self.envoi.vider()
