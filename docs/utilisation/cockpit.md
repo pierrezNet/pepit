@@ -65,6 +65,17 @@ Une fois X-Plane lancé et l'avion chargé, la page affiche « X-Plane : connect
 
 À la connexion, la position des interrupteurs physiques (F/D, transpondeur…) est envoyée à l'avion : c'est le matériel qui fait foi.
 
+### X-Plane démarre « sans réseau »
+
+Si X-Plane affiche au démarrage « Échec de l'initialisation de la connectivité réseau UDP », un autre programme occupait l'un de ses ports (49000 à 49010) : X-Plane coupe alors tout son réseau, et Pepit ne peut plus rien lui envoyer. Linux distribue ces ports au hasard à n'importe quel programme (le service `wsdd` de GNOME, par exemple). Pepit, lui, ne les garde jamais. Pour que Linux ne les donne plus à personne :
+
+```
+echo "net.ipv4.ip_local_reserved_ports = 49000-49010" | sudo tee /etc/sysctl.d/60-xplane.conf
+sudo sysctl --system
+```
+
+Puis relancez X-Plane : il ne réessaie pas tout seul. `ss -uanp | grep 49010` montre quel programme tient un port.
+
 ## X-Plane sur une autre machine
 
 Pepit et X-Plane peuvent tourner sur deux machines reliées par le réseau : X-Plane sur le PC de jeu (Windows ou Linux), Pepit et les cartes sur un autre PC Linux ou une Raspberry Pi. Rien n'est à installer sur le PC de jeu.

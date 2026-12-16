@@ -38,6 +38,19 @@ class TestControls(unittest.TestCase):
         c.update(active, 4)
         self.assertEqual(c.poll(5), "ON")
 
+    def test_selector_ordre(self):
+        """Affiché dans l'ordre du bouton : celui des valeurs écrites dans X-Plane."""
+        c = controls.make("demarreur", {
+            "type": "selector", "default": "1",
+            "positions": {"2": 21, "OFF": 22, "3": 23, "4": 24, "INUTILISEE": 25},
+            "dataref": "thranda/electrical/StarterSel",
+            "dataref_values": {"1": 0, "2": 1, "OFF": 2, "3": 3, "4": 4}})
+        self.assertEqual(c.ordre(), ["1", "2", "OFF", "3", "4", "INUTILISEE"])
+        self.assertEqual(c.describe(), "sélecteur : 1 (sans entrée), 2 (entrée 21), "
+                         "OFF (entrée 22), 3 (entrée 23), 4 (entrée 24), INUTILISEE (entrée 25)")
+        mode = controls.make("mode", {"type": "selector", "positions": {"ON": 12, "STBY": 13}})
+        self.assertEqual(mode.ordre(), ["OFF", "STBY", "ON"])   # sans valeurs : à l'envers
+
     def test_bad_specs(self):
         with self.assertRaises(ValueError):
             controls.make("x", {"type": "bidule"})

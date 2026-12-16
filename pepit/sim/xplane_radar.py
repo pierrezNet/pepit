@@ -12,9 +12,10 @@ Une demande à 0 arrête l'envoi. Lecture seule : rien ne change dans le simulat
 """
 
 import math
-import socket
 import struct
 import time
+
+from .xplane import udp_local
 
 POINT = struct.Struct("<6f")
 RENOUVELER = 30.0          # s : la demande est renouvelée (X-Plane redémarré entre-temps)
@@ -53,8 +54,7 @@ class XPlaneRadar:
         self.active = True             # faux : flux arrêté (radar OFF, STBY, TEST)
 
     def start(self):
-        self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self._sock.bind(("0.0.0.0", 0))
+        self._sock = udp_local()
         self._sock.setblocking(False)
         return self
 

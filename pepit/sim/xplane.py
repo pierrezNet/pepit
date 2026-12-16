@@ -18,6 +18,24 @@ PER_SOCKET = 400        # X-Plane ne sert que les 500 premiers abonnements d'un 
                         # (vérifié le 2026-11-14) : au-delà, on ouvre un autre port local
 STALE_AFTER = 2.0       # s sans réponse → X-Plane considéré absent
 RESUBSCRIBE_EVERY = 2.0  # s entre deux tentatives d'abonnement quand X-Plane est absent
+PORTS_XPLANE = range(49000, 49011)   # réception (49000), envoi (49001), RakNet (49010)…
+
+
+def udp_local():
+    """Socket UDP sur un port local tiré au hasard, mais jamais l'un de ceux d'X-Plane :
+    le noyau peut donner 49000 ou 49010 à n'importe quel programme, et X-Plane démarre
+    alors sans réseau (« Local networking will be disabled », vu le 2026-12-16)."""
+    ecartes = []
+    try:
+        while True:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.bind(("0.0.0.0", 0))
+            if sock.getsockname()[1] not in PORTS_XPLANE:
+                return sock
+            ecartes.append(sock)        # gardé ouvert le temps d'en tirer un autre
+    finally:
+        for sock in ecartes:
+            sock.close()
 RETRY_BATCH = 200       # abonnements sans réponse renvoyés par tentative : X-Plane perd une
                         # partie d'une rafale de plus de 1000 demandes (vérifié le 2026-11-14)
 
@@ -59,8 +77,7 @@ class XPlane:
 
     @staticmethod
     def _open():
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        sock.bind(("0.0.0.0", 0))
+        sock = udp_local()
         sock.setblocking(False)
         return sock
 

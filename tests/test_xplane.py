@@ -203,3 +203,39 @@ class TestBae146(unittest.TestCase):
         tries = sum(("cmd", "thranda/switches/SwitchDn76") in self.eng.sim_step(
             {"thranda/Switch[76]": 2.0 + k % 2 * 0.001}, True, 3.0 + k) for k in range(8))
         self.assertEqual(tries, fd_max := 3)
+
+
+class TestPortsXPlane(unittest.TestCase):
+    """Pepit ne garde jamais un port d'X-Plane : sinon X-Plane démarre sans réseau."""
+
+    def test_port_d_xplane_ecarte(self):
+        from unittest import mock
+        ports = iter([49000, 49010, 51234])
+        ouverts = []
+
+        class Faux:
+            def __init__(self, *a):
+                self.ferme = False
+                ouverts.append(self)
+
+            def bind(self, adresse):
+                self.port = next(ports)
+
+            def getsockname(self):
+                return ("0.0.0.0", self.port)
+
+            def close(self):
+                self.ferme = True
+
+        with mock.patch.object(xplane.socket, "socket", Faux):
+            sock = xplane.udp_local()
+        self.assertEqual(sock.getsockname()[1], 51234)
+        self.assertFalse(sock.ferme)
+        self.assertEqual([s.ferme for s in ouverts[:2]], [True, True])
+
+    def test_vrai_socket(self):
+        sock = xplane.udp_local()
+        try:
+            self.assertNotIn(sock.getsockname()[1], xplane.PORTS_XPLANE)
+        finally:
+            sock.close()

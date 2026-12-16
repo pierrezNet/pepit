@@ -3,6 +3,20 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.6.8
+
+**X-Plane ne démarre plus sans réseau à cause de Pepit, des sélecteurs plus lisibles**
+
+- Corrigé : Pepit pouvait recevoir de Linux, par hasard, l'un des ports d'X-Plane (49000
+  à 49010). Lancé ensuite, X-Plane coupait tout son réseau (« Échec de l'initialisation
+  de la connectivité réseau UDP ») et plus aucune commande n'arrivait : boutons, MCP,
+  manettes. Pepit ne garde plus jamais ces ports.
+- La documentation explique comment les réserver pour qu'aucun autre programme ne les
+  prenne (page Simulateur, « X-Plane démarre sans réseau »).
+- Un sélecteur s'affiche dans l'ordre de son bouton (celui des valeurs écrites dans
+  X-Plane : 1, 2, OFF, 3, 4 pour le démarreur du 146), et sa description dit quelle
+  entrée donne chaque position.
+
 ## 0.6.7
 
 **Le RMI du 146 dessiné dans Inkscape, et un bloc de voyants sur la planche**

@@ -178,8 +178,23 @@ class Selector(PushToSim, Control):
                 return label
         return self.default
 
+    def ordre(self):
+        """Les positions dans l'ordre du bouton : celui des valeurs écrites dans X-Plane
+        (1, 2, OFF, 3, 4 du démarreur du 146), puis celles qui n'en ont pas. Sans
+        `dataref_values` : la position de repos, puis la liste à l'envers (elle est écrite
+        par priorité : ON avant STBY, et le bouton va OFF, STBY, ON)."""
+        if not self.push_values:
+            return [self.default] + [n for n in reversed(list(self.positions))
+                                     if n != self.default]
+        noms = [self.default] + [n for n in self.positions if n != self.default]
+        rang = {n: i for i, n in enumerate(sorted(self.push_values,
+                                                  key=lambda n: float(self.push_values[n])))}
+        return sorted(noms, key=lambda n: (n not in rang, rang.get(n, 0)))
+
     def describe(self):
-        return f"sélecteur {self.positions}, sinon {self.default}"
+        return "sélecteur : " + ", ".join(
+            f"{n} (sans entrée)" if n == self.default else f"{n} (entrée {self.positions[n]})"
+            for n in self.ordre())
 
 
 class Switch(Control):

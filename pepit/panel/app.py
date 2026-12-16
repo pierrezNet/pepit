@@ -622,9 +622,8 @@ class ControlWidget(QWidget):
             lay.addWidget(self.lcd)
         elif isinstance(ctrl, Selector):
             row = QHBoxLayout()
-            # affichage dans l'ordre physique habituel : défaut à gauche
             self.pos = {}
-            for name in [ctrl.default] + list(reversed(list(ctrl.positions))):
+            for name in ctrl.ordre():                  # dans l'ordre du bouton
                 lab = QLabel(name)
                 lab.setStyleSheet(POS_OFF)
                 row.addWidget(lab)
