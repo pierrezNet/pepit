@@ -57,6 +57,11 @@ Chaque écran et chaque jauge a une case d'essai dans sa vue. Cochée, elle envo
 | Livret IOCP (`iocp_lookup`) | « Envoyer la première page du livret » | la première page |
 | Écran LCD d'un Nano | « Remplir les valeurs de 8 (mire de l'écran) » | des 8 à la place de chaque valeur |
 
+<figure markdown>
+![La vue du radar météo, case « Mire de TEST » cochée : l'aperçu montre les bandes vert, jaune, rouge et magenta](../assets/images/simulateur-radar-essai.png)
+<figcaption>La mire TEST du radar météo, rejouée dans l'aperçu telle que la carte la dessine.</figcaption>
+</figure>
+
 L'aperçu de la vue montre ce qui part : l'écran du radar est rejoué trame par trame, comme le programme de la carte le dessine ; la jauge a son cadran dessiné, aiguille comprise (voir `course` et `rotation` dans les [types](../configuration/types.md#jauges-fdbus-gauge)). Une carte absente ne reçoit rien.
 
 Tout nouvel écran ou nouvelle jauge de Pepit vient avec sa mire : c'est une règle du projet, vérifiée par ses tests.
@@ -130,6 +135,11 @@ Un CDU OpenCockpits peut avoir son propre écran derrière la façade (par exemp
 - choisit la **sortie vidéo** de cet écran (`xrandr --listmonitors` donne leurs noms) ;
 - ouvre une fenêtre sans bordure ni curseur, posée sur toute cette sortie, qui reprend l'écran du CDU lu dans X-Plane ;
 - règle les **marges** pour caler l'image dans la découpe de la façade, avec une **« Mire de réglage (cadre et grille) »** pour s'aider. La « Page d'essai BAe 146 » (ci-dessus) remplit l'écran sans X-Plane.
+
+<figure markdown>
+![La vue du CDU, « Page d'essai BAe 146 » cochée : lignes face aux touches, couleurs, petits caractères et vidéo inverse ; à droite, la sortie vidéo, les marges et les mires](../assets/images/simulateur-cdu-essai.png)
+<figcaption>La page d'essai du CDU, à la manière du FMC du 146, et les réglages de l'écran physique.</figcaption>
+</figure>
 
 Le réglage est gardé dans `config/ecrans.yaml`, et la fenêtre se rouvre seule aux lancements suivants.
 

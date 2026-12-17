@@ -4,12 +4,17 @@ vérifier une modification de l'interface d'un coup d'œil.
     .venv/bin/python -m tests.captures                     # tout, dans reports/captures/
     .venv/bin/python -m tests.captures --quoi assistant --langues en --themes clair
     .venv/bin/python -m tests.captures --reduire           # PNG 256 couleurs (Pillow)
+    .venv/bin/python -m tests.captures --doc               # les images de la doc
 
 Ce qui est capturé :
 - fenetre : les trois pages dans la coque (profil bae146-jf), assistant replié puis
   ouvert, avec des exemples dans le volet ;
 - assistant : les trois étapes de l'assistant d'assignation (faux X-Plane, fausse carte,
-  profil jetable).
+  profil jetable) ;
+- --doc : les images de docs/assets/images/ (DOC), en français, thème sombre, réduites,
+  écrites à leur place (ou dans --sortie) : la fenêtre, les mires du radar et du CDU, les
+  pages Cartes et Périphériques, l'assistant d'assignation pas à pas (un interrupteur sur
+  l'entrée 3, la pompe à carburant cliquée dans le cockpit 3D) et ses assignations.
 
 Rien n'est lu ni écrit chez l'utilisateur : réglages Qt dans un dossier jetable, aucun
 port série ni serveur ouvert (tests/test_largeurs.sans_materiel), profils copiés. Les
@@ -31,6 +36,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 INSTRUMENT = "planche"         # l'instrument montré par la page Simulateur (bae146-jf)
 RACINE = Path(__file__).resolve().parent.parent
 SORTIE = RACINE / "reports" / "captures"
+SORTIE_DOC = RACINE / "docs" / "assets" / "images"
+DOC = ("fenetre", "simulateur-radar-essai", "simulateur-cdu-essai", "cartes", "peripheriques",
+       "assistant-1-actionner", "assistant-2-clic-cockpit", "assistant-3-enregistrer",
+       "assistant-assignations")
 LANGUES = ("fr", "en")
 THEMES = ("sombre", "clair")
 QUOI = ("fenetre", "assistant")
@@ -51,6 +60,30 @@ COMMANDES = [{"name": n, "description": d} for n, d in (
     ("sim/lights/landing_lights_on", "Landing lights on."),
     ("sim/lights/landing_lights_off", "Landing lights off."),
     ("sim/lights/landing_lights_toggle", "Landing lights toggle."))]
+COMMANDES_DOC = COMMANDES + [{"name": n, "description": d} for n, d in (
+    ("sim/fuel/fuel_pumps_on", "Fuel pumps on."),
+    ("sim/fuel/fuel_pumps_off", "Fuel pumps off."),
+    ("sim/fuel/fuel_pump_1_on", "Fuel pump #1 on."),
+    ("sim/fuel/fuel_pump_1_off", "Fuel pump #1 off."))]
+CLIQUEES = ["sim/fuel/fuel_pumps_off", "sim/fuel/fuel_pumps_on"]   # la dernière en tête
+
+# un fichier du profil écrit à la main, à côté de ce qu'écrit l'assistant
+ECLAIRAGE = """\
+instruments:
+  eclairage:
+    label: Éclairage
+    card: io32
+    controls:
+      phares:
+        type: switch
+        input: 12
+        command_on: sim/lights/landing_lights_on
+        command_off: sim/lights/landing_lights_off
+      anticollision:
+        type: commands
+        inputs:
+          13: sim/lights/beacon_lights_toggle
+"""
 
 
 REDUIRE = """
@@ -204,11 +237,135 @@ def assistant_assignation(app, capter, prefixe, dossier):
             _vider(app)
 
 
+def _horloge(app, page, pas=15):
+    """La page Simulateur, horloge arrêtée (tests/test_largeurs.fenetre) : quelques pas
+    pour que les mires partent et que les aperçus les rejouent (rien ne sort : voir
+    sans_materiel)."""
+    import time
+    for _ in range(pas):
+        page.tick.timeout.emit()
+        time.sleep(0.03)
+        app.processEvents()
+
+
+def _mire(page, instrument, oui):
+    from PySide6.QtWidgets import QCheckBox
+    for case in page.pages[instrument].findChildren(QCheckBox, "essai"):
+        case.setChecked(oui)
+
+
+def _profil_c172(dossier):
+    """Un profil « c172 » jetable : l'avion C172, une carte io32, un fichier écrit à la main."""
+    import yaml
+    profil = os.path.join(dossier, "c172")
+    os.makedirs(profil, exist_ok=True)
+    with open(os.path.join(profil, "sim.yaml"), "w") as f:
+        yaml.safe_dump({"sim": {"type": "xplane", "avion": "C172", "host": "127.0.0.1",
+                                "port": 49000}}, f)
+    with open(os.path.join(profil, "materiel.yaml"), "w") as f:
+        yaml.safe_dump({"cards": {"io32": {"product": "USB32I04AD"}}}, f)
+    with open(os.path.join(profil, "eclairage.yaml"), "w", encoding="utf-8") as f:
+        f.write(ECLAIRAGE)
+    return profil
+
+
+def documentation(app, capter, dossier):
+    """Les images de la doc (DOC), sous leur nom ; assistant replié, comme au départ."""
+    from unittest import mock
+    from pepit.gui.assignations_dialog import AssignationsDialog
+    from pepit.gui.assistant import AssignDialog
+    from pepit.sim.xplane_web import XPlaneCommandes
+    from tests import test_largeurs
+    from tests.test_assistant_fenetre import Contexte, FausseVue, attendre
+
+    win, coque, pages = test_largeurs.fenetre(dossier)
+    sim = pages["simulateur"]
+    coque.ouvrir_assistant(False)
+    _pointeur_ailleurs(win)
+    win.show()
+    app.processEvents()
+    if app.focusWidget() is not None:
+        app.focusWidget().clearFocus()
+    try:
+        for instrument, nom in ((INSTRUMENT, "fenetre"), ("radar", "simulateur-radar-essai"),
+                                ("cdu", "simulateur-cdu-essai")):
+            sim.surligner(instrument)
+            if instrument != INSTRUMENT:
+                _mire(sim, instrument, True)
+            _horloge(app, sim)
+            capter(win, nom)
+            if instrument != INSTRUMENT:
+                _mire(sim, instrument, False)
+        for nom in ("cartes", "peripheriques"):
+            coque.pages.setCurrentWidget(pages[nom])
+            coque.rail.cocher(nom)
+            app.processEvents()
+            capter(win, nom)
+    finally:
+        for p in pages.values():
+            p.close()
+        win.close()
+        win.deleteLater()
+        _vider(app)
+
+    class Vue(FausseVue):                    # ce que la liste des assignations demande
+        def nom_entree(self, i):
+            return str(i)
+
+        def surligner(self, *_a):
+            pass
+
+    ctx, vue = Contexte(_profil_c172(dossier)), Vue()
+    vue.state = [1] * len(vue.state)        # la Master Card : 1 au repos, 0 actionnée
+    ctx.fournisseur = lambda: None
+    with mock.patch("pepit.sim.xplane_catalog.lister", return_value=(COMMANDES_DOC, [])):
+        d = AssignDialog(vue, ctx)
+        try:
+            d.volet.ouvrir(False)
+            _pointeur_ailleurs(d)
+            d.show()
+            attendre(lambda: d.catalogue is not None)
+            vue.input_seen.emit(3, 0, 1.0)               # basculé, il reste : interrupteur
+            app.processEvents()
+            capter(d, "assistant-1-actionner")
+            d.suivant.click()
+            app.processEvents()
+            # le clic dans le cockpit 3D : ce que l'abonnement aux commandes aurait reçu
+            if d._cmd_suivi is None:
+                d._cmd_suivi = XPlaneCommandes()
+            d._cmd_suivi.connected = True
+            d.reperage.fin_calage_cmd = 0                # calage passé : ce sont des clics
+            d._cmd_suivi._actives = list(CLIQUEES)
+            d._cmd_poll()
+            app.processEvents()
+            capter(d, "assistant-2-clic-cockpit")
+            d.suivant.click()
+            app.processEvents()
+            capter(d, "assistant-3-enregistrer")
+            d._enregistrer()
+        finally:
+            d.close()
+            d.deleteLater()
+            _vider(app)
+    liste = AssignationsDialog(vue, ctx)
+    try:
+        _pointeur_ailleurs(liste)
+        liste.show()
+        app.processEvents()
+        capter(liste, "assistant-assignations")
+    finally:
+        liste.close()
+        liste.deleteLater()
+        _vider(app)
+
+
 ETAPES = {"fenetre": fenetre, "assistant": assistant_assignation}
 
 
-def capturer(sortie=SORTIE, langues=LANGUES, themes=THEMES, quoi=QUOI, reduire=False):
-    """Fait les captures demandées ; rend la liste des fichiers écrits."""
+def capturer(sortie=SORTIE, langues=LANGUES, themes=THEMES, quoi=QUOI, reduire=False,
+             doc=False):
+    """Fait les captures demandées ; rend la liste des fichiers écrits. `doc` : les images
+    de la doc (DOC), en français et en sombre, au lieu de `langues`, `themes` et `quoi`."""
     from PySide6.QtCore import QSettings, qInstallMessageHandler
     from PySide6.QtWidgets import QApplication
     from pepit import langues as lg
@@ -222,6 +379,13 @@ def capturer(sortie=SORTIE, langues=LANGUES, themes=THEMES, quoi=QUOI, reduire=F
     try:
         from tests.test_largeurs import sans_materiel
         with sans_materiel():
+            if doc:
+                lg.choisir("fr")
+                theme.appliquer(app, "sombre")
+                QSettings.setPath(QSettings.NativeFormat, QSettings.UserScope,
+                                  os.path.join(jetable, "reglages"))
+                documentation(app, capter, jetable)
+                langues = ()
             for langue in langues:
                 lg.choisir(langue)                # avant les fenêtres : tr() à la construction
                 for nom_theme in themes:
@@ -254,7 +418,7 @@ def _liste(valeurs, permises):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="python -m tests.captures",
                                 description="Captures d'écran de Pepit, sans matériel.")
-    p.add_argument("--sortie", default=str(SORTIE), help=f"dossier (défaut : {SORTIE})")
+    p.add_argument("--sortie", help=f"dossier (défaut : {SORTIE} ; avec --doc, {SORTIE_DOC})")
     p.add_argument("--langues", default=",".join(LANGUES),
                    type=lambda v: _liste(v, LANGUES), help="fr,en")
     p.add_argument("--themes", default=",".join(THEMES),
@@ -263,9 +427,12 @@ def main(argv=None):
                    type=lambda v: _liste(v, QUOI), help="fenetre,assistant")
     p.add_argument("--reduire", action="store_true",
                    help="PNG en 256 couleurs, comme ceux de la doc (Pillow)")
+    p.add_argument("--doc", action="store_true",
+                   help="les images de la doc, réduites, à leur place dans docs/assets/images/")
     a = p.parse_args(argv)
-    faites = capturer(a.sortie, a.langues, a.themes, a.quoi, a.reduire)
-    print(f"{len(faites)} images dans {a.sortie}")
+    sortie = a.sortie or str(SORTIE_DOC if a.doc else SORTIE)
+    faites = capturer(sortie, a.langues, a.themes, a.quoi, a.reduire or a.doc, a.doc)
+    print(f"{len(faites)} images dans {sortie}")
     return 0
 
 

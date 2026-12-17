@@ -14,8 +14,11 @@ ROLE_ORIGINE = Qt.UserRole + 3      # « Pepit · fonction », à droite
 
 
 def dire(label, texte, genre=""):
-    """Écrit `texte` dans `label` avec le rôle de la feuille de style : "" (normal),
-    « attention » (orange), « alerte » (rouge), « discret »."""
+    """Écrit `texte` (du HTML : un texte ordinaire passe par html.escape) dans `label` avec
+    le rôle de la feuille de style : "" (normal), « attention » (orange), « alerte »
+    (rouge), « discret ». Toujours lu comme du HTML : sans balise, Qt le prendrait pour du
+    texte et montrerait « s&#x27;enchaîne »."""
+    label.setTextFormat(Qt.RichText)
     label.setText(texte)
     if label.property("role") != (genre or None):
         label.setProperty("role", genre or None)

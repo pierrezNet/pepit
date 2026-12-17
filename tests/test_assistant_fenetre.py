@@ -8,7 +8,7 @@ import unittest
 from unittest import mock
 
 import yaml
-from PySide6.QtCore import QEvent, QEventLoop, QObject, QSettings, QTimer, Signal
+from PySide6.QtCore import QEvent, QEventLoop, QObject, QSettings, Qt, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
 from pepit.hw.cards import MASTERCARD
@@ -137,6 +137,21 @@ class TestFenetre(unittest.TestCase):
         self.assertIn("sim/lights/beacon_lights_toggle", texte)
         self.assertIn("5:", texte)
 
+
+
+class TestDire(unittest.TestCase):
+    def test_texte_echappe_lu_comme_du_html(self):
+        """« s'enchaîne » échappé (html.escape) ne s'affiche pas « s&#x27;enchaîne »."""
+        import html
+        from PySide6.QtGui import QTextDocument
+        from PySide6.QtWidgets import QLabel
+        from pepit.gui.assistant.vues import dire
+        label = QLabel()
+        dire(label, html.escape("elle ne s'enchaîne pas"), "attention")
+        doc = QTextDocument()
+        doc.setHtml(label.text())
+        self.assertEqual(label.textFormat(), Qt.RichText)
+        self.assertEqual(doc.toPlainText(), "elle ne s'enchaîne pas")
 
 
 class TestMiseEnPage(unittest.TestCase):

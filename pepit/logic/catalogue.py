@@ -163,7 +163,21 @@ class Catalogue:
             for on, off in PAIRES:
                 if commande + on in noms and commande + off in noms:
                     return commande + on, commande + off
+            haut, bas = self._haut_bas(commande)
+            if bas is not None:       # Thranda : SwitchUp49 (ON) / SwitchDn49 (OFF)
+                return haut, bas
         return commande, autre
+
+    def _haut_bas(self, commande):
+        """(commande Up, commande Dn) quand le dernier segment porte Up ou Dn/Down collé
+        au reste (SwitchUp49 ↔ SwitchDn49) ; (commande, None) sinon."""
+        fin = commande.rsplit("/", 1)[-1]
+        if not any(m in fin for m in ("Up", "Dn", "Down")):
+            return commande, None
+        autre = self.sens_inverse(commande)
+        if autre is None:
+            return commande, None
+        return (commande, autre) if "Up" in fin else (autre, commande)
 
     def sens_inverse(self, commande):
         """Commande de l'autre sens d'un encodeur, mot pour mot dans le dernier segment :
@@ -209,8 +223,10 @@ class Catalogue:
             if e.kind != DATAREF or e.value_type not in NUMERIQUES:
                 continue
             nom = sans_accents(e.name)
-            n = sum(1 for m in mots if m in nom)
-            n += 0.5 if "/cockpit2/" in e.name else 0
+            trouves = sum(1 for m in mots if m in nom)
+            if not trouves:          # rien en commun : le bonus cockpit2 seul ne suffit pas
+                continue
+            n = trouves + (0.5 if "/cockpit2/" in e.name else 0)
             if n > score and n >= len(mots) - 0.5:
                 meilleur, score = e.name, n
         return meilleur

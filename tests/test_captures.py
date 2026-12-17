@@ -45,6 +45,19 @@ class TestCaptures(unittest.TestCase):
                          (1000, 720))
         self.assertEqual(langues.langue(), "fr")          # la langue d'avant, rendue
 
+    def test_images_de_la_doc(self):
+        from tests import captures
+        sortie = os.path.join(self.dossier, "doc")
+        faites = captures.capturer(sortie, doc=True)
+        self.assertEqual(sorted(os.path.basename(f) for f in faites),
+                         sorted(f"{n}.png" for n in captures.DOC))
+        racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        pages = "".join(open(os.path.join(d, f), encoding="utf-8").read()
+                        for d, _s, fs in os.walk(os.path.join(racine, "docs")) for f in fs
+                        if f.endswith(".md"))
+        for n in captures.DOC:                         # chacune sert dans une page
+            self.assertIn(f"assets/images/{n}.png", pages)
+
     def test_choix_inconnu_refuse(self):
         from tests import captures
         with self.assertRaises(SystemExit), mock_stderr():

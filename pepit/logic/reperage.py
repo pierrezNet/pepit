@@ -5,18 +5,31 @@ Deux sources, lues en lecture seule par la fenêtre :
 - des datarefs écoutés (ceux de la recherche, 60 au plus) : X-Plane n'envoie que ce qui
   change ; la première valeur sert de référence, et pendant le calage (1,5 s) ce qui
   bouge tout seul (températures, carburant…) est écarté ;
-- les commandes qu'X-Plane active : celle qu'on vient de cliquer.
+- les commandes qu'X-Plane active : celle qu'on vient de cliquer. Celles que l'avion
+  déclenche lui-même (le 146 active pitch_sync et wing_leveler à chaque image) sont
+  écartées : actives pendant le calage du début de l'écoute, ou plus de RAFALE fois par
+  seconde.
 
 Le plus récent passe en tête de `recents` : un nom de dataref, ou ("cmd", nom).
 """
 
 CALAGE = 1.5             # s : au début d'une écoute, ce qui bouge tout seul est écarté
+RAFALE = 20              # activations d'une commande en une seconde : au-delà, ce n'est
+                         # pas un clic (une molette va moins vite), l'avion la déclenche
 
 
 class Reperage:
     def __init__(self, calage=CALAGE):
         self.calage = calage
+        self.cmd_bruit = set()     # commandes que l'avion active lui-même : jamais montrées
+        self._cmd_vues = {}        # commande → instants de ses dernières activations
+        self.ecoute_commandes()
         self.oublier()
+
+    def ecoute_commandes(self):
+        """L'abonnement aux commandes (re)commence : un nouveau calage. Les commandes déjà
+        reconnues comme bruit le restent."""
+        self.fin_calage_cmd = None
 
     def oublier(self):
         """Une nouvelle commande du cockpit : ce qui avait bougé pour la précédente est oublié."""
@@ -70,11 +83,33 @@ class Reperage:
         self._calage_annonce = True
         return True
 
-    def commandes(self, noms):
-        """Commandes qu'X-Plane vient d'activer : en tête, la dernière tout en haut."""
+    def commandes(self, noms, maintenant):
+        """Commandes qu'X-Plane vient d'activer (appelé à chaque relève, même sans rien :
+        le calage part de la première). En tête, la dernière tout en haut ; rend celles qui
+        sont gardées, sans le bruit."""
+        if self.fin_calage_cmd is None:
+            self.fin_calage_cmd = maintenant + self.calage
+        calage = maintenant < self.fin_calage_cmd
+        gardees = []
         for nom in noms:
+            if nom in self.cmd_bruit:
+                continue
+            vues = [t for t in self._cmd_vues.get(nom, ()) if maintenant - t < 1.0]
+            vues.append(maintenant)
+            self._cmd_vues[nom] = vues
+            if calage or len(vues) > RAFALE:              # l'avion la déclenche lui-même
+                self._bruit_commande(nom)
+                continue
             self.clics[nom] = self.clics.get(nom, 0) + 1
             self._en_tete(("cmd", nom))
+            gardees.append(nom)
+        return [n for n in gardees if n not in self.cmd_bruit]
+
+    def _bruit_commande(self, nom):
+        self.cmd_bruit.add(nom)
+        self.clics.pop(nom, None)
+        if ("cmd", nom) in self.recents:
+            self.recents.remove(("cmd", nom))
 
     def a_bouge(self, ref):
         return ref in self.bouges

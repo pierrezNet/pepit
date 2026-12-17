@@ -92,6 +92,7 @@ class Ecoute:
             return
         host, port = self.ctx.web_address() if self.ctx else ("127.0.0.1", 8086)
         self._cmd_suivi = XPlaneCommandes(host, port).start()
+        self.reperage.ecoute_commandes()
         self._cmd_timer.start()
 
     def _arreter_commandes(self):
@@ -101,12 +102,12 @@ class Ecoute:
             self._cmd_suivi = None
 
     def _cmd_poll(self):
-        if self._cmd_suivi is None or self.catalogue is None:
+        if self._cmd_suivi is None or self.catalogue is None or not self._cmd_suivi.connected:
             return
-        noms = self._cmd_suivi.poll()
+        # relevé même vide : le calage (ce que l'avion active lui-même) part de la connexion
+        noms = self.reperage.commandes(self._cmd_suivi.poll(), time.monotonic())
         if not noms:
             return
-        self.reperage.commandes(noms)
         self._chercher()
         dernier = self.catalogue.exact(noms[-1])
         if dernier is not None and dernier.kind == COMMANDE and self.detection is not None \

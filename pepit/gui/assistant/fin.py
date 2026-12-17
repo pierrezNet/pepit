@@ -154,7 +154,8 @@ class Fin:
         """Envoie à X-Plane les actions d'un essai (logic/essai) : l'utilisateur l'a demandé."""
         sim = self.ctx.sim() if self.ctx else None
         if sim is None or not getattr(sim, "connected", False):
-            dire(self.resultat, tr("X-Plane n'est pas relié : rien n'a été envoyé."), "attention")
+            dire(self.resultat, html.escape(tr("X-Plane n'est pas relié : rien n'a été envoyé.")),
+                 "attention")
             return False
         for a in actions:
             if a[0] == "cmd":
@@ -162,7 +163,7 @@ class Fin:
             else:
                 sim.write(a[1], a[2])
         if message:
-            dire(self.resultat, message)
+            dire(self.resultat, html.escape(message))
         return True
 
     def _essai_appui(self):
@@ -214,8 +215,9 @@ class Fin:
         ctx.reload()
         remplace = " " + tr("Elle remplace : {noms}.").format(noms=', '.join(remplacees)) \
             if remplacees else ""
-        dire(self.resultat, tr("Enregistrée sous « {nom} ».{remplace} Le profil est rechargé :"
-                                 " la commande fonctionne déjà.").format(nom=nom, remplace=remplace))
+        dire(self.resultat, html.escape(tr("Enregistrée sous « {nom} ».{remplace} Le profil est"
+                                           " rechargé : la commande fonctionne déjà.").format(
+                                               nom=nom, remplace=remplace)))
         self.autre_btn.show()
         self.autre_btn.setFocus()
         self.enregistrer_btn.setEnabled(False)

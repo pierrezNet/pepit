@@ -441,6 +441,30 @@ class TestPlusieursCommandes(unittest.TestCase):
                          ("sim/audio_panel/monitor_audio_nav1_on",
                           "sim/audio_panel/monitor_audio_nav1_off"))
 
+    def test_interrupteurs_up_dn_de_thranda(self):
+        """Le 146 de Thranda : SwitchUp49 met l'interrupteur 49 en haut, SwitchDn49 en bas.
+        C'est la paire ON / OFF, quelle que soit celle cliquée ; pas d'état à deviner (le
+        bonus cockpit2 seul donnait master_caution) ; deux interrupteurs s'enchaînent
+        (CONT IGN A et B sur un seul interrupteur du cockpit)."""
+        c = Catalogue.construire(None, [{"name": f"thranda/switches/Switch{s}{n}",
+                                         "description": ""}
+                                        for s in ("Up", "Dn") for n in (49, 50)],
+                                 [{"name": "sim/cockpit2/annunciators/master_caution",
+                                   "value_type": "int"}])
+        paire = ("thranda/switches/SwitchUp49", "thranda/switches/SwitchDn49")
+        self.assertEqual(c.paire("thranda/switches/SwitchUp49"), paire)
+        self.assertEqual(c.paire("thranda/switches/SwitchDn49"), paire)
+        self.assertIsNone(c.etat_de("thranda/switches/SwitchUp49"))
+        _nom, spec = assign.construire(
+            Detection("interrupteur", [3]), Element(COMMANDE, "thranda/switches/SwitchUp50"),
+            {"commande_on": "thranda/switches/SwitchUp50",
+             "commande_off": "thranda/switches/SwitchDn50",
+             "en_plus": [{"commande_on": paire[0], "commande_off": paire[1]}]})
+        self.assertEqual(spec["command_on"],
+                         ["thranda/switches/SwitchUp49", "thranda/switches/SwitchUp50"])
+        self.assertEqual(spec["command_off"],
+                         ["thranda/switches/SwitchDn49", "thranda/switches/SwitchDn50"])
+
     def test_bascule_refusee(self):
         with self.assertRaises(assign.AssignError):
             assign.construire(Detection("interrupteur", [7]),

@@ -81,3 +81,12 @@ instruments:
         dataref_values:
           'ON': 1
           'OFF': 0
+      switchdn50:
+        type: switch
+        input: 7
+        command_on:
+        - thranda/switches/SwitchUp49
+        - thranda/switches/SwitchUp50
+        command_off:
+        - thranda/switches/SwitchDn49
+        - thranda/switches/SwitchDn50

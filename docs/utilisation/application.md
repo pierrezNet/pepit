@@ -33,6 +33,11 @@ Les trois pages se partagent **une seule fenêtre**. Si Pepit tourne déjà, le 
 └───────┴──────────────────────────────────────────────────────────────┘
 ```
 
+<figure markdown>
+![La fenêtre de Pepit : le rail à gauche, la barre du haut avec le profil bae146-jf, la page Simulateur avec la planche du commandant, l'onglet de l'assistant à droite, le journal et la légende en bas](../assets/images/fenetre.png)
+<figcaption>La page Simulateur du BAe 146, sans le matériel branché : les cartes absentes sont en rouge, la planche (un écran du PC) en vert.</figcaption>
+</figure>
+
 - **À gauche, le rail** : Simulateur, Cartes, Périphériques. Un clic change de page ; au clavier, **Ctrl+1**, **Ctrl+2**, **Ctrl+3**. Pepit rouvre la dernière page affichée.
 - **La barre du haut**, la même sur les trois pages :
     - le **profil** chargé, avec les avions qu'il déclare (« Profil bae146-jf (B461, B462, B463) ») : un clic ouvre la liste des profils, « Suivre l'avion d'X-Plane » et « Nouveau profil… » (voir [la page Simulateur](cockpit.md#le-profil-selon-lavion-charge)) ;

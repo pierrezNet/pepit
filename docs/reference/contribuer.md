@@ -13,7 +13,7 @@ QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -t .
 
 Les tests n'ont besoin ni des cartes ni d'X-Plane : ils rejouent des captures réelles (`tests/data/`) et simulent le simulateur. Les fenêtres se construisent hors écran (`offscreen`), avec des réglages Qt dans un dossier jetable : un test ne touche jamais aux réglages de votre Pepit.
 
-**Jamais de vrai matériel dans un test ni dans une capture d'écran.** Ouvrir le port série d'un Arduino le redémarre. `tests/test_largeurs.sans_materiel()` remplace tout ce qui ouvre un port (série, Nano, IOCP, serveur de la tablette) et le sondeur des Nano : à reprendre pour toute fenêtre qui charge un vrai profil.
+**Jamais de vrai matériel ni de vrai X-Plane dans un test ou une capture d'écran.** Ouvrir le port série d'un Arduino le redémarre ; un moteur qui se croit relié à X-Plane lui écrit la position du cockpit. `tests/test_largeurs.sans_materiel()` remplace tout ce qui ouvre un port (série, Nano, IOCP, serveur de la tablette), le sondeur des Nano, et tout ce qui parle à X-Plane (UDP, API web, radar) : à reprendre pour toute fenêtre qui charge un vrai profil.
 
 ## Structure du projet
 
@@ -63,6 +63,7 @@ Pour voir une modification d'un coup d'œil, ou refaire les images de la doc :
 .venv/bin/python -m tests.captures                       # tout, dans reports/captures/
 .venv/bin/python -m tests.captures --langues en --themes clair --quoi assistant
 .venv/bin/python -m tests.captures --reduire             # PNG en 256 couleurs, comme la doc
+.venv/bin/python -m tests.captures --doc                 # refait les images de la doc
 ```
 
 En une dizaine de secondes, sans matériel ni X-Plane, le script capture :
@@ -72,7 +73,9 @@ En une dizaine de secondes, sans matériel ni X-Plane, le script capture :
 
 Les images sont prises en français et en anglais, en sombre et en clair, et nommées `fenetre-en-clair-cartes-assistant.png`, `assistant-fr-sombre-2-choisir.png`, etc.
 
-Le script ne lit ni n'écrit rien chez vous : réglages Qt jetables, profils copiés, ports et serveurs remplacés comme dans les tests. `reports/` n'est pas suivi par git. Recopiez à la main dans `docs/assets/images/` les images voulues. `--reduire` passe par Pillow, celui du venv ou à défaut celui du `python3` du système.
+**`--doc`** refait les images de la doc à leur place, dans `docs/assets/images/` : la fenêtre, les mires du radar et du CDU, les pages Cartes et Périphériques, l'assistant d'assignation pas à pas et la liste des assignations. Elles sont en français, en thème sombre et réduites. Après un changement d'interface, une commande suffit, puis `git diff --stat docs/assets/images` montre ce qui a changé.
+
+Le script n'écrit rien chez vous, hors de son dossier de sortie : réglages Qt jetables, profils jetables, ports et serveurs remplacés comme dans les tests. Il ne parle pas non plus à un X-Plane lancé à côté : aucun paquet UDP ne part, l'API web n'est ni lue ni écoutée (`tests/test_largeurs.sans_materiel()`, vérifié par un test). Sans `--doc`, les images vont dans `reports/`, que git ne suit pas. `--reduire` passe par Pillow, celui du venv ou à défaut celui du `python3` du système.
 
 ## Ajouter un écran ou une jauge : sa mire
 

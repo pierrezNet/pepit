@@ -14,6 +14,11 @@ La barre de la page porte :
 - **« Colonnes : 8 / 11 »** : un menu à cases pour montrer ou cacher des colonnes. Aucune donnée ne disparaît : une colonne cachée reste à un clic. Le choix est retenu, pour chaque onglet ;
 - **« Actualiser »** : la liste se met à jour toute seule à chaque branchement ; le bouton la refait à la demande.
 
+<figure markdown>
+![La page Périphériques : onglets USB et Wi-Fi, « Simulation seule », « Débranchés », « Colonnes », et la liste des périphériques](../assets/images/peripheriques.png)
+<figcaption>L'onglet USB : un concentrateur et un adaptateur série, avec leur accès et leur historique.</figcaption>
+</figure>
+
 ## L'onglet USB
 
 Une ligne par périphérique déjà vu, les branchés en tête (matériel de simulation d'abord) :

@@ -15,7 +15,7 @@ from unittest import mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QEvent, QSettings, Qt  # noqa: E402
-from PySide6.QtWidgets import QApplication, QBoxLayout, QMainWindow  # noqa: E402
+from PySide6.QtWidgets import QApplication, QBoxLayout, QCheckBox, QMainWindow  # noqa: E402
 
 APP = QApplication.instance() or QApplication([])
 
@@ -35,11 +35,18 @@ class _Vide:
 
 
 def sans_materiel():
-    """Les remplacements qui empêchent d'ouvrir un port ou un serveur (ExitStack)."""
+    """Les remplacements qui empêchent d'ouvrir un port ou un serveur, et de parler à un
+    X-Plane lancé à côté (ExitStack) : aucun paquet UDP ne part (ni abonnement, ni
+    écriture, ni commande), l'API web n'est ni lue ni écoutée."""
     pile = ExitStack()
     for cible in ("pepit.hw.serial_link.ouvrir_port", "pepit.hw.nano.ouvrir_port",
-                  "pepit.hw.iocp_serie.ouvrir_port", "pepit.hw.page_web.ThreadingHTTPServer"):
+                  "pepit.hw.iocp_serie.ouvrir_port", "pepit.hw.page_web.ThreadingHTTPServer",
+                  "pepit.sim.xplane_catalog._get"):
         pile.enter_context(mock.patch(cible, _port_refuse))
+    pile.enter_context(mock.patch("pepit.sim.xplane.XPlane._send", lambda *_a, **_k: None))
+    for classe in ("xplane_web.XPlaneWeb", "xplane_web.XPlaneCommandes",
+                   "xplane_radar.XPlaneRadar"):     # radar : sans socket, rien ne part
+        pile.enter_context(mock.patch(f"pepit.sim.{classe}.start", lambda self: self))
     pile.enter_context(mock.patch("pepit.hw.nano.sondeur", lambda: _Vide()))
     pile.enter_context(mock.patch("pepit.gui.peripheriques.remember", lambda *a, **k: None))
     pile.enter_context(mock.patch("pepit.panel.app.remember"))
@@ -142,6 +149,38 @@ class TestEcranDeReference(unittest.TestCase):
         defile = vue._defile
         self.assertFalse(defile.horizontalScrollBar().isVisible())   # rien de coupé à droite
 
+
+
+class TestRienNeSort(unittest.TestCase):
+    """Sous sans_materiel(), la page Simulateur qui tourne (horloge du moteur, mire du radar)
+    n'envoie rien : ni à X-Plane (UDP, API web), ni ailleurs. Un X-Plane lancé à côté ne
+    reçoit donc ni abonnement, ni écriture, ni commande."""
+
+    def test_aucun_paquet(self):
+        import socket
+        dossier = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, dossier, True)
+        QSettings.setPath(QSettings.NativeFormat, QSettings.UserScope, dossier)
+        envois = []
+        with sans_materiel(), \
+                mock.patch.object(socket.socket, "sendto",
+                                  lambda _s, _p, adresse: envois.append(adresse)), \
+                mock.patch("socket.create_connection",
+                           lambda adresse, *_a, **_k: envois.append(adresse)):
+            win, _coque, pages = fenetre(dossier)
+            sim = pages["simulateur"]
+            sim.surligner("radar")
+            for case in sim.pages["radar"].findChildren(QCheckBox, "essai"):
+                case.setChecked(True)
+            for _ in range(5):
+                sim.tick.timeout.emit()
+                APP.processEvents()
+            for p in pages.values():
+                p.close()
+            win.close()
+            win.deleteLater()
+        APP.sendPostedEvents(None, QEvent.DeferredDelete)
+        self.assertEqual(envois, [])
 
 
 class TestAssistantDAssignation(unittest.TestCase):

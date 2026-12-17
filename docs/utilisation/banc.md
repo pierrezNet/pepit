@@ -8,6 +8,11 @@ La page Cartes, le banc de test, montre les cartes **telles qu'elles sont**, san
 
 La barre de la page porte **« Suivre la carte actionnée »**, **« Voir les assignations… »**, **« Assigner une commande… »** et **« Actualiser »**.
 
+<figure markdown>
+![La page Cartes : la Master Card OpenCockpits connectée, l'encadré « Nouvelle carte : et maintenant ? », les entrées par groupes, les entrées analogiques et les sorties](../assets/images/cartes.png)
+<figcaption>La page Cartes avec une Master Card OpenCockpits : les entrées à gauche, le reste à droite.</figcaption>
+</figure>
+
 ## La liste des cartes
 
 Le **clic droit** sur une carte de la liste propose ce qu'on peut en faire : assigner une commande, voir ses assignations, la programmer (carte Arduino au programme générique), la renommer.
@@ -68,16 +73,16 @@ Selon la carte, la vue propose en plus :
 
 <figure markdown>
 ![Étape 1 : l'interrupteur basculé est reconnu (entrée 3), avec sa position](../assets/images/assistant-1-actionner.png)
-<figcaption>Étape 1 : on bascule l'interrupteur de la manette ; Pepit reconnaît l'entrée et le type, et demande sa position.</figcaption>
+<figcaption>Étape 1 : on bascule un interrupteur de la carte ; Pepit reconnaît l'entrée et le type, et demande sa position.</figcaption>
 </figure>
 
 <figure markdown>
-![Étape 2 : la commande cliquée dans le cockpit 3D apparaît en tête](../assets/images/assistant-2-clic-cockpit.png){ width="620" }
-<figcaption>Étape 2 : un clic sur FUEL PUMP dans le cockpit 3D du C172, et la commande apparaît en tête, avec sa paire ON / OFF.</figcaption>
+![Étape 2 : la commande cliquée dans le cockpit 3D apparaît en tête](../assets/images/assistant-2-clic-cockpit.png)
+<figcaption>Étape 2 : un clic sur FUEL PUMP dans le cockpit 3D du C172, et la commande apparaît en tête de « Ce qui a bougé », avec sa paire ON / OFF.</figcaption>
 </figure>
 
 <figure markdown>
-![Étape 3 : le YAML montré avant d'être écrit, puis enregistré](../assets/images/assistant-3-enregistrer.png){ width="620" }
+![Étape 3 : « Ce qui sera écrit » montre l'ajout dans assignations.yaml, ligne à ligne](../assets/images/assistant-3-enregistrer.png)
 <figcaption>Étape 3 : ce qui sera écrit est montré avant ; « Essayer » l'envoie à X-Plane, « Enregistrer » l'écrit et la commande marche aussitôt.</figcaption>
 </figure>
 
@@ -98,7 +103,7 @@ Une entrée ne sert qu'à une commande :
 - déjà affectée par l'assistant, elle est signalée à l'étape 1, avec ce qu'elle fait (« com1_standy_flip → sim/radios/com1_standy_flip ») et un bouton **« Supprimer cette affectation »** ; en continuant, la nouvelle affectation remplace l'ancienne ;
 - utilisée dans un fichier du profil écrit à la main, l'assistant le dit et s'arrête : c'est ce fichier qu'il faut modifier.
 
-**La commande cliquée dans le cockpit 3D.** À l'étape 2, il suffit de cliquer le bouton voulu **à la souris** dans le cockpit d'X-Plane : la commande qu'il déclenche apparaît en tête, dans l'encadré **« Ce qui a bougé »** (« ★ cliquée dans le cockpit · sim/autopilot/heading_up »), et elle est choisie. Rien à taper. Pepit s'abonne pour cela aux commandes d'X-Plane, en lecture seule : il apprend qu'une commande vient d'être déclenchée, sans jamais en déclencher lui-même. Il faut X-Plane 12.1.4 ou plus récent. Les déplacements de la vue (`sim/general/…`, `sim/view/…`) sont écartés. Si l'on clique plusieurs boutons, ils s'empilent, le dernier en tête, et un clic dans la liste en choisit un autre.
+**La commande cliquée dans le cockpit 3D.** À l'étape 2, il suffit de cliquer le bouton voulu **à la souris** dans le cockpit d'X-Plane : la commande qu'il déclenche apparaît en tête, dans l'encadré **« Ce qui a bougé »** (« ★ cliquée dans le cockpit · sim/autopilot/heading_up »), et elle est choisie. Rien à taper. Pepit s'abonne pour cela aux commandes d'X-Plane, en lecture seule : il apprend qu'une commande vient d'être déclenchée, sans jamais en déclencher lui-même. Il faut X-Plane 12.1.4 ou plus récent. Les déplacements de la vue (`sim/general/…`, `sim/view/…`) sont écartés. Les commandes que l'avion déclenche lui-même sont écartées aussi : celles qui s'activent dans la première seconde et demie, avant tout clic, et celles qui reviennent plus de 20 fois par seconde (le 146 active ainsi `sim/autopilot/pitch_sync` à chaque image). Si l'on clique plusieurs boutons, ils s'empilent, le dernier en tête, et un clic dans la liste en choisit un autre.
 
 **Plusieurs commandes sur la même entrée.** Un seul interrupteur pour les deux phares, ou les deux essuie-glaces : choisissez la première commande (le phare gauche, par exemple en le cliquant dans le cockpit 3D), puis **« Ajouter une autre commande »** ; elle est gardée (avec sa paire ON / OFF, ou les deux sens d'un encodeur) et l'on choisit la suivante (le phare droit). Elles partent dans l'ordre. L'étape 3 montre la liste (`command_on: [… landing_01_light_on, … landing_02_light_on]`), et « Essayer » les envoie toutes. « Retirer les commandes ajoutées » repart d'une seule. Ce n'est possible qu'avec des commandes envoyées telles quelles : pas avec une bascule suivie par un dataref d'état, une fonction du dictionnaire ou une valeur écrite.
 
@@ -110,7 +115,7 @@ Une entrée ne sert qu'à une commande :
 
 **Les valeurs reprises du cockpit 3D.** Pour un interrupteur ou un poussoir qui écrit un dataref, et pour chaque position d'un sélecteur, Pepit propose les valeurs vues pendant l'écoute plutôt que 0 et 1. Les datarefs des avions ne valent pas toujours 0 et 1 : `thranda/electrical/StarterSw` vaut 1 au repos et 2 actionné. Pour un sélecteur, les valeurs sont prises dans l'ordre où le cockpit 3D les a prises : tournez le sélecteur du cockpit 3D comme celui du cockpit, dans l'ordre. Le bouton **« Relever »** de chaque ligne vérifie une valeur : mettez la commande du cockpit 3D dans cette position, cliquez, et Pepit lit la valeur actuelle du dataref (une seule lecture).
 
-Pour un interrupteur relié à une commande, Pepit propose la paire de commandes ON et OFF qu'X-Plane fournit (`…_on` / `…_off`, `…_set` / `…_release`…). Une bascule (`…_toggle`) ne sert qu'à défaut de paire, et alors avec un dataref d'état : elle n'est envoyée que si l'avion n'est pas déjà dans la position de l'interrupteur. Sans cela, un aller-retour de l'interrupteur ne ferait basculer qu'une fois.
+Pour un interrupteur relié à une commande, Pepit propose la paire de commandes ON et OFF qu'X-Plane ou l'avion fournit (`…_on` / `…_off`, `…_set` / `…_release`…, ou `SwitchUp49` / `SwitchDn49` sur le 146 de Thranda). Une bascule (`…_toggle`) ne sert qu'à défaut de paire, et alors avec un dataref d'état : elle n'est envoyée que si l'avion n'est pas déjà dans la position de l'interrupteur. Sans cela, un aller-retour de l'interrupteur ne ferait basculer qu'une fois.
 
 Pour un poussoir, **« Répéter tant que le bouton est enfoncé »** (cochée d'office pour un trim) renvoie la commande après 0,4 s d'appui, dix fois par seconde, puis de plus en plus vite : deux fois plus au bout d'une seconde, cinq fois au bout de 2,5 s (`repeter: 0.1` ; `accelerer: false` pour garder le même rythme). Le bouton « Essayer » se maintient alors appuyé, comme le vrai bouton.
 
@@ -128,7 +133,7 @@ Dans les résultats de la recherche, la description vient d'abord : « Rudder ri
 
 <figure markdown>
 ![Les assignations de la carte : entrée, sorte, ce qu'elle fait dans X-Plane, nom, fichier](../assets/images/assistant-assignations.png)
-<figcaption>« Voir les assignations… » : la commande assignée (entrée 3) à côté des deux manettes écrites à la main.</figcaption>
+<figcaption>« Voir les assignations… » : la commande assignée (entrée 3) à côté de deux commandes écrites à la main dans eclairage.yaml.</figcaption>
 </figure>
 
 ## Les jauges du bus FDBUS

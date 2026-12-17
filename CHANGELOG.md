@@ -3,6 +3,23 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.9.1
+
+**L'assistant d'assignation et les interrupteurs du 146**
+
+- **Les interrupteurs de Thranda ont leur paire ON / OFF** : `SwitchUp49` pour ON,
+  `SwitchDn49` pour OFF, quelle que soit celle cliquée dans le cockpit 3D. Plusieurs
+  peuvent donc s'enchaîner sur un seul interrupteur du cockpit (CONT IGN A et B, par
+  exemple) avec « Ajouter une autre commande ».
+- **Les commandes que l'avion déclenche lui-même ne passent plus pour des clics** : le 146
+  active `pitch_sync` et `wing_leveler` à chaque image, et elles s'affichaient en tête de
+  « Ce qui a bougé » (« 3030 fois »). Elles sont écartées.
+- Corrigé : un état sans rapport avec la commande (`master_caution`) était proposé pour
+  une bascule.
+- Corrigé : une apostrophe s'affichait `&#x27;` dans les messages de l'assistant.
+- La documentation a de nouvelles captures d'écran : la fenêtre, les mires du radar et
+  du CDU, les pages Cartes et Périphériques, l'assistant d'assignation.
+
 ## 0.9.0
 
 **Une nouvelle présentation**
