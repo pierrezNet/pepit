@@ -3,6 +3,20 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.9.2
+
+**L'écran des cartes wifi dans Pepit**
+
+- **La page Simulateur montre l'écran des cartes wifi** qui dessinent elles-mêmes
+  (afficheur carburant, carte des vitesses, compas), tel que la carte le dessine avec les
+  valeurs envoyées, au lieu d'une liste de nombres. La mire d'essai s'y voit aussi, sans
+  la carte ni X-Plane.
+- La carte dit quel programme elle fait tourner par `programme:` dans `materiel.yaml`
+  (par exemple `programme: compas_bae146`). Les cartes du 146 et le compas du C172
+  l'ont déjà.
+- **Le DME s'affiche comme les autres écrans** : l'écran à gauche, les réglages à
+  droite. C'est maintenant la règle pour toute vue d'écran.
+
 ## 0.9.1
 
 **L'assistant d'assignation et les interrupteurs du 146**
