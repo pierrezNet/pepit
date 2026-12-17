@@ -27,9 +27,10 @@ class DmeScreen(QWidget):
              "HLD": 0.56, "KT": 0.66, "MIN": 0.76, "ID": 0.86}
     ON, OFF, BG, DARK = QColor("#ffd8cf"), QColor(255, 216, 207, 28), QColor("#b3261e"), QColor("#24110f")
 
+    LARGEUR, HAUTEUR = 440, 120      # dessin à cette taille, agrandi ou réduit à la vue
+
     def __init__(self):
         super().__init__()
-        self.setFixedSize(440, 120)
         self.cells = [""] * 9          # caractère de chaque colonne
         self.dot = None                # colonne suivie d'un point décimal
         self.lit = set()
@@ -42,13 +43,17 @@ class DmeScreen(QWidget):
     def paintEvent(self, _ev):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        w, h = self.width(), self.height()
+        p.scale(self.width() / self.LARGEUR, self.height() / self.HAUTEUR)
+        w, h = self.LARGEUR, self.HAUTEUR
         p.setPen(QPen(QColor("#111"), 8))
         p.setBrush(self.BG if self.powered else self.DARK)
         p.drawRoundedRect(QRectF(4, 4, w - 8, h - 8), 8, 8)
         if not self.powered:
+            p.end()
             return
-        big = QFont("monospace", 30, QFont.Bold)
+        big = QFont("monospace")                     # en pixels : suit l'agrandissement
+        big.setPixelSize(40)
+        big.setBold(True)
         p.setFont(big)
         p.setPen(self.ON)
         cw = 0.075 * w
@@ -59,7 +64,10 @@ class DmeScreen(QWidget):
             p.drawText(QRectF(x * w - cw / 2, 12, cw, 54), Qt.AlignCenter, ch)
             if self.dot == col:
                 p.drawText(QRectF(x * w + cw * 0.18, 12, cw * 0.6, 54), Qt.AlignCenter, ".")
-        p.setFont(QFont("sans-serif", 9, QFont.Bold))
+        petite = QFont("sans-serif")
+        petite.setPixelSize(12)
+        petite.setBold(True)
+        p.setFont(petite)
         for name, x in self.LAMPS.items():
             p.setPen(self.ON if name in self.lit else self.OFF)
             p.drawText(QRectF(x * w - 22, 76, 44, 22), Qt.AlignCenter, name)
@@ -72,10 +80,11 @@ class DmeWidget(QWidget):
     def __init__(self, ctrl):
         super().__init__()
         self.ctrl = ctrl
-        lay = QVBoxLayout(self)
-        lay.addWidget(titre(ctrl.name, ctrl.describe()))
-        self.screen = DmeScreen()
-        lay.addWidget(self.screen)
+        self.screen = DmeScreen()                    # l'écran à gauche, les réglages à droite
+        lay = deux_colonnes(self, CadreApercu(self.screen, DmeScreen.LARGEUR / DmeScreen.HAUTEUR))
+        nom = titre(ctrl.name, ctrl.describe())
+        nom.setWordWrap(True)
+        lay.addWidget(nom)
 
         row = QHBoxLayout()
         for text, fn, tip in (("SEL", ctrl.press_sel, "ID → KT → MIN"),
@@ -110,6 +119,7 @@ class DmeWidget(QWidget):
         g.addWidget(self.ident, 3, 1)
         g.addWidget(self.fly, 4, 0, 1, 2)
         lay.addWidget(sim)
+        lay.addStretch()
         for w, sig in ((self.signal, "toggled"), (self.dist, "valueChanged"),
                        (self.gs, "valueChanged"), (self.ident, "textChanged")):
             getattr(w, sig).connect(self._push)

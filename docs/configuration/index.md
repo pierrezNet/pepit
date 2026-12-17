@@ -34,6 +34,7 @@ cards:
 
 - `product` est le nom USB affiché par `pepit list` (ou `IOCP` pour une [carte wifi](../materiel/cartes-wifi.md)).
 - `usb_port` (par exemple `"1-14"`) distingue deux cartes identiques : branchez-les toujours sur les mêmes prises.
+- `programme` (carte wifi qui dessine elle-même, par exemple `carburant_bae146`) : Pepit montre son écran dans la page Simulateur ([détails](../materiel/cartes-wifi.md#voir-lecran-de-la-carte-dans-pepit)).
 
 ## Un avion est un dossier
 

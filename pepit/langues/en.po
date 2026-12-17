@@ -4122,6 +4122,10 @@ msgid "carte {carte} : {erreur}"
 msgstr "card {carte}: {erreur}"
 
 #: pepit/logic/config.py
+msgid "carte {carte} : programme {programme} inconnu (connus : {connus})"
+msgstr "card {carte}: unknown program {programme} (known: {connus})"
+
+#: pepit/logic/config.py
 msgid "instrument {instrument} : carte {carte} non déclarée. Cartes déclarées : {declarees} (section « cards » de {fichier}). Le nom après « card: » doit être l'une d'elles."
 msgstr "instrument {instrument}: card {carte} not declared. Declared cards: {declarees} (“cards” section of {fichier}). The name after “card:” must be one of them."
 
@@ -5424,6 +5428,10 @@ msgid "configuration chargée : {instruments}"
 msgstr "configuration loaded: {instruments}"
 
 #: pepit/panel/app.py
+msgid "⚠ {instrument} : écran de la carte impossible à montrer ({erreur})"
+msgstr "⚠ {instrument}: cannot show the card screen ({erreur})"
+
+#: pepit/panel/app.py
 msgid "carte {carte} : {etat}"
 msgstr "card {carte}: {etat}"
 
@@ -5536,6 +5544,18 @@ msgstr "waiting for X-Plane (aircraft position)"
 #: pepit/panel/ecran_radar.py
 msgid "L'aperçu rejoue les trames envoyées à la carte, comme son programme les dessine : ce qu'il montre est ce que montre l'écran."
 msgstr "The preview replays the frames sent to the card, the way its program draws them: what it shows is what the screen shows."
+
+#: pepit/panel/ecran_wifi.py
+msgid "Écran de la carte"
+msgstr "Card screen"
+
+#: pepit/panel/ecran_wifi.py
+msgid "programme arduino/{programme}, {largeur} × {hauteur} points"
+msgstr "program arduino/{programme}, {largeur} × {hauteur} pixels"
+
+#: pepit/panel/ecran_wifi.py
+msgid "La carte dessine elle-même avec les valeurs que Pepit lui envoie ; l'aperçu refait son dessin, comme son programme : ce qu'il montre est ce que montre l'écran une fois la carte connectée."
+msgstr "The card draws by itself from the values Pepit sends it; the preview redraws it the way its program does: what it shows is what the screen shows once the card is connected."
 
 #: pepit/panel/entete.py
 msgid "Détails techniques : carte, produit, état"

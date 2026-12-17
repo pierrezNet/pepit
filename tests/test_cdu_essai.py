@@ -117,5 +117,35 @@ class TestCadreApercu(unittest.TestCase):
         self.assertEqual(apercu.y(), 0)                     # calé en haut
 
 
+class TestEcransEnDeuxColonnes(unittest.TestCase):
+    """Règle de la page Simulateur : la vue d'un écran ou d'un afficheur dessiné montre
+    l'écran à gauche (CadreApercu), ses réglages à droite (deux_colonnes), moitié-moitié."""
+
+    def verifier(self, vue):
+        from PySide6.QtWidgets import QHBoxLayout
+        from pepit.panel.outils import CadreApercu
+        self.addCleanup(vue.deleteLater)
+        self.assertIsInstance(vue.layout(), QHBoxLayout, type(vue).__name__)
+        self.assertEqual(len(vue.findChildren(CadreApercu)), 1, type(vue).__name__)
+        lay = vue.layout()
+        self.assertEqual([lay.stretch(i) for i in range(lay.count())], [1, 1])
+
+    def test_dme(self):
+        from pepit.logic.dme_indicator import DmeIndicator
+        from pepit.panel.instruments import DmeWidget
+        self.verifier(DmeWidget(DmeIndicator("dme")))
+
+    def test_radar(self):
+        from pepit.logic.weather_radar import WeatherRadar
+        from pepit.panel.ecran_radar import RadarWidget
+        self.verifier(RadarWidget(WeatherRadar("image", portee=40)))
+
+    def test_cartes_wifi(self):
+        from pepit.hw import miroirs
+        from pepit.panel.ecran_wifi import EcranWifiWidget
+        for nom in miroirs.PROGRAMMES:
+            self.verifier(EcranWifiWidget(miroirs.copie(nom), nom, []))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -87,6 +87,8 @@ Tout type d'instrument qui envoie une image ou des valeurs au matériel (écran,
 
 La vue pose la case avec `panel/outils.case_essai(ctrl)`. `tests/test_mires.py` échoue si un nouveau type d'écran ou de jauge n'a pas sa mire.
 
+La vue d'un écran ou d'un afficheur dessiné suit toujours la même disposition : l'écran à gauche, dans `panel/outils.CadreApercu` (proportions gardées, jamais plus haut que la page visible), ses réglages à droite, moitié-moitié, avec `panel/outils.deux_colonnes`. `tests/test_cdu_essai.TestEcransEnDeuxColonnes` vérifie chaque vue.
+
 ## Le volet de l'assistant
 
 Le panneau de droite affiche ce que lui donne un **fournisseur** (`pepit/logic/assistant.py`, sans Qt) : des messages, des propositions de modification d'un fichier, des suggestions. Une proposition n'écrit rien sans « Appliquer », et refuse d'écrire si le fichier a changé depuis. Un mot d'un message écrit `[[13|entree_13]]` s'affiche « 13 » encadré ; cliqué, la page affichée le montre (`page.surligner("entree_13")`).

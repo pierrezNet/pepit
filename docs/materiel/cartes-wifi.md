@@ -87,6 +87,22 @@ cd arduino/carte_vitesses_bae146
 
 Ensuite, le téléversement passe par le wifi (OTA) : `pio run -e ota -t upload`, avec l'adresse de la carte dans `platformio.ini`.
 
+### Voir l'écran de la carte dans Pepit
+
+Ces cartes dessinent elles-mêmes : Pepit ne leur envoie que des nombres. Pour qu'il montre quand même leur écran, il garde une copie de leur dessin, point pour point. Avec `programme:`, la carte dit quel programme elle fait tourner (le nom de son dossier dans `arduino/`) :
+
+```yaml
+cards:
+  arduino_carburant:
+    product: IOCP
+    port: 8092
+    programme: carburant_bae146
+```
+
+La vue de l'instrument, dans la page Simulateur, montre alors l'écran tel que la carte le dessine avec les valeurs envoyées, mire d'essai comprise, même sans la carte ni X-Plane. Copies disponibles : `carburant_bae146`, `carte_vitesses_bae146` et `compas_bae146`. Le compas fait glisser son tambour d'une valeur à la suivante ; l'aperçu montre l'image où il s'arrête.
+
+Une copie suit son programme : si l'on change le dessin dans le `.ino`, il faut changer aussi la copie (`pepit/hw/miroirs/`). Les polices des cartes y sont reprises par `arduino/miroirs_polices.py`.
+
 ## Arduino Nano sans programmer : le programme générique Pepit
 
 Le programme `arduino/pepit_nano/` ne sait pas ce qui est branché sur le Nano. On le téléverse **une fois**, sans rien y changer ; le câblage se règle ensuite dans Pepit, comme pour une carte OpenCockpits ou EFDE.

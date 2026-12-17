@@ -20,7 +20,7 @@ import yaml
 
 MATERIEL = "materiel.yaml"
 
-from ..hw import fdbus, mcp, nano, usbfmc
+from ..hw import fdbus, mcp, miroirs, nano, usbfmc
 from ..langues import tr
 from ..hw.cards import KNOWN, canonique, classify
 from . import controls
@@ -37,6 +37,8 @@ class CardSpec:
     usb: str = None           # carte série : VID:PID de sa puce USB (« 1a86:7523 »)
     vitesse: int = 115200     # carte série : bauds
     ecran: dict = None        # Nano Pepit : écran LCD en direct, broches {rs, e, d4…d7}
+    programme: str = None     # carte wifi qui dessine elle-même : son programme (arduino/),
+                              # dont Pepit copie l'écran pour l'aperçu (hw/miroirs)
 
 
 @dataclass
@@ -227,10 +229,15 @@ def parse(data, calibrations=None):
                 erreur = nano.verifier_ecran(ecran)
                 if erreur:
                     raise ConfigError(tr("carte {carte} : {erreur}").format(carte=cid, erreur=erreur))
+            programme = spec.get("programme")
+            if programme is not None and programme not in miroirs.PROGRAMMES:
+                raise ConfigError(tr("carte {carte} : programme {programme} inconnu (connus :"
+                                     " {connus})").format(carte=cid, programme=repr(programme),
+                                                         connus=", ".join(miroirs.PROGRAMMES)))
             cards[cid] = CardSpec(cid, spec["product"], spec.get("usb_port"),
                                   int(spec["port"]) if spec.get("port") is not None else None,
                                   str(spec["usb"]).lower() if spec.get("usb") else None,
-                                  int(spec.get("vitesse", 115200)), ecran)
+                                  int(spec.get("vitesse", 115200)), ecran, programme)
         except ConfigError as e:
             origine = (data.get("_cartes_origine") or {}).get(cid)
             raise _situer(e, os.path.join(data["_dossier"], origine) if origine and

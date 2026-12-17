@@ -28,9 +28,13 @@ from ..logic.cdu_screen import CduScreen
 from ..logic.ufmc_screen import UfmcScreen
 from ..logic.page_gns430 import Gns430Page
 from ..logic.weather_radar import WeatherRadar
+from ..logic.iocp_lookup import IocpLookup
+from ..logic.iocp_outputs import IocpOutputs
+from ..hw import miroirs
 
 from .annonces import AnnoncesWidget
 from .ecran_radar import RadarWidget
+from .ecran_wifi import EcranWifiWidget
 from .planche import PlancheWidget
 from .entete import EnteteInstrument
 from .outils import couleur as couleur_jeton
@@ -621,6 +625,9 @@ class PanelWindow(QMainWindow):
                 if w is None:
                     continue
                 self.widgets[(inst.id, name)] = w
+            ecran = self._ecran_wifi(cockpit, inst)
+            if ecran is not None:                  # la carte dessine : son écran en tête
+                outer.addWidget(ecran)
             if elements_lay.count():
                 outer.addWidget(elements)
             outer.addLayout(lay)
@@ -634,6 +641,23 @@ class PanelWindow(QMainWindow):
         self._connect()
         self.tick.start()
         self.retry.start()
+
+    def _ecran_wifi(self, cockpit, inst):
+        """Carte wifi qui dessine elle-même (programme connu de hw/miroirs) : la vue de son
+        écran, nourrie par les commandes IOCP de tous les instruments de la carte."""
+        carte = cockpit.cards.get(inst.card)
+        copie = miroirs.copie(carte.programme) if carte is not None else None
+        if copie is None:
+            return None
+        commandes = [c for i in cockpit.instruments.values() if i.card == inst.card
+                     for c in i.controls.values() if isinstance(c, (IocpOutputs, IocpLookup))]
+        try:
+            return EcranWifiWidget(copie, carte.programme, commandes)
+        except Exception as e:                    # pas d'aperçu, le reste s'affiche
+            self._log(tr("⚠ {instrument} : écran de la carte impossible à montrer ({erreur})")
+                      .format(instrument=inst.id, erreur=e))
+            log.exception("%s : écran de la carte", inst.id)
+            return None
 
     def _connect(self):
         if not self.engine:

@@ -21,12 +21,15 @@ cards:
   arduino_carburant:
     product: IOCP             # afficheur carburant ESP8266 en wifi : il se connecte à
     port: 8092                # Pepit comme à SIOC (protocole IOCP, port 8092)
+    programme: carburant_bae146       # son programme (arduino/) : Pepit en montre l'écran
   ecran_vitesses:
     product: IOCP             # écran à encre LilyGo T5 4,7" en wifi (carte des vitesses),
     port: 8092                # même serveur IOCP que l'afficheur carburant
+    programme: carte_vitesses_bae146
   compas:
     product: IOCP             # compas magnétique : ESP32 + écran rond DFRobot 2,2" en wifi
     port: 8092                # (arduino/compas_bae146), même serveur IOCP
+    programme: compas_bae146
   radar:
     product: SERIE            # radar météo : Arduino Mega + écran 480 x 320, par le câble USB
     usb: 1a86:7523            # puce USB de la carte (CH340, très répandue : la prise précise)
