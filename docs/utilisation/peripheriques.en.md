@@ -25,7 +25,7 @@ One row per device already seen, plugged-in ones first (simulation hardware firs
 
 | Column | Content |
 |---|---|
-| dot | **green** accessible, **orange** partial access, **red** access denied, **grey** plugged in with no useful node (hub, webcam), or unplugged (the row is then greyed out) |
+| dot | **green** accessible, **orange** partial access, **red** access denied, **gray** plugged in with no useful node (hub, webcam), or unplugged (the row is then greyed out) |
 | Device | manufacturer and product, as the device reports them |
 | Access | "open", "allowed" (by the button below), or the **Allow** button |
 | For Pepit | what Pepit does with it: "OpenCockpits MCP", "joystick (X-Plane, or Pepit: Cards page)", "USB hub"… |
@@ -47,7 +47,7 @@ One row per [Wi-Fi card](../materiel/cartes-wifi.md) that has already connected 
 
 | Column | Content |
 |---|---|
-| dot | **green** connected and declared by the loaded profile, **orange** connected but the profile does not declare it, **grey** disconnected |
+| dot | **green** connected and declared by the loaded profile, **orange** connected but the profile does not declare it, **gray** disconnected |
 | Card, Serves (loaded profile) | the profile card(s) it serves (`ecran_vitesses`), recognized by the variables it asks for |
 | IOCP variables | the variables the card asked for when it connected ("210 to 223") |
 | IP address | given by your router: it can change from one day to the next |

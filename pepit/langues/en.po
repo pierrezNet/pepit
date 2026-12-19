@@ -1027,7 +1027,7 @@ msgstr "X-Plane list unreadable ({erreur}): only the dictionary functions are of
 
 #: pepit/gui/assistant/cible.py
 msgid "Catalogue incomplet ({erreur}), voir le journal."
-msgstr "Incomplete catalogue ({erreur}), see the log."
+msgstr "Incomplete catalog ({erreur}), see the log."
 
 #: pepit/gui/assistant/cible.py
 msgid "{message} Nouvel essai toutes les 5 secondes…"

@@ -4,6 +4,7 @@ traduite garde les ancres de la française, titre pour titre, pour que les liens
 
 import glob
 import os
+import re
 import unittest
 
 try:
@@ -53,7 +54,8 @@ class TestDocEnAnglais(unittest.TestCase):
         """Un lien vise page.md : le site anglais le mène à page.en.md tout seul."""
         for en in pages_anglaises():
             with open(en, encoding="utf-8") as f:
-                self.assertNotIn(".en.md", f.read(), os.path.relpath(en, DOCS))
+                liens = re.findall(r"\]\(([^)\s]+)", f.read())
+            self.assertEqual([l for l in liens if ".en.md" in l], [], os.path.relpath(en, DOCS))
 
 
 if __name__ == "__main__":

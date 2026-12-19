@@ -12,6 +12,6 @@ Le profil `config/avions/rj85-simule/` fait fonctionner le matériel **sans simu
 | `dme.yaml` | DME EFDE | indicateur Collins IND-42C : test des segments, ID / KT / MIN, marche-arrêt |
 | `transpondeur.yaml` | EFDE IO32 | code et mode du transpondeur |
 
-Comme il n'y a pas de simulateur, les données sont saisies dans le cockpit : distance, vitesse sol et identifiant de la balise DME, avec une option « voler vers la station » qui fait décroître la distance.
+Comme il n'y a pas de simulateur, les données sont saisies dans la vue du DME, page Simulateur : distance, vitesse sol et identifiant de la balise DME, avec une option « voler vers la station » qui fait décroître la distance.
 
 La logique du pilote automatique RJ est décrite dans [Types de commandes](../configuration/types.md#pilote-automatique-simule-rj_autopilot).

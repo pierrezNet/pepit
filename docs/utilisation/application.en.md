@@ -54,7 +54,7 @@ The three pages share **a single window**. If Pepit is already running, the laun
 | light blue | read by the cockpit (nothing is written to it: throttles) |
 | orange | waiting (Wi-Fi card not connected yet), partial access |
 | red | error, not found, access denied |
-| grey | unplugged |
+| gray | unplugged |
 
 - **On the right, the assistant**, collapsed into a vertical tab. It is coming in a future version: it will answer questions about the cockpit and suggest fixes to the profile, never written without "Apply". To remove it completely: ⋯ menu → untick **"Assistant"**; the window stays complete without it.
 
@@ -72,7 +72,7 @@ Without an icon bar (some desktops), closing the window stops Pepit.
 
 ⋯ menu → **"Theme"**:
 
-- **Same as system** (default): Pepit takes the desktop colours, a dark background if the desktop is in dark mode, light otherwise;
+- **Same as system** (default): Pepit takes the desktop colors, a dark background if the desktop is in dark mode, light otherwise;
 - **Light** or **Dark**: the same look on every computer, whatever the desktop.
 
 The change applies immediately, without restarting Pepit.

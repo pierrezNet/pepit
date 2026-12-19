@@ -68,7 +68,7 @@ They are in the `arduino/` folder of the repository, one PlatformIO project per 
 
 | Folder | Card | Role |
 |---|---|---|
-| `arduino/carburant_bae146/` | ESP8266 + 128 × 64 OLED screen | left, right, centre and total fuel quantities, in kg |
+| `arduino/carburant_bae146/` | ESP8266 + 128 × 64 OLED screen | left, right, center and total fuel quantities, in kg |
 | `arduino/carte_vitesses_bae146/` | LilyGo T5 4.7" (ESP32, e-paper) | BAe 146 speed card, in portrait orientation |
 | `arduino/compas_bae146/` | ESP32 + DFRobot 2.2" round screen (DFR0529, 128 × 128) | BAe 146 standby magnetic compass: a card drum that turns, banks and dips |
 | `arduino/radar_bae146/` | Arduino Mega 2560 + ST7796S 480 × 320 screen shield, **over the USB cable** | BAe 146 weather radar |

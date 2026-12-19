@@ -23,6 +23,9 @@ Les termes de Pepit, fixés pour toutes les traductions (validé le 2026-12-16).
 | programmer (une carte) | flash |
 | Relire le profil / Réaligner le cockpit | Reload profile / Resync cockpit |
 
+L'anglais est celui des États-Unis (color, center, gray, catalog, license), dans l'interface
+comme dans la documentation.
+
 Les noms des fichiers YAML et leurs clés restent en français dans toutes les langues
 (`fonction:`, `entrees:`…) : on les cite tels quels, entre guillemets ou en `code`.
 

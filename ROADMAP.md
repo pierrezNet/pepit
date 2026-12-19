@@ -112,7 +112,7 @@ droite de la fenêtre.
   (accès USB, série, installation, mises à jour). La machine Linux de la 0.6 (mini-PC ou
   Raspberry Pi) répond au même besoin plus simplement ; dites-nous sur le forum si elle ne
   vous convient pas.
-- **La documentation en anglais.** *(commencée : démarrer, l'application, les cartes ; le reste suit)*
+- **La documentation en anglais.** *(faite : https://pierreznet.github.io/pepit/en/)*
 - **Les cartes réseau** (IOCP) dans la page Cartes, avec leur banc de test.
 - **Un banc de test pour tout joystick** (boutons et axes). *(fait, 0.6.2 : tout joystick
   USB devient une carte, ses boutons s'assignent)*

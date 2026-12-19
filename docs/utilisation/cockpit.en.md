@@ -49,7 +49,7 @@ Each screen and each gauge has a test checkbox in its view. When ticked, it send
 | Weather radar | "TEST pattern (green, yellow, red, magenta bands)" | the TEST mode pattern, like the real radar |
 | GNS 430 page | "Test page (fixed values)" | fixed frequencies and distances |
 | FDBUS gauges | "Sweep the calibration marks" | the needle moves from one mark to the next, back and forth |
-| CDU, UFMC | "BAe 146 test page" | a page in the style of the 146 FMC: lines facing the keys, colours, two character sizes, inverse video |
+| CDU, UFMC | "BAe 146 test page" | a page in the style of the 146 FMC: lines facing the keys, colors, two character sizes, inverse video |
 | Annunciator panel | "Turn on all lights (for adjustment)" | all 76 lights on |
 | Panel | "Test pattern: test values (screen alignment)" | fixed values on every dial |
 | DME | "Show 188.8 and 8888 (nearly all segments)" | nearly all segments lit |
@@ -137,7 +137,7 @@ An OpenCockpits CDU can have its own screen behind the faceplate (for example a 
 - sets the **margins** to fit the image into the faceplate cutout, with a **"Test pattern (frame and grid)"** to help. The "BAe 146 test page" (above) fills the screen without X-Plane.
 
 <figure markdown>
-![The CDU view, "BAe 146 test page" ticked: lines facing the keys, colours, small characters and inverse video; on the right, the video output, the margins and the test patterns](../assets/images/simulateur-cdu-essai.png)
+![The CDU view, "BAe 146 test page" ticked: lines facing the keys, colors, small characters and inverse video; on the right, the video output, the margins and the test patterns](../assets/images/simulateur-cdu-essai.png)
 <figcaption>The CDU test page, in the style of the 146 FMC, and the physical screen settings.</figcaption>
 </figure>
 
