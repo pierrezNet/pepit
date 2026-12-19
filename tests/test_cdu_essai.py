@@ -117,6 +117,32 @@ class TestCadreApercu(unittest.TestCase):
         self.assertEqual(apercu.y(), 0)                     # calé en haut
 
 
+class TestTailleSelonLaDefinition(unittest.TestCase):
+    def test_petits_ecrans_agrandis_d_un_facteur_entier(self):
+        from pepit.panel.outils import taille_max
+        self.assertEqual(taille_max((128, 64)), (384, 192))      # carburant : × 3
+        self.assertEqual(taille_max((128, 128)), (384, 384))     # compas : × 3
+        self.assertEqual(taille_max((480, 320)), (480, 320))     # radar : tel quel
+        self.assertEqual(taille_max((540, 960)), (540, 960))
+
+    def test_l_apercu_ne_depasse_pas(self):
+        from PySide6.QtWidgets import QScrollArea, QVBoxLayout, QWidget
+        from pepit.panel.outils import CadreApercu
+        zone = QScrollArea()
+        zone.setWidgetResizable(True)
+        contenu = QWidget()
+        lay = QVBoxLayout(contenu)
+        apercu = QWidget()
+        lay.addWidget(CadreApercu(apercu, 2, definition=(128, 64)))
+        lay.addStretch()
+        zone.setWidget(contenu)
+        zone.resize(1400, 900)
+        zone.show()
+        self.addCleanup(zone.deleteLater)
+        APP.processEvents()
+        self.assertEqual((apercu.width(), apercu.height()), (384, 192))
+
+
 class TestEcransEnDeuxColonnes(unittest.TestCase):
     """Règle de la page Simulateur : la vue d'un écran ou d'un afficheur dessiné montre
     l'écran à gauche (CadreApercu), ses réglages à droite (deux_colonnes), moitié-moitié."""

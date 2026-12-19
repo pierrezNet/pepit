@@ -158,6 +158,15 @@ Les pages sont dans `docs/`, en Markdown. Pour les voir en local :
 
 Le site est publié automatiquement par une action GitHub à chaque modification de `docs/` sur la branche `main`.
 
+**En anglais**, une page traduite se place à côté de la française : `docs/x/page.en.md` pour `docs/x/page.md` (extension mkdocs-static-i18n). Une page pas encore traduite s'affiche en français dans le site anglais (`/en/`). Pour traduire une page :
+
+- garder les termes du glossaire (`pepit/langues/glossaire.md`) et les textes anglais de l'interface (`pepit/langues/en.po`) ;
+- laisser en français ce qui est le format des fichiers : clés et valeurs YAML, noms du dictionnaire, noms de fichiers ;
+- donner à chaque titre l'ancre du titre français, pour que les liens marchent dans les deux langues : `## Declaring a card { #declarer-une-carte }` ;
+- lier `page.md`, jamais `page.en.md`.
+
+`tests/test_doc_en.py` vérifie les ancres et les liens. Une page française modifiée demande la même modification dans sa traduction.
+
 ## Remerciements
 
 Le format des entrées Master Card et le codage des sorties ont été établis en lisant le code de [xpiocards](https://sourceforge.net/projects/xpiocards/) et de [xpcockpit](https://github.com/retostockli/xpcockpit) (Reto Stöckli). Pepit est une réécriture indépendante : aucun code de ces projets n'a été copié. Les protocoles du DME et du bus de jauges ont été communiqués par EFDE.

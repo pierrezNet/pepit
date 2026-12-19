@@ -81,7 +81,9 @@ class DmeWidget(QWidget):
         super().__init__()
         self.ctrl = ctrl
         self.screen = DmeScreen()                    # l'écran à gauche, les réglages à droite
-        lay = deux_colonnes(self, CadreApercu(self.screen, DmeScreen.LARGEUR / DmeScreen.HAUTEUR))
+        lay = deux_colonnes(self, CadreApercu(
+            self.screen, DmeScreen.LARGEUR / DmeScreen.HAUTEUR,
+            definition=(DmeScreen.LARGEUR, DmeScreen.HAUTEUR)))
         nom = titre(ctrl.name, ctrl.describe())
         nom.setWordWrap(True)
         lay.addWidget(nom)

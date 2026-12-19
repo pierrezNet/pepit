@@ -1,3 +1,4 @@
 # Site de documentation (https://pierreznet.github.io/pepit/) : MkDocs Material.
 # Aperçu local : .venv/bin/pip install -r requirements-docs.txt && .venv/bin/mkdocs serve
 mkdocs-material>=9.5,<10
+mkdocs-static-i18n>=1.2,<2   # site en français et en anglais (page.en.md)

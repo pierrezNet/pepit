@@ -177,7 +177,7 @@ cd arduino/radio_nano_iocp
 pepit-simulateur config/avions/exemple-radio-usb
 ```
 
-Le programme n'utilise aucune bibliothèque à installer (le pilote de l'écran est dans `lcd.h`). Si un encodeur tourne à l'envers, mettez `INVERSER_SENS` à `true` ; s'il compte deux crans par clic, `TRANSITIONS_PAR_CRAN` à 2 (ou 4 s'il en faut deux clics pour un cran).
+Le programme n'utilise aucune bibliothèque à installer (le pilote de l'écran est dans `lcd.h`). Si un encodeur tourne à l'envers, mettez `INVERSER_SENS` à `true` ; s'il faut deux clics pour un cran, `TRANSITIONS_PAR_CRAN` à 2 (4 au départ, la valeur des modules KY-040).
 
 ## Une carte série à protocole propre : le radar
 

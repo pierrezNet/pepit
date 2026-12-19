@@ -59,7 +59,7 @@ Pour qui préfère PlatformIO (clone git) : `cd arduino/pepit_nano && pio run -t
 pepit-cartes
 ```
 
-Quelques secondes après le lancement, une bulle annonce « Arduino Nano reconnu » et la page Cartes le montre avec ses broches. Tournez un encodeur, appuyez sur son bouton : les cases des broches s'allument (D2 et D3, puis D4).
+Quelques secondes après le lancement, une bulle annonce « Carte Arduino reconnue (programme générique Pepit) » et la page Cartes le montre avec ses broches. Tournez un encodeur, appuyez sur son bouton : les cases des broches s'allument (D2 et D3, puis D4).
 
 ## 6. Relier à X-Plane
 

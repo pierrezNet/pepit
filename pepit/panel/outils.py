@@ -120,16 +120,33 @@ class LigneElement(QFrame):
             theme.polir(self)
 
 
+PETIT_ECRAN = 384        # px : un petit écran est agrandi jusqu'à cette taille (côté long)
+
+
+def taille_max(definition):
+    """Taille maximale de l'aperçu d'un écran de cette définition (largeur, hauteur) en
+    points : la définition, agrandie d'un facteur entier (les points restent nets) tant que
+    le côté long ne passe pas PETIT_ECRAN ; un grand écran garde sa définition."""
+    largeur, hauteur = definition
+    zoom = max(1, PETIT_ECRAN // max(largeur, hauteur))
+    return largeur * zoom, hauteur * zoom
+
+
 class CadreApercu(QWidget):
     """Aperçu d'un écran dans sa colonne : en proportion (largeur / hauteur), centré, calé
     en haut, et jamais plus haut que ce qui reste visible de la page sous lui : l'écran se
-    voit en entier sans faire défiler."""
+    voit en entier sans faire défiler.
+
+    `definition` (largeur, hauteur) : l'écran de la carte, en points ; l'aperçu ne le
+    dépasse pas, agrandi d'un facteur entier pour les petits écrans (taille_max). Sans
+    définition (planche, annonces, CDU) : toute la place."""
 
     MARGE_BAS = 16
 
-    def __init__(self, apercu, proportion, parent=None):
+    def __init__(self, apercu, proportion, parent=None, definition=None):
         super().__init__(parent)
         self.apercu, self.proportion = apercu, proportion
+        self.taille_max = taille_max(definition) if definition else None
         apercu.setParent(self)
         politique = QSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
         politique.setHeightForWidth(True)
@@ -168,7 +185,10 @@ class CadreApercu(QWidget):
         return True
 
     def heightForWidth(self, largeur):
-        return max(1, min(round(largeur / self.proportion), self.hauteur_max()))
+        hauteur = min(round(largeur / self.proportion), self.hauteur_max())
+        if self.taille_max:
+            hauteur = min(hauteur, self.taille_max[1])
+        return max(1, hauteur)
 
     def sizeHint(self):
         return QSize(480, self.heightForWidth(480))
@@ -177,6 +197,8 @@ class CadreApercu(QWidget):
         super().resizeEvent(event)
         largeur = self.width()
         hauteur = min(self.height(), round(largeur / self.proportion))
+        if self.taille_max:
+            hauteur = min(hauteur, self.taille_max[1])
         l = round(hauteur * self.proportion)
         self.apercu.setGeometry((largeur - l) // 2, 0, l, hauteur)
 

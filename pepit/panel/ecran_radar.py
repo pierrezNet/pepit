@@ -50,7 +50,8 @@ class RadarWidget(QWidget):
         super().__init__()
         self.ctrl = ctrl
         self.apercu = ApercuRadar(ctrl)
-        droite = deux_colonnes(self, CadreApercu(self.apercu, LARGEUR / HAUTEUR))
+        droite = deux_colonnes(self, CadreApercu(self.apercu, LARGEUR / HAUTEUR,
+                                                        definition=(LARGEUR, HAUTEUR)))
         nom = titre(ctrl.name, ctrl.describe())
         nom.setWordWrap(True)
         droite.addWidget(nom)

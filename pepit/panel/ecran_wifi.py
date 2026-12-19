@@ -75,7 +75,8 @@ class EcranWifiWidget(QWidget):
     def __init__(self, copie, programme, commandes):
         super().__init__()
         self.apercu = ApercuCarteWifi(copie, commandes)
-        droite = deux_colonnes(self, CadreApercu(self.apercu, copie.LARGEUR / copie.HAUTEUR))
+        droite = deux_colonnes(self, CadreApercu(
+            self.apercu, copie.LARGEUR / copie.HAUTEUR, definition=(copie.LARGEUR, copie.HAUTEUR)))
         nom = titre(tr("Écran de la carte"),
                     tr("programme arduino/{programme}, {largeur} × {hauteur} points").format(
                         programme=programme, largeur=copie.LARGEUR, hauteur=copie.HAUTEUR))

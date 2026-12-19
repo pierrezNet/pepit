@@ -31,7 +31,7 @@ theme:
     - navigation.footer
     - search.highlight
     - content.code.copy
-    - navigation.instant
+    # pas de navigation.instant : le choix de la langue garde alors la page affichée
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -53,7 +53,76 @@ extra_css:
 
 plugins:
   - search:
-      lang: fr
+      lang: [fr, en]
+  - i18n:                  # page.md en français, page.en.md en anglais ; une page pas encore
+      docs_structure: suffix   # traduite s'affiche en français dans le site anglais
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: fr
+          default: true
+          name: Français
+          build: true
+        - locale: en
+          name: English
+          build: true
+          site_name: Pepit
+          copyright: Pepit is free software, licensed under GPL-3.0-or-later.
+          extra:
+            social:
+              - icon: fontawesome/brands/github
+                link: https://github.com/pierrezNet/pepit
+                name: Pepit on GitHub
+              - icon: material/forum
+                link: https://avrobb.org/forum/15-pepit
+                name: Pepit forum (in French)
+          theme:
+            palette:
+              - media: "(prefers-color-scheme: light)"
+                scheme: default
+                primary: custom
+                accent: custom
+                toggle:
+                  icon: material/weather-night
+                  name: Switch to dark mode
+              - media: "(prefers-color-scheme: dark)"
+                scheme: slate
+                primary: custom
+                accent: custom
+                toggle:
+                  icon: material/weather-sunny
+                  name: Switch to light mode
+          site_description: Free Linux software driving flight simulator cockpit cards (OpenCockpits, EFDE, Arduino) with X-Plane 12.
+          nav_translations:
+            Accueil: Home
+            Démarrer: Get started
+            Installation: Installation
+            Premiers pas: First steps
+            "Tutoriel : radio sur Arduino Nano": "Tutorial: radio on an Arduino Nano"
+            "Tutoriel : boîtier à modes (radio, pilote)": "Tutorial: mode box (radio, autopilot)"
+            Utiliser: Use
+            L'application: The application
+            Page Simulateur (cockpit et X-Plane): Simulator page (cockpit and X-Plane)
+            Page Cartes (banc de test): Cards page (test bench)
+            Page Périphériques: Devices page
+            Ligne de commande: Command line
+            Obtenir de l'aide: Getting help
+            Configurer: Configure
+            Organisation: Organisation
+            Dictionnaire des fonctions: Function dictionary
+            Cadrans et planches: Dials and panels
+            Types de commandes: Control types
+            Matériel: Hardware
+            Cartes USB: USB cards
+            Cartes Arduino et ESP (IOCP): Arduino and ESP cards (IOCP)
+            Avions: Aircraft
+            BAe 146 (Just Flight): BAe 146 (Just Flight)
+            Boeing 737-800 (Laminar): Boeing 737-800 (Laminar)
+            Avro RJ85 simulé: Simulated Avro RJ85
+            Référence: Reference
+            Protocoles: Protocols
+            Contribuer: Contributing
 
 markdown_extensions:
   - admonition
