@@ -3,6 +3,18 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.9.3
+
+**La documentation en anglais**
+
+- **Toute la documentation existe en anglais** : https://pierreznet.github.io/pepit/en/.
+  Un sélecteur de langue, en haut du site, passe d'une langue à l'autre sur la même page.
+  Les profils YAML et les noms du dictionnaire restent en français dans les deux langues :
+  c'est le format des fichiers.
+- **Les petits écrans s'affichent à leur taille** dans la page Simulateur : l'aperçu d'un
+  écran ne dépasse plus sa définition, agrandie d'un facteur entier pour les tout petits
+  (un OLED de 128 × 64 points s'affiche en 384 × 192, points nets).
+
 ## 0.9.2
 
 **L'écran des cartes wifi dans Pepit**
