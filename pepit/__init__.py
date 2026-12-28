@@ -3,4 +3,4 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 """
 
-__version__ = "0.9.3"
+__version__ = "0.9.4"

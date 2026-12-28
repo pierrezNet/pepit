@@ -3,6 +3,24 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 0.9.4
+
+**Un petit écran wifi, sans rien programmer**
+
+- **Pepit affiche ses cadrans sur un petit écran relié à un ESP32.** Il dessine
+  l'instrument et envoie l'image ; la carte ne fait que l'afficher. Changer de cadran, c'est
+  changer une ligne du profil, sans toucher à la carte. Premier écran pris en charge : le
+  rond DFRobot 2,2" (DFR0529, 128 × 128).
+- **La carte se programme depuis Pepit** : on la branche en USB, clic droit dans la page
+  Périphériques, « Programmer en carte Pepit… », puis on donne le nom et le mot de passe du
+  wifi. Rien à installer ni à compiler, et aucune adresse IP à saisir : la carte trouve
+  Pepit sur le réseau.
+- **La page Simulateur montre les pixels envoyés à la carte**, avec la mire d'essai, la
+  rotation et les marges. Pour commencer : le profil `exemple-ecran-esp32` et la page
+  « Cartes Arduino et ESP » de la documentation.
+- **Tablette** : si Pepit redémarre, elle reçoit l'image tout de suite, sans qu'il faille
+  recharger la page.
+
 ## 0.9.3
 
 **La documentation en anglais**
