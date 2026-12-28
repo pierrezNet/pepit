@@ -55,11 +55,32 @@ def sans_materiel():
     return pile
 
 
+class ContexteProfil:
+    """Ce que la page Profil demande à l'application (app/main.AssignContext)."""
+
+    def __init__(self, dossier):
+        self.dossier = os.path.abspath(dossier)
+
+    def profile_path(self):
+        return self.dossier
+
+    def cockpit(self):
+        from pepit.logic import config
+        try:
+            return config.load(self.dossier)
+        except config.ConfigError:
+            return None
+
+    def web_address(self):
+        return "127.0.0.1", 8086
+
+
 def fenetre(dossier):
-    """La coque et ses trois pages, comme app/main.py les assemble (barre du haut
+    """La coque et ses quatre pages, comme app/main.py les assemble (barre du haut
     remplie par la page Simulateur) ; rend (fenêtre, coque, pages)."""
     from pepit.gui.app import MainWindow
     from pepit.gui.coque import Coque
+    from pepit.gui.page_profil import PageProfil
     from pepit.gui.peripheriques import PeripheriquesPage
     from pepit.panel.app import PanelWindow
     from tests.test_page_cartes import ConcentrateurAvecCarte, Contexte, FausseCarte, io32
@@ -87,7 +108,8 @@ def fenetre(dossier):
     veilleur.brancher(HUB, SERIE)
     peri = PeripheriquesPage(veilleur)
     peri.dans_la_coque(lambda *_a: None)
-    pages = {"simulateur": sim, "cartes": cartes, "peripheriques": peri}
+    profil = PageProfil(ContexteProfil(PROFIL))
+    pages = {"simulateur": sim, "cartes": cartes, "peripheriques": peri, "profil": profil}
     for p in pages.values():
         p.setWindowFlags(Qt.Widget)
         coque.pages.addWidget(p)

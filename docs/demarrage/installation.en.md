@@ -13,7 +13,7 @@ less installer-pepit.sh                 # read the script (press q to quit)
 bash installer-pepit.sh
 ```
 
-Pepit shows up in the Ubuntu menu, with a single "Pepit" icon (right-click: the three pages), and on the command line: `pepit-simulateur`, `pepit-cartes`, `pepit-peripheriques`, `pepit-app`, `pepit`. If these commands are not found right after installing, log out and log back in: Ubuntu only adds `~/.local/bin` to the command path when the session opens.
+Pepit shows up in the Ubuntu menu, with a single "Pepit" icon (right-click: Simulator, Cards, Devices), and on the command line: `pepit-simulateur`, `pepit-cartes`, `pepit-peripheriques`, `pepit-app`, `pepit`. If these commands are not found right after installing, log out and log back in: Ubuntu only adds `~/.local/bin` to the command path when the session opens.
 
 | Where | What |
 |---|---|
@@ -23,7 +23,7 @@ Pepit shows up in the Ubuntu menu, with a single "Pepit" icon (right-click: the 
 
 ## Updates { #les-mises-a-jour }
 
-On first start, Pepit asks whether it may check, at most once a day, that a new version has been released. It is a single request to GitHub, which sends nothing about you or your cockpit. When a version comes out, a blue banner announces it at the top of the Pepit window, on all three pages ("Pepit 0.4.1 is available"). Its button, like "Update Pepit" in the ⋯ menu (top right of the window) or the one in the icon menu, shows what's new, installs the version, then restarts Pepit. The first time the new version starts, a "What's new" window recaps what has changed since yours. You can also check by hand ("Check for updates" in the same menu), or run `bash installer-pepit.sh` again.
+On first start, Pepit asks whether it may check, at most once a day, that a new version has been released. It is a single request to GitHub, which sends nothing about you or your cockpit. When a version comes out, a blue banner announces it at the top of the Pepit window, on every page ("Pepit 0.4.1 is available"). Its button, like "Update Pepit" in the ⋯ menu (top right of the window) or the one in the icon menu, shows what's new, installs the version, then restarts Pepit. The first time the new version starts, a "What's new" window recaps what has changed since yours. You can also check by hand ("Check for updates" in the same menu), or run `bash installer-pepit.sh` again.
 
 **You answered "No" and never see the banner?** ⋯ menu → tick **"Look for new versions at startup"**: Pepit checks right away, then at every start (at most once a day). Unticking the same box stops the check.
 

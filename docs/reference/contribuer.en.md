@@ -23,7 +23,7 @@ bin/            launchers: pepit (command line), pepit-app (last page shown), pe
                 pepit-cartes, pepit-peripheriques; pepit-installer (hardware permissions, once, sudo)
 config/         configuration: hardware, dictionary, one folder per aircraft
 docs/           this site (MkDocs Material)
-pepit/app/      the application: a single instance, three pages, top bar icon
+pepit/app/      the application: a single instance, four pages, top bar icon
 pepit/hw/       access to the cards and protocols (hidraw, evdev, IOCP server…), hub,
                 USB devices and permissions
 pepit/diag/     noise, wizards to test the inputs and outputs
@@ -31,7 +31,7 @@ pepit/logic/    configuration, function dictionary, command types, engine
 pepit/langues/  interface language: tr(), translations (en.po), glossary, extractor
 pepit/sim/      X-Plane link (UDP and web API), starting X-Plane
 pepit/gui/      window shell, theme (tokens, style sheet), building blocks, gallery,
-                assignment wizard, Cards (test bench) and Devices pages
+                assignment wizard, Cards (test bench), Devices and Profile pages
 pepit/panel/    Simulator page (the cockpit, screens, previews and test patterns)
 tests/          unit tests and real captures
 udev/           card access rule, permission wizard and its polkit rule
@@ -68,12 +68,12 @@ To see a change at a glance, or to redo the documentation images:
 
 In about ten seconds, with no hardware and no X-Plane, the script captures:
 
-- **`fenetre`**: the three pages in the 1280 × 800 window, with the `bae146-jf` profile. Each page is taken with the wizard folded, then open with a sample answer;
+- **`fenetre`**: the four pages in the 1280 × 800 window, with the `bae146-jf` profile. Each page is taken with the wizard folded, then open with a sample answer;
 - **`assistant`**: the three steps of the assignment wizard (push button on input 6, anti-collision beacon command).
 
 The images are taken in French and in English, in dark and in light, and named `fenetre-en-clair-cartes-assistant.png`, `assistant-fr-sombre-2-choisir.png`, etc.
 
-**`--doc`** redoes the documentation images in place, in `docs/assets/images/`: the window, the radar and CDU test patterns, the Cards and Devices pages, the assignment wizard step by step and the list of assignments. They are in French, in the dark theme and reduced. After an interface change, one command is enough, then `git diff --stat docs/assets/images` shows what changed.
+**`--doc`** redoes the documentation images in place, in `docs/assets/images/`: the window, the radar and CDU test patterns, the Cards, Devices and Profile pages, the assignment wizard step by step and the list of assignments. They are in French, in the dark theme and reduced. After an interface change, one command is enough, then `git diff --stat docs/assets/images` shows what changed.
 
 The script writes nothing on your machine outside its output folder: throwaway Qt settings, throwaway profiles, ports and servers replaced as in the tests. It doesn't talk to an X-Plane running alongside either: no UDP packet goes out, the web API is neither read nor listened to (`tests/test_largeurs.sans_materiel()`, checked by a test). Without `--doc`, the images go to `reports/`, which git does not track. `--reduire` uses Pillow, the one in the venv or, failing that, the one of the system `python3`.
 

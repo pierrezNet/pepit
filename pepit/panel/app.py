@@ -76,6 +76,7 @@ class _ListeProfils(QComboBox):
 class PanelWindow(QMainWindow):
     # profil changé (choix dans la liste, avion chargé, autre lanceur) : chemin du dossier
     profile_changed = Signal(str)
+    fichier_demande = Signal(str)        # « Ouvrir son fichier » d'un instrument
     # pour la coque de Pepit (barre du haut, pied) : relire etat_barre(), journal_etat()
     barre_changee = Signal()
     journal_change = Signal()
@@ -508,7 +509,7 @@ class PanelWindow(QMainWindow):
             a = menu.addAction(tr("Ouvrir son fichier ({fichier})")
                                .format(fichier=os.path.basename(fichier)) if fichier
                                else tr("Ouvrir son fichier"),
-                               lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(fichier)))
+                               lambda: self.fichier_demande.emit(fichier))
             a.setEnabled(fichier is not None)
         menu.addAction(tr("Ouvrir le dossier du profil"),
                        lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(dossier)))

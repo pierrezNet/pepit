@@ -7,13 +7,13 @@ vérifier une modification de l'interface d'un coup d'œil.
     .venv/bin/python -m tests.captures --doc               # les images de la doc
 
 Ce qui est capturé :
-- fenetre : les trois pages dans la coque (profil bae146-jf), assistant replié puis
+- fenetre : les quatre pages dans la coque (profil bae146-jf), assistant replié puis
   ouvert, avec des exemples dans le volet ;
 - assistant : les trois étapes de l'assistant d'assignation (faux X-Plane, fausse carte,
   profil jetable) ;
 - --doc : les images de docs/assets/images/ (DOC), en français, thème sombre, réduites,
   écrites à leur place (ou dans --sortie) : la fenêtre, les mires du radar et du CDU, les
-  pages Cartes et Périphériques, l'assistant d'assignation pas à pas (un interrupteur sur
+  pages Cartes, Périphériques et Profil, l'assistant d'assignation pas à pas (un interrupteur sur
   l'entrée 3, la pompe à carburant cliquée dans le cockpit 3D) et ses assignations.
 
 Rien n'est lu ni écrit chez l'utilisateur : réglages Qt dans un dossier jetable, aucun
@@ -38,7 +38,7 @@ RACINE = Path(__file__).resolve().parent.parent
 SORTIE = RACINE / "reports" / "captures"
 SORTIE_DOC = RACINE / "docs" / "assets" / "images"
 DOC = ("fenetre", "simulateur-radar-essai", "simulateur-cdu-essai", "cartes", "peripheriques",
-       "assistant-1-actionner", "assistant-2-clic-cockpit", "assistant-3-enregistrer",
+       "profil", "assistant-1-actionner", "assistant-2-clic-cockpit", "assistant-3-enregistrer",
        "assistant-assignations")
 LANGUES = ("fr", "en")
 THEMES = ("sombre", "clair")
@@ -48,10 +48,12 @@ QUOI = ("fenetre", "assistant")
 QUESTIONS = {
     "fr": {"simulateur": "Le OFF de la manette gauche arrive trop tôt",
            "cartes": "À quoi sert l'entrée 13 ?",
-           "peripheriques": "Que faire de ce périphérique ?"},
+           "peripheriques": "Que faire de ce périphérique ?",
+           "profil": "Ajoute les phares sur l'entrée 13"},
     "en": {"simulateur": "The left lever's OFF comes too early",
            "cartes": "What is input 13 for?",
-           "peripheriques": "What should I do with this device?"}}
+           "peripheriques": "What should I do with this device?",
+           "profil": "Add the landing lights on input 13"}}
 
 RECHERCHE, CIBLE = "beacon", "sim/lights/beacon_lights_toggle"   # l'étape Choisir
 COMMANDES = [{"name": n, "description": d} for n, d in (
@@ -148,7 +150,7 @@ def _vider(app):
 
 
 def fenetre(app, capter, prefixe, dossier):
-    """Les trois pages, assistant replié puis ouvert (avec la réponse d'exemple)."""
+    """Les quatre pages, assistant replié puis ouvert (avec la réponse d'exemple)."""
     from pepit import langues
     from pepit.logic import assistant
     from tests import test_largeurs
@@ -301,6 +303,18 @@ def documentation(app, capter, dossier):
             coque.rail.cocher(nom)
             app.processEvents()
             capter(win, nom)
+        profil = pages["profil"]                 # une faute de frappe, jamais enregistrée
+        coque.pages.setCurrentWidget(profil)
+        coque.rail.cocher("profil")
+        profil.montrer(os.path.join(test_largeurs.PROFIL, "transpondeur.yaml"))
+        doc = profil.champ.document()
+        c = doc.find("fonction: transpondeur.code")
+        c.insertText("fonctoin: transpondeur.code")
+        c.clearSelection()
+        profil.champ.setTextCursor(c)
+        profil.verifier()
+        app.processEvents()
+        capter(win, "profil")
     finally:
         for p in pages.values():
             p.close()

@@ -62,7 +62,10 @@ class Cockpit:
 
 class ConfigError(ValueError):
     """Erreur d'un profil. `fichier` : le fichier en cause quand on le sait (chemin
-    absolu), `ligne` : sa ligne (1 = la première) ; la fenêtre propose de l'ouvrir."""
+    absolu), `ligne` : sa ligne (1 = la première) ; la fenêtre propose de l'ouvrir. `noms` :
+    les clés emboîtées qui y mènent, pour l'éditeur (son texte n'est pas sur le disque)."""
+
+    noms = ()
 
     def __init__(self, message, fichier=None, ligne=None):
         super().__init__(message)
@@ -73,7 +76,7 @@ def _situer(e, fichier, *noms):
     """Donne à l'erreur `e` son fichier (s'il lui manque) et, si on la trouve, la ligne où
     commence le dernier des `noms` emboîtés (instrument, puis commande)."""
     if e.fichier is None and fichier:
-        e.fichier = os.path.abspath(fichier)
+        e.fichier, e.noms = os.path.abspath(fichier), noms
         if e.ligne is None and noms:
             e.ligne = _ligne_de(e.fichier, noms)
     return e
@@ -102,10 +105,12 @@ def _ligne_de(fichier, noms):
 _CHARGEUR = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
-def _read(path):
-    """Un fichier de profil, avec les noms du code (logic/format.py)."""
-    with open(path) as f:
-        text = f.read()
+def _read(path, textes=None):
+    """Un fichier de profil, avec les noms du code (logic/format.py). `textes` : voir load."""
+    text = (textes or {}).get(os.path.abspath(path))
+    if text is None:
+        with open(path) as f:
+            text = f.read()
     for n, line in enumerate(text.splitlines(), 1):
         if line[:len(line) - len(line.lstrip())].count("\t"):
             raise ConfigError(tr("{fichier}, ligne {n} : tabulation dans l'indentation ;"
@@ -155,21 +160,23 @@ def find_materiel(folder):
         folder = parent
 
 
-def load(path):
+def load(path, textes=None):
+    """`textes` : {chemin absolu: texte} de fichiers en cours d'écriture dans l'éditeur, lus à
+    la place de ce qui est sur le disque."""
     if not os.path.isdir(path):
-        return parse(_read(path))
+        return parse(_read(path, textes))
     materiel = find_materiel(path)
     if materiel is None:
         raise ConfigError(tr("{dossier} : aucun {fichier} dans ce dossier ni au-dessus").format(
             dossier=path, fichier=MATERIEL))
-    data = {"cards": dict(_read(materiel).get("cards") or {}), "instruments": {}, "fonctions": {},
+    data = {"cards": dict(_read(materiel, textes).get("cards") or {}), "instruments": {}, "fonctions": {},
             "_materiel": materiel, "_instruments_origine": {}, "_dossier": path}
     files = sorted(f for f in os.listdir(path) if f.endswith((".yaml", ".yml")) and f != MATERIEL)
     if not files:
         raise ConfigError(tr("{dossier} : aucun fichier .yaml d'instruments").format(dossier=path))
     for name in files:
         try:
-            _lire_partie(data, path, name)
+            _lire_partie(data, path, name, textes)
         except ConfigError as e:
             raise _situer(e, os.path.join(path, name))
     used = {spec.get("card") for spec in data["instruments"].values()}
@@ -178,9 +185,9 @@ def load(path):
     return parse(data)
 
 
-def _lire_partie(data, path, name):
+def _lire_partie(data, path, name, textes=None):
     """Un fichier d'instruments du dossier d'un profil, ajouté à `data`."""
-    part = _read(os.path.join(path, name))
+    part = _read(os.path.join(path, name), textes)
     for iid, spec in (part.get("instruments") or {}).items():
         if iid in data["instruments"]:
             raise ConfigError(tr("{fichier} : instrument « {instrument} » déjà défini dans un"

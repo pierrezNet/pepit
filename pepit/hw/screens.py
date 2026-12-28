@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from ..chemins import reglage  # noqa: E402
 
 SCREENS_FILE = reglage("ecrans.yaml")
+TABLETTE = "tablette"            # « sortie » d'une tablette ou d'une carte écran
 ROTATIONS = (0, 90, 180, 270)
 MIN_SIZE = 40          # px : taille minimale de la zone utile, quelles que soient les marges
 _HEADER = """\
@@ -33,6 +34,14 @@ class ScreenSetup:
     def regle(self):
         """Quelque chose à garder dans le fichier (un écran, ou une lumière réglée)."""
         return bool(self.output) or self.lumiere != "simulateur" or self.intensite != 100
+
+
+def regles(screens):
+    """Les noms dont les réglages seraient à refaire : un écran du PC choisi, un cadrage, une
+    lumière. (« tablette » seule n'est pas un choix : la carte le dit déjà.)"""
+    return {nom for nom, s in screens.items()
+            if s.output not in ("", TABLETTE) or any(s.margins) or s.rotation
+            or s.lumiere != "simulateur" or s.intensite != 100}
 
 
 def content_rect(width, height, margins):

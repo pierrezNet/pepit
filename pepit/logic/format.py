@@ -86,6 +86,20 @@ class FormatError(ValueError):
         self.noms = tuple(noms)
 
 
+class Releve(list):
+    """À la place de `strict=True` : les fautes (FormatError) y sont gardées, la lecture
+    continue. L'éditeur les montre toutes d'un coup."""
+
+    def __bool__(self):
+        return True
+
+
+def _refuser(strict, message, noms):
+    if not isinstance(strict, Releve):
+        raise FormatError(message, noms)
+    strict.append(FormatError(message, noms))
+
+
 # ---------------------------------------------------------------- ce que chaque type accepte
 def _parametres(classe):
     vus = []
@@ -144,7 +158,7 @@ def _traduire(d, table, connues, ou, noms, strict):
         if k in cles:
             out[cles[k]] = v
         elif strict:
-            raise FormatError(_inconnue(k, table, cles, ou), noms + (k,))
+            _refuser(strict, _inconnue(k, table, cles, ou), noms + (k,))
         else:
             out[k] = v
     return out
@@ -168,11 +182,14 @@ def lire(data, strict=True):
     (FormatError) un format plus récent, une clé ou un type inconnus ; sinon les laisse
     passer (lecture légère, ou fichier que config.load signalera)."""
     if strict:
-        verifier_format(data.get("format", FORMAT))
+        try:
+            verifier_format(data.get("format", FORMAT))
+        except FormatError as e:
+            _refuser(strict, str(e), e.noms)
     data = {k: v for k, v in data.items() if k != "format"}
     data = _traduire(data, SECTIONS, SECTIONS_CONNUES, "", (), strict)
     if strict and not isinstance(data.get("partage") or {}, dict):
-        raise FormatError(tr("partage : des clés sont attendues ({connues})").format(
+        _refuser(strict, tr("partage : des clés sont attendues ({connues})").format(
             connues=", ".join(PARTAGE)), ("partage",))
     if isinstance(data.get("cards"), dict):
         data["cards"] = {
@@ -244,20 +261,22 @@ def _type_du_code(spec, ou, noms, strict):
     if ecrit == "ecran_cdu":
         source = spec.pop("source", "xplane")
         if source not in SOURCES_CDU and strict:
-            raise FormatError(tr("{ou} : source « {source} » inconnue (connues : {connues})")
-                              .format(ou=ou, source=source, connues=", ".join(SOURCES_CDU)),
-                              noms + ("source",))
+            _refuser(strict, tr("{ou} : source « {source} » inconnue (connues : {connues})")
+                     .format(ou=ou, source=source, connues=", ".join(SOURCES_CDU)),
+                     noms + ("source",))
         return SOURCES_CDU.get(source, "cdu_screen")
     for code, fichier in TYPES.items():
         if ecrit == fichier:
             return code
     if ecrit in TYPES and strict:
-        raise FormatError(tr("{ou} : « type: {ancien} » s'écrit « type: {nouveau} »").format(
+        _refuser(strict, tr("{ou} : « type: {ancien} » s'écrit « type: {nouveau} »").format(
             ou=ou, ancien=ecrit, nouveau=TYPES[ecrit]), noms + ("type",))
+        return ecrit
     if strict and reglages_de(ecrit) is None:
         connus = types_connus()
         proches = difflib.get_close_matches(str(ecrit), connus, n=1, cutoff=0.6)
-        raise FormatError(
+        _refuser(
+            strict,
             tr("{ou} : type « {type} » inconnu ; vouliez-vous dire « {proche} » ?").format(
                 ou=ou, type=ecrit, proche=proches[0]) if proches else
             tr("{ou} : type « {type} » inconnu (connus : {connus})").format(

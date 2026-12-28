@@ -80,6 +80,6 @@ The input and output numbers are the ones shown by the [test bench](../utilisati
     - **No tabs** in the indentation, only spaces. Pepit rejects the file and gives the line.
     - **A description that contains ":"** must be in quotes.
 
-A configuration error is shown in red on the Simulator page, with the file, the instrument and the control at fault. A misspelled key is refused, with the closest name: unknown “entre”; did you mean “entree”?
+These files can be written on Pepit's [Profile page](../utilisation/profil.md), or in the editor of your choice. A configuration error is shown in red on the Simulator page, with the file, the instrument and the control at fault. A misspelled key is refused, with the closest name: unknown “entre”; did you mean “entree”?
 
 The names in the files are in French, the same for everyone: the [lexicon](lexique.md) gives them all in English.

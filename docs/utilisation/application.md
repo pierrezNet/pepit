@@ -1,6 +1,6 @@
 # L'application Pepit
 
-Pepit est **une seule application**, qui tourne en fond, avec trois pages dans une seule fenêtre. Dans le menu d'Ubuntu, une seule icône, **« Pepit »** : elle ouvre la dernière page affichée, et un **clic droit** sur l'icône propose les trois pages.
+Pepit est **une seule application**, qui tourne en fond, avec quatre pages dans une seule fenêtre. Dans le menu d'Ubuntu, une seule icône, **« Pepit »** : elle ouvre la dernière page affichée, et un **clic droit** sur l'icône propose Simulateur, Cartes et Périphériques.
 
 En ligne de commande, chaque lanceur ouvre une page :
 
@@ -11,13 +11,14 @@ pepit-peripheriques   # les périphériques USB, leur accès et leur historique
 pepit-app             # la dernière page affichée (c'est l'icône du menu)
 ```
 
-Les trois pages se partagent **une seule fenêtre**. Si Pepit tourne déjà, le lanceur n'ouvre pas un second programme : il affiche sa page dans la fenêtre de Pepit, puis s'arrête.
+Les quatre pages se partagent **une seule fenêtre**. Si Pepit tourne déjà, le lanceur n'ouvre pas un second programme : il affiche sa page dans la fenêtre de Pepit, puis s'arrête.
 
 | Page | Ce qu'elle montre | Détails |
 |---|---|---|
 | **Simulateur** | le cockpit : la logique de chaque instrument, la liaison avec X-Plane, le bouton « Lancer X-Plane » | [La page Simulateur](cockpit.md) |
 | **Cartes** | chaque carte telle qu'elle est : entrées, axes, sorties, jauges | [La page Cartes](banc.md) |
 | **Périphériques** | tout ce qui est branché en USB, l'accès de Pepit, l'historique, le bouton « Autoriser » | [La page Périphériques](peripheriques.md) |
+| **Profil** | les fichiers du profil, à écrire dans Pepit : fautes soulignées, noms proposés | [La page Profil](profil.md) |
 
 ## La fenêtre
 
@@ -28,6 +29,7 @@ Les trois pages se partagent **une seule fenêtre**. Si Pepit tourne déjà, le 
 │ Simu  │ barre de la page                                 │           │
 │ Cartes│ la page                                          │ assistant │
 │ Périph│                                                  │           │
+│ Profil│                                                  │           │
 │       ├──────────────────────────────────────────────────┴───────────┤
 │       │ ▸ Journal (3)                      ● connecté ● piloté …      │
 └───────┴──────────────────────────────────────────────────────────────┘
@@ -38,8 +40,8 @@ Les trois pages se partagent **une seule fenêtre**. Si Pepit tourne déjà, le 
 <figcaption>La page Simulateur du BAe 146, sans le matériel branché : les cartes absentes sont en rouge, la planche (un écran du PC) en vert.</figcaption>
 </figure>
 
-- **À gauche, le rail** : Simulateur, Cartes, Périphériques. Un clic change de page ; au clavier, **Ctrl+1**, **Ctrl+2**, **Ctrl+3**. Pepit rouvre la dernière page affichée.
-- **La barre du haut**, la même sur les trois pages :
+- **À gauche, le rail** : Simulateur, Cartes, Périphériques, Profil. Un clic change de page ; au clavier, **Ctrl+1** à **Ctrl+4**. Pepit rouvre la dernière page affichée.
+- **La barre du haut**, la même sur les quatre pages :
     - le **profil** chargé, avec les avions qu'il déclare (« Profil bae146-jf (B461, B462, B463) ») : un clic ouvre la liste des profils, « Suivre l'avion d'X-Plane » et « Nouveau profil… » (voir [la page Simulateur](cockpit.md#le-profil-selon-lavion-charge)) ;
     - l'état d'**X-Plane** (en attente, connecté) et des **Cartes** (connectées sur déclarées, « 9 / 11 ») ; le détail s'affiche au survol ;
     - **« Relire le profil »**, **« Lancer X-Plane »** ;
@@ -58,13 +60,13 @@ Les trois pages se partagent **une seule fenêtre**. Si Pepit tourne déjà, le 
 
 - **À droite, l'assistant**, replié en un onglet vertical. Il arrive dans une prochaine version : il répondra aux questions sur le cockpit et proposera des corrections du profil, jamais écrites sans « Appliquer ». Pour le retirer tout à fait : menu ⋯ → décochez **« Assistant »** ; la fenêtre reste complète sans lui.
 
-Un bandeau en haut de la fenêtre annonce une nouvelle version (bleu) ou une erreur (rouge, avec « Détails… »), quelle que soit la page.
+Un bandeau en haut de la fenêtre annonce une nouvelle version (bleu) ou une erreur (rouge, avec « Détails… » et, pour un profil en erreur, « Ouvrir » le fichier en cause), quelle que soit la page.
 
 L'écran de référence est 1280 × 800 : à cette taille, rien n'est coupé, en français comme en anglais, assistant ouvert ou replié. Sur un écran étroit, la page Cartes passe ses deux colonnes l'une sous l'autre.
 
 ## Fermer, ce n'est pas quitter
 
-Pepit pose aussi une icône dans la barre du haut de l'écran. La croix de la fenêtre la cache seulement : le cockpit continue de tourner, relié aux cartes et à X-Plane. Un clic sur l'icône rouvre la fenêtre ; son menu liste les trois pages, lance X-Plane, et reprend le menu ⋯. **« Quitter Pepit »** (menu ⋯ ou menu de l'icône) arrête tout.
+Pepit pose aussi une icône dans la barre du haut de l'écran. La croix de la fenêtre la cache seulement : le cockpit continue de tourner, relié aux cartes et à X-Plane. Un clic sur l'icône rouvre la fenêtre ; son menu liste les quatre pages, lance X-Plane, et reprend le menu ⋯. **« Quitter Pepit »** (menu ⋯ ou menu de l'icône) arrête tout.
 
 Sans barre d'icônes (certains bureaux), fermer la fenêtre arrête Pepit.
 
@@ -89,8 +91,7 @@ Pepit propose de redémarrer pour appliquer le changement. La ligne de commande 
 Ce qui reste en français dans toutes les langues :
 
 - **les profils** : noms des fichiers et des clés YAML (`fonction:`, `entrees:`…), et le dictionnaire des fonctions. C'est le format des fichiers, le même pour tout le monde ; les libellés que vous écrivez dans vos profils s'affichent tels quels ;
-- **le journal technique** (`pepit.log`) et le rapport de diagnostic, lus par le mainteneur ;
-- **ce site**, pour l'instant.
+- **le journal technique** (`pepit.log`) et le rapport de diagnostic, lus par le mainteneur.
 
 ## Les cartes partagées
 
@@ -118,7 +119,9 @@ X-GNOME-Autostart-enabled=true
 pepit-simulateur --dev config/avions/bae146-jf
 ```
 
-Pepit se relance tout seul à chaque modification d'un fichier Python ou YAML du projet. S'il plante, il est relancé à la correction suivante.
+Pepit se relance tout seul à chaque modification d'un fichier Python du projet ; enregistrez d'abord ce que vous écrivez dans la page Profil. S'il plante, il est relancé à la correction suivante.
+
+Ce mode ne sert qu'à modifier Pepit lui-même. Un fichier YAML du profil est relu dès qu'il change, avec ou sans `--dev`, et sans relancer Pepit.
 
 !!! note "Anciens lanceurs"
     `pepit-banc` et `pepit-cockpit` existent encore : ils ouvrent la page Cartes et la page Simulateur.

@@ -21,7 +21,7 @@ The Simulator page is the cockpit: it opens the cards declared by the aircraft p
     - the instrument's **name** (its `libelle`, without the detail in brackets);
     - below, what is wrong ("not found", "waiting") then the **hardware** ("Wi-Fi tablet", "OpenCockpits MCP"…).
 
-    **Right-clicking** an instrument opens its file, or the profile folder.
+    **Right-clicking** an instrument opens its file on [the Profile page](profil.md), or the profile folder.
 - **On the right, the selected instrument**: its name, the state of its card in words, and **"Technical details"** (card, product, state) to expand. A card in error is explained in a red box ("Port 8093 already in use", and the reason). Below, one row per element: its name, what it does, and on the right its value as the logic sees it (displays, lights, throttles, gauges). **Screens** (CDU, radar, annunciator panel, panel) have two columns: the preview on the left, the settings on the right. The buttons that stand in for missing hardware are grouped under "Virtual controls".
 - **At the bottom**, the logic log, in the window footer, collapsed: its title counts the new messages, a click expands it.
 
@@ -29,7 +29,7 @@ The selected instrument, the width of the list and whether the log is expanded a
 
 The hardware is the reference: when X-Plane connects, Pepit sends it the position of every switch, selector, throttle and lever in the cockpit. **"Resync cockpit"** sends this again on demand, for example when X-Plane reloads the aircraft and resets its controls its own way.
 
-A profile file changed in an editor is reloaded automatically: the profile reloads, and the log says so. **"Reload profile"** forces a reload (after fixing an error, for example). To develop Pepit itself, start it in development mode:
+A profile file changed, on [the Profile page](profil.md) or in another editor, is reloaded automatically: the profile reloads, and the log says so. **"Reload profile"** forces a reload (after fixing an error, for example). To develop Pepit itself, start it in development mode:
 
 ```sh
 pepit-simulateur --dev config/avions/bae146-jf

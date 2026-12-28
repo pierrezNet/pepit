@@ -27,7 +27,6 @@ FOND = QColor(6, 6, 6)              # entre les voyants
 FACE_HAUT, FACE_BAS = QColor(26, 26, 28), QColor(18, 18, 20)   # face éteinte
 GRAVURE = (38, 38, 40)              # texte d'un voyant éteint
 POLICE = "Liberation Sans Narrow"
-TABLETTE = "tablette"               # « sortie » d'une tablette dans config/ecrans.yaml
 HAUTEUR_LIGNE = 0.36                # hauteur des capitales / hauteur de la face
 BARRE = (1.9, 0.66)                 # repère : largeur (mm), hauteur relative à la face
 MARGE = 0.9                         # mm entre le bord de la face et le texte ou un repère
@@ -324,7 +323,7 @@ class AnnoncesWidget(QWidget):
         self.output = QComboBox()
         if self.page is not None:
             self.output.addItem(tr("tablette") if self.carte is None else tr("carte écran"),
-                                TABLETTE)
+                                screens.TABLETTE)
         else:
             self.output.addItem(tr("aucun"), "")
             for name, label in screen_names():
@@ -371,7 +370,7 @@ class AnnoncesWidget(QWidget):
             self.setups[self.key] = replace(self.setups.get(self.key, screens.ScreenSetup()),
                                             output=output, margins=margins, rotation=rotation)
             screens.save_screens(self.setups)
-        if output == TABLETTE:
+        if output == screens.TABLETTE:
             self.window.hide()
             self.state.setText(tr("tablette : en attente du moteur") if self.carte is None
                                else tr("carte écran : en attente du moteur"))

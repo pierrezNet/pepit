@@ -23,6 +23,10 @@ msgstr "Devices"
 msgid "Cockpit de simulateur de vol sous Linux"
 msgstr "Flight simulator cockpit on Linux"
 
+#: pepit/app/main.py pepit/gui/coque.py
+msgid "Profil"
+msgstr "Profile"
+
 #: pepit/app/main.py
 msgid "Voir les nouveautés et mettre à jour"
 msgstr "See what's new and update"
@@ -1259,7 +1263,7 @@ msgstr "Try"
 msgid "Essayer OFF"
 msgstr "Try OFF"
 
-#: pepit/gui/assistant/fin.py
+#: pepit/gui/assistant/fin.py pepit/gui/page_profil.py
 msgid "Enregistrer"
 msgstr "Save"
 
@@ -2626,6 +2630,180 @@ msgstr "Pepit {version} is installed. Restart Pepit to use it."
 #: pepit/gui/maj_dialog.py
 msgid "La mise à jour a échoué (voir ci-dessus) ; la version actuelle reste en place."
 msgstr "The update failed (see above); the current version stays in place."
+
+#: pepit/gui/page_profil.py
+msgid "Nouveau fichier…"
+msgstr "New file…"
+
+#: pepit/gui/page_profil.py
+msgid "Raccourcis"
+msgstr "Shortcuts"
+
+#: pepit/gui/page_profil.py
+msgid "Ctrl+Espace : ce qu'on peut écrire ici"
+msgstr "Ctrl+Space: what can be written here"
+
+#: pepit/gui/page_profil.py
+msgid "Ctrl+S : enregistrer"
+msgstr "Ctrl+S: save"
+
+#: pepit/gui/page_profil.py
+msgid "Ctrl+Z, Ctrl+Maj+Z : annuler, refaire"
+msgstr "Ctrl+Z, Ctrl+Shift+Z: undo, redo"
+
+#: pepit/gui/page_profil.py
+msgid "Tab, Maj+Tab : décaler les lignes choisies"
+msgstr "Tab, Shift+Tab: indent or unindent the selected lines"
+
+#: pepit/gui/page_profil.py
+msgid "Ctrl+/ : mettre en commentaire, ou en sortir"
+msgstr "Ctrl+/: comment or uncomment"
+
+#: pepit/gui/page_profil.py
+msgid "Ce fichier vient d'être modifié en dehors de cette page."
+msgstr "This file has just been changed outside this page."
+
+#: pepit/gui/page_profil.py
+msgid "Reprendre la version du disque"
+msgstr "Use the version on disk"
+
+#: pepit/gui/page_profil.py
+msgid "Garder la mienne"
+msgstr "Keep mine"
+
+#: pepit/gui/page_profil.py
+msgid "Voir les changements"
+msgstr "Show changes"
+
+#: pepit/gui/page_profil.py
+msgid "Abandonner les changements"
+msgstr "Discard changes"
+
+#: pepit/gui/page_profil.py
+msgid "Écrit le fichier ; le cockpit relit le profil (Ctrl+S)"
+msgstr "Writes the file; the cockpit reloads the profile (Ctrl+S)"
+
+#: pepit/gui/page_profil.py
+msgid "Pepit — profil ({profil})"
+msgstr "Pepit — profile ({profil})"
+
+#: pepit/gui/page_profil.py
+msgid "Ce profil"
+msgstr "This profile"
+
+#: pepit/gui/page_profil.py
+msgid "Tous les profils"
+msgstr "All profiles"
+
+#: pepit/gui/page_profil.py
+msgid "{fichier} illisible : {erreur}"
+msgstr "{fichier} cannot be read: {erreur}"
+
+#: pepit/gui/page_profil.py
+msgid "Nouveau fichier"
+msgstr "New file"
+
+#: pepit/gui/page_profil.py
+msgid "Nom du fichier (radio, eclairage…) :"
+msgstr "File name (radio, lights…):"
+
+#: pepit/gui/page_profil.py
+msgid "ligne {n} : {message}"
+msgstr "line {n}: {message}"
+
+#: pepit/gui/page_profil.py
+msgid "Aucun fichier"
+msgstr "No file"
+
+#: pepit/gui/page_profil.py
+msgid "rien à afficher"
+msgstr "nothing to show"
+
+#: pepit/gui/page_profil.py
+msgid "{n} faute"
+msgid_plural "{n} fautes"
+msgstr[0] "{n} mistake"
+msgstr[1] "{n} mistakes"
+
+#: pepit/gui/page_profil.py
+msgid "{n} avertissement"
+msgid_plural "{n} avertissements"
+msgstr[0] "{n} warning"
+msgstr[1] "{n} warnings"
+
+#: pepit/gui/page_profil.py
+msgid "aucune faute"
+msgstr "no mistakes"
+
+#: pepit/gui/page_profil.py
+msgid "pas encore enregistré"
+msgstr "not saved yet"
+
+#: pepit/gui/page_profil.py
+msgid "enregistré"
+msgstr "saved"
+
+#: pepit/gui/page_profil.py
+msgid "Revenir au texte"
+msgstr "Back to the text"
+
+#: pepit/gui/page_profil.py
+msgid "Changements dans"
+msgstr "Changes in"
+
+#: pepit/gui/page_profil.py
+msgid "Enregistrer ce fichier ?"
+msgstr "Save this file?"
+
+#: pepit/gui/page_profil.py
+msgid "Il reste {n} faute. Le profil ne se chargera pas tant qu'elle n'est pas corrigée."
+msgid_plural "Il reste {n} fautes. Le profil ne se chargera pas tant qu'elles ne sont pas corrigées."
+msgstr[0] "{n} mistake is left. The profile will not load until it is fixed."
+msgstr[1] "{n} mistakes are left. The profile will not load until they are fixed."
+
+#: pepit/gui/page_profil.py
+msgid "Enregistrer quand même"
+msgstr "Save anyway"
+
+#: pepit/gui/page_profil.py
+msgid "{fichier} a été modifié en dehors de cette page. L'enregistrer remplacera cette autre version."
+msgstr "{fichier} was changed outside this page. Saving it will replace that other version."
+
+#: pepit/gui/page_profil.py
+msgid "Remplacer"
+msgstr "Replace"
+
+#: pepit/gui/page_profil.py
+msgid "{fichier} non enregistré : {erreur}"
+msgstr "{fichier} not saved: {erreur}"
+
+#: pepit/gui/page_profil.py
+msgid "Abandonner les changements ?"
+msgstr "Discard changes?"
+
+#: pepit/gui/page_profil.py
+msgid "Le texte de {fichier} reviendra à sa dernière version enregistrée."
+msgstr "The text of {fichier} will go back to its last saved version."
+
+#: pepit/gui/page_profil.py
+msgid "Abandonner"
+msgstr "Discard"
+
+#: pepit/gui/page_profil.py
+msgid "Quitter Pepit ?"
+msgstr "Quit Pepit?"
+
+#: pepit/gui/page_profil.py
+msgid "Pas encore enregistré : {fichiers}."
+msgstr "Not saved yet: {fichiers}."
+
+#: pepit/gui/page_profil.py
+msgid "Enregistrer et quitter"
+msgstr "Save and quit"
+
+#: pepit/gui/page_profil.py
+msgid "Quitter sans enregistrer"
+msgstr "Quit without saving"
 
 #: pepit/gui/peripheriques.py
 msgid "accessible"
@@ -4507,6 +4685,26 @@ msgstr "segment test"
 msgid "DME IND-42C : SEL entrée {sel} (ID → KT → MIN), PWR entrée {pwr}, canal {canal}"
 msgstr "DME IND-42C: SEL input {sel} (ID → KT → MIN), PWR input {pwr}, channel {canal}"
 
+#: pepit/logic/edition.py
+msgid "tabulation dans l'indentation ; YAML n'accepte que des espaces"
+msgstr "tab in the indentation; YAML only accepts spaces"
+
+#: pepit/logic/edition.py
+msgid "YAML invalide ({probleme})"
+msgstr "invalid YAML ({probleme})"
+
+#: pepit/logic/edition.py
+msgid "le fichier doit contenir des sections (cartes, instruments…)"
+msgstr "the file must contain sections (cartes, instruments…)"
+
+#: pepit/logic/edition.py
+msgid "« {ancien} » a des réglages d'écran (sortie vidéo, cadrage) : ils restent sous ce nom et ne suivront pas « {nouveau} »"
+msgstr "“{ancien}” has screen settings (video output, framing): they stay under that name and will not follow “{nouveau}”"
+
+#: pepit/logic/edition.py
+msgid "« {cle} » est écrit deux fois ici : seul le dernier compte"
+msgstr "“{cle}” is written twice here: only the last one counts"
+
 #: pepit/logic/engine.py
 msgid "connectée, écran impossible : {erreur}"
 msgstr "connected, screen unavailable: {erreur}"
@@ -4668,6 +4866,14 @@ msgstr "No command for this position."
 #: pepit/logic/essai.py
 msgid "Rien à essayer pour un « {type} »."
 msgstr "Nothing to try for a “{type}”."
+
+#: pepit/logic/fichiers.py
+msgid "Un nom de fichier sans espace ni ponctuation (radio, eclairage…)."
+msgstr "A file name without spaces or punctuation (radio, lights…)."
+
+#: pepit/logic/fichiers.py
+msgid "{fichier} existe déjà."
+msgstr "{fichier} already exists."
 
 #: pepit/logic/format.py
 msgid "« {ancien} » s'écrit « {nouveau} »"

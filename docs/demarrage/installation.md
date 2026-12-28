@@ -13,7 +13,7 @@ less installer-pepit.sh                 # lire le script (touche q pour quitter)
 bash installer-pepit.sh
 ```
 
-Pepit apparaît dans le menu d'Ubuntu, avec une seule icône « Pepit » (clic droit : les trois pages), et en ligne de commande : `pepit-simulateur`, `pepit-cartes`, `pepit-peripheriques`, `pepit-app`, `pepit`. Si ces commandes sont introuvables juste après l'installation, fermez puis rouvrez votre session : Ubuntu n'ajoute `~/.local/bin` au chemin des commandes qu'à l'ouverture de la session.
+Pepit apparaît dans le menu d'Ubuntu, avec une seule icône « Pepit » (clic droit : Simulateur, Cartes, Périphériques), et en ligne de commande : `pepit-simulateur`, `pepit-cartes`, `pepit-peripheriques`, `pepit-app`, `pepit`. Si ces commandes sont introuvables juste après l'installation, fermez puis rouvrez votre session : Ubuntu n'ajoute `~/.local/bin` au chemin des commandes qu'à l'ouverture de la session.
 
 | Où | Quoi |
 |---|---|
@@ -23,7 +23,7 @@ Pepit apparaît dans le menu d'Ubuntu, avec une seule icône « Pepit » (clic d
 
 ## Les mises à jour
 
-Au premier lancement, Pepit demande s'il peut vérifier, une fois par jour au plus, qu'une nouvelle version est publiée. C'est une seule requête à GitHub, qui ne transmet rien sur vous ni sur votre cockpit. Quand une version paraît, un bandeau bleu l'annonce en haut de la fenêtre de Pepit, sur les trois pages (« Pepit 0.4.1 est disponible ») ; son bouton, comme « Mettre à jour Pepit » dans le menu ⋯ (en haut à droite de la fenêtre) ou celui de l'icône, montre les nouveautés, installe la version puis relance Pepit. Au premier lancement de la nouvelle version, une fenêtre « Quoi de neuf » rappelle ce qui a changé depuis la vôtre. On peut aussi vérifier à la main (« Vérifier les mises à jour » dans le même menu), ou relancer `bash installer-pepit.sh`.
+Au premier lancement, Pepit demande s'il peut vérifier, une fois par jour au plus, qu'une nouvelle version est publiée. C'est une seule requête à GitHub, qui ne transmet rien sur vous ni sur votre cockpit. Quand une version paraît, un bandeau bleu l'annonce en haut de la fenêtre de Pepit, sur toutes les pages (« Pepit 0.4.1 est disponible ») ; son bouton, comme « Mettre à jour Pepit » dans le menu ⋯ (en haut à droite de la fenêtre) ou celui de l'icône, montre les nouveautés, installe la version puis relance Pepit. Au premier lancement de la nouvelle version, une fenêtre « Quoi de neuf » rappelle ce qui a changé depuis la vôtre. On peut aussi vérifier à la main (« Vérifier les mises à jour » dans le même menu), ou relancer `bash installer-pepit.sh`.
 
 **Vous avez répondu « Non » et ne voyez jamais le bandeau ?** Menu ⋯ → cochez **« Chercher les nouvelles versions au lancement »** : Pepit vérifie aussitôt, puis à chaque lancement (une fois par jour au plus). La même case, décochée, arrête la vérification.
 

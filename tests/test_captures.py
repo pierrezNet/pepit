@@ -36,7 +36,7 @@ class TestCaptures(unittest.TestCase):
         faites = captures.capturer(sortie, langues=("en",), themes=("clair",))
         noms = sorted(os.path.basename(f) for f in faites)
         self.assertEqual(noms, sorted(os.listdir(sortie)))
-        self.assertEqual(len(noms), 3 * 2 + 4)          # 3 pages × 2, 4 étapes
+        self.assertEqual(len(noms), 4 * 2 + 4)          # 4 pages × 2, 4 étapes
         self.assertIn("fenetre-en-clair-cartes-assistant.png", noms)
         self.assertIn("assistant-en-clair-2-choisir.png", noms)
         tailles = {n.split("-")[0]: QImage(os.path.join(sortie, n)).size() for n in noms}

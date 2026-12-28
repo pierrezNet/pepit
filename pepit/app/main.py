@@ -7,7 +7,7 @@
   tourne dès le démarrage, pour que l'historique soit tenu même page fermée.
 
 Les pages se partagent une seule fenêtre (gui/coque.py) : on passe de l'une à l'autre par
-le rail à gauche, le menu de l'icône de la barre du haut, ou Ctrl+1, 2, 3. La barre du
+le rail à gauche, le menu de l'icône de la barre du haut, ou Ctrl+1, 2, 3, 4. La barre du
 haut de la fenêtre (profil, X-Plane, cartes) et son pied (journal) valent pour toutes les
 pages ; le menu ⋯ réunit mises à jour, thème, langue, assistant, diagnostic et « Quitter
 Pepit ». Fermer la fenêtre la cache ; seul « Quitter Pepit » arrête tout (sans barre
@@ -47,7 +47,7 @@ ROOT = REGLAGES                       # les chemins de profil se lisent depuis l
 REGLAGES_PROPRES = ("config/ecrans.yaml", "config/fdbus.yaml", "config/nano.yaml")
 ICON = PROGRAMME / "docs" / "assets" / "favicon.svg"
 PAGES = {"simulateur": N_("Simulateur"), "cartes": N_("Cartes"),
-         "peripheriques": N_("Périphériques")}
+         "peripheriques": N_("Périphériques"), "profil": N_("Profil")}
 DEFAULT_PROFILE = "config/avions/rj85-simule"
 DERNIERE = "derniere"                  # message à l'instance : garder la page affichée
 log = logging.getLogger(__name__)
@@ -179,6 +179,8 @@ class PepitWindow(QMainWindow):
     """La fenêtre de Pepit : la coque (rail, barre du haut, assistant, pied) et ses pages
     empilées, une seule visible à la fois."""
 
+    fichier_demande = Signal(str)                     # « Ouvrir … » d'une erreur
+
     def __init__(self):
         super().__init__()
         self.setWindowIcon(QIcon(str(ICON)))
@@ -269,9 +271,10 @@ class PepitWindow(QMainWindow):
         self.erreur.show()
 
     def ouvrir_fichier_erreur(self):
-        """Le fichier de la dernière erreur, dans l'éditeur de texte du bureau."""
+        """Le fichier de la dernière erreur : dans la page Profil s'il est du profil chargé,
+        sinon dans l'éditeur de texte du bureau."""
         if self.erreurs and self.erreurs[-1][4]:
-            QDesktopServices.openUrl(QUrl.fromLocalFile(self.erreurs[-1][4]))
+            self.fichier_demande.emit(self.erreurs[-1][4])
 
     def fermer_erreurs(self):
         self.erreurs.clear()
@@ -335,9 +338,10 @@ class Pepit(QObject):
         app.setQuitOnLastWindowClosed(self.tray is None)
         self._hide_filter = _HideOnClose(self)
         self.window.installEventFilter(self._hide_filter)
-        for i, name in enumerate(PAGES, 1):           # Ctrl+1, 2, 3 : changer de page
+        for i, name in enumerate(PAGES, 1):           # Ctrl+1, 2, 3, 4 : changer de page
             QShortcut(QKeySequence(f"Ctrl+{i}"), self.window, lambda n=name: self.show(n))
         self.window.coque.rail.choisi.connect(self.show)
+        self.window.fichier_demande.connect(self.ouvrir_fichier)
         self._menu_plus()
         # le volet de l'assistant : rien derrière, sauf les exemples (PEPIT_ASSISTANT=factice)
         self.fournisseur = assistant.depuis_l_environnement()
@@ -385,11 +389,15 @@ class Pepit(QObject):
                 from ..panel.app import PanelWindow
                 window = PanelWindow(self.profile, self.hub)
                 window.profile_changed.connect(self._remember_profile)
+                window.fichier_demande.connect(self.ouvrir_fichier)
                 settings().setValue("profil", self.profile)
             elif name == "cartes":
                 from ..gui.app import MainWindow
                 window = MainWindow(self.hub, AssignContext(self))
                 window.dans_la_coque()
+            elif name == "profil":
+                from ..gui.page_profil import PageProfil
+                window = PageProfil(AssignContext(self))
             else:
                 window = PeripheriquesPage(self.usb, self.hub, self.utilisation, self.carte_du_port)
                 window.renamed.connect(self._renamed)
@@ -412,6 +420,16 @@ class Pepit(QObject):
         w.setWindowState(w.windowState() & ~Qt.WindowMinimized)
         w.raise_()
         w.activateWindow()
+
+    def ouvrir_fichier(self, chemin):
+        """Un fichier du profil dans la page Profil ; un autre, dans l'éditeur du bureau."""
+        page = self.page("profil")
+        page.regler_profil()
+        if page.ouvrir(chemin):
+            self.show("profil")
+            page.champ.setFocus()
+        else:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(chemin))
 
     # ------------------------------------------------------------ coque
     def _brancher_simulateur(self, panel):
@@ -517,6 +535,8 @@ class Pepit(QObject):
             panel.load()
             if "cartes" in self.pages:           # profil devenu valide (ou invalide)
                 self.pages["cartes"].maj_profil()
+            if "profil" in self.pages:           # un fichier de plus, une carte déclarée…
+                self.pages["profil"].regler_profil()
             fichiers = ", ".join(names[:3]) + (" …" if len(names) > 3 else "")
             panel._log(tr("fichier modifié : {fichiers} — profil relu")
                        .format(fichiers=fichiers))
@@ -526,6 +546,8 @@ class Pepit(QObject):
         settings().setValue("profil", path)
         if "cartes" in self.pages:               # ses cartes reliées par le cockpit changent
             QTimer.singleShot(300, self.pages["cartes"].rescan)
+        if "profil" in self.pages:
+            self.pages["profil"].regler_profil()
 
     def launch_xplane(self):
         self.page("simulateur").launch_xplane()
@@ -604,7 +626,7 @@ class Pepit(QObject):
         self._theme_menu = self._menu_theme()
         self._langue_menu = self._menu_langue()
         self._quit_action = QAction(tr("Quitter Pepit"), self)
-        self._quit_action.triggered.connect(self.quit)
+        self._quit_action.triggered.connect(lambda: self.quit())
         if not QSystemTrayIcon.isSystemTrayAvailable():
             return None
         tray = QSystemTrayIcon(QIcon(str(ICON)), self)
@@ -791,13 +813,25 @@ class Pepit(QObject):
         self._diag_dialog = DiagnosticDialog(diagnostic.rapport(rassembler(self)))
         self._diag_dialog.show()
 
+    def _profil_enregistre(self):
+        """Avant de fermer : les fichiers non enregistrés de la page Profil. Faux : rester."""
+        page = self.pages.get("profil")
+        if page is None or not page.non_enregistres():
+            return True
+        self.show("profil")
+        return page.quitter()
+
     def relancer(self):
+        if not self._profil_enregistre():
+            return
         from ..gui.maj_dialog import commande_relance
         argv = commande_relance(self.current)
         QProcess.startDetached(argv[0], argv[1:])
-        self.quit()
+        self.quit(demander=False)
 
-    def quit(self):
+    def quit(self, demander=True):
+        if demander and not self._profil_enregistre():
+            return
         self.quitting = True
         self.usb.stop()
         for page in self.pages.values():

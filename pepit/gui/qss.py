@@ -136,6 +136,9 @@ QPlainTextEdit:focus, QTextEdit:focus { border-color: @accent; }
 QPlainTextEdit[role="journal"] {
   background: @fond_champ; font-family: "@police_mono"; font-size: @taille_mono;
 }
+QPlainTextEdit[role="editeur"] {
+  background: @fond_champ; font-family: "@police_mono"; font-size: @taille_texte;
+}
 
 QCheckBox, QRadioButton { spacing: 8px; }
 QCheckBox::indicator, QRadioButton::indicator {
@@ -408,6 +411,7 @@ ICONES = {
 
 # icônes du rail (pages) : au repos en texte secondaire, page affichée en accent
 RAIL = {
+    "profil": '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 15.5h6M9 8.5h2"/>',
     "simulateur": '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
     "cartes": ('<rect x="7" y="7" width="10" height="10" rx="1"/>'
                '<path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>'),

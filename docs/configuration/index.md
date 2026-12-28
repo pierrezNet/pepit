@@ -80,4 +80,4 @@ Les numéros d'entrées et de sorties sont ceux affichés par le [banc de test](
     - **Pas de tabulation** dans l'indentation, seulement des espaces. Pepit refuse le fichier en donnant la ligne.
     - **Une description qui contient « : »** doit être entre guillemets.
 
-Une erreur de configuration est signalée en rouge dans la page Simulateur, avec le fichier, l'instrument et la commande en cause. Une clé mal orthographiée est refusée, avec le nom le plus proche : « entre » inconnu ; vouliez-vous dire « entree » ?
+Ces fichiers s'écrivent dans [la page Profil](../utilisation/profil.md) de Pepit, ou dans l'éditeur de votre choix. Une erreur de configuration est signalée en rouge dans la page Simulateur, avec le fichier, l'instrument et la commande en cause. Une clé mal orthographiée est refusée, avec le nom le plus proche : « entre » inconnu ; vouliez-vous dire « entree » ?

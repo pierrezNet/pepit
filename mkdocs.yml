@@ -106,6 +106,7 @@ plugins:
             Page Simulateur (cockpit et X-Plane): Simulator page (cockpit and X-Plane)
             Page Cartes (banc de test): Cards page (test bench)
             Page Périphériques: Devices page
+            Page Profil (éditeur): Profile page (editor)
             Ligne de commande: Command line
             Obtenir de l'aide: Getting help
             Configurer: Configure
@@ -157,6 +158,7 @@ nav:
       - Page Simulateur (cockpit et X-Plane): utilisation/cockpit.md
       - Page Cartes (banc de test): utilisation/banc.md
       - Page Périphériques: utilisation/peripheriques.md
+      - Page Profil (éditeur): utilisation/profil.md
       - Ligne de commande: utilisation/ligne-de-commande.md
       - Obtenir de l'aide: utilisation/aide.md
   - Configurer:

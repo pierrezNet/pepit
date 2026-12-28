@@ -21,7 +21,7 @@ La page Simulateur, c'est le cockpit : elle ouvre les cartes déclarées par le 
     - le **nom** de l'instrument (son `libelle`, sans la précision entre parenthèses) ;
     - en dessous, ce qui ne va pas (« non trouvée », « en attente ») puis le **matériel** (« tablette wifi », « OpenCockpits MCP »…).
 
-    Le **clic droit** sur un instrument ouvre son fichier, ou le dossier du profil.
+    Le **clic droit** sur un instrument ouvre son fichier dans [la page Profil](profil.md), ou le dossier du profil.
 - **À droite, l'instrument choisi** : son nom, l'état de sa carte en mots, et **« Détails techniques »** (carte, produit, état) à déplier. Une carte en erreur s'explique dans un encadré rouge (« Port 8093 déjà utilisé », et la raison). Dessous, une ligne par élément : son nom, ce qu'il fait, et à droite sa valeur telle que la logique la voit (afficheurs, voyants, manettes, jauges). Les **écrans** (CDU, radar, panneau d'annonces, planche) ont deux colonnes : l'aperçu à gauche, les réglages à droite. Les boutons qui remplacent le matériel absent sont rangés dans « Commandes virtuelles ».
 - **En bas**, le journal de la logique, dans le pied de la fenêtre, replié : son titre compte les nouveaux messages, un clic le déplie.
 
@@ -29,7 +29,7 @@ L'instrument choisi, la largeur de la liste et le journal déplié ou non sont r
 
 Le matériel fait foi : à la connexion d'X-Plane, Pepit lui envoie la position de chaque interrupteur, sélecteur, manette et levier du cockpit. **« Réaligner le cockpit »** refait cet envoi à la demande, par exemple quand X-Plane recharge l'avion et remet ses commandes à sa façon.
 
-Un fichier du profil modifié dans un éditeur est relu tout seul : le profil se recharge, et le journal le dit. **« Relire le profil »** force la relecture (après avoir corrigé une erreur, par exemple). Pour développer Pepit lui-même, lancez-le en mode développement :
+Un fichier du profil modifié, dans [la page Profil](profil.md) ou un autre éditeur, est relu tout seul : le profil se recharge, et le journal le dit. **« Relire le profil »** force la relecture (après avoir corrigé une erreur, par exemple). Pour développer Pepit lui-même, lancez-le en mode développement :
 
 ```sh
 pepit-simulateur --dev config/avions/bae146-jf

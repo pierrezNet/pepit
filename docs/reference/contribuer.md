@@ -23,7 +23,7 @@ bin/            lanceurs : pepit (ligne de commande), pepit-app (dernière page)
                 pepit-cartes, pepit-peripheriques ; pepit-installer (droits matériels, une fois, sudo)
 config/         configuration : matériel, dictionnaire, un dossier par avion
 docs/           ce site (MkDocs Material)
-pepit/app/      l'application : une seule instance, trois pages, icône de la barre du haut
+pepit/app/      l'application : une seule instance, quatre pages, icône de la barre du haut
 pepit/hw/       accès aux cartes et protocoles (hidraw, evdev, serveur IOCP…), concentrateur,
                 périphériques USB et autorisations
 pepit/diag/     bruit, assistants de test des entrées et des sorties
@@ -31,7 +31,7 @@ pepit/logic/    configuration, dictionnaire des fonctions, types de commandes, m
 pepit/langues/  langue de l'interface : tr(), traductions (en.po), glossaire, extracteur
 pepit/sim/      liaison X-Plane (UDP et API web), lancement d'X-Plane
 pepit/gui/      coque de la fenêtre, thème (jetons, feuille de style), briques, galerie,
-                assistant d'assignation, pages Cartes (banc de test) et Périphériques
+                assistant d'assignation, pages Cartes (banc de test), Périphériques et Profil
 pepit/panel/    page Simulateur (le cockpit, écrans, aperçus et mires)
 tests/          tests unitaires et captures réelles
 udev/           règle d'accès aux cartes, assistant d'autorisation et sa règle polkit
@@ -68,12 +68,12 @@ Pour voir une modification d'un coup d'œil, ou refaire les images de la doc :
 
 En une dizaine de secondes, sans matériel ni X-Plane, le script capture :
 
-- **`fenetre`** : les trois pages dans la fenêtre de 1280 × 800, avec le profil `bae146-jf`. Chaque page est prise avec l'assistant replié, puis ouvert avec une réponse d'exemple ;
+- **`fenetre`** : les quatre pages dans la fenêtre de 1280 × 800, avec le profil `bae146-jf`. Chaque page est prise avec l'assistant replié, puis ouvert avec une réponse d'exemple ;
 - **`assistant`** : les trois étapes de l'assistant d'assignation (poussoir sur l'entrée 6, commande du phare anticollision).
 
 Les images sont prises en français et en anglais, en sombre et en clair, et nommées `fenetre-en-clair-cartes-assistant.png`, `assistant-fr-sombre-2-choisir.png`, etc.
 
-**`--doc`** refait les images de la doc à leur place, dans `docs/assets/images/` : la fenêtre, les mires du radar et du CDU, les pages Cartes et Périphériques, l'assistant d'assignation pas à pas et la liste des assignations. Elles sont en français, en thème sombre et réduites. Après un changement d'interface, une commande suffit, puis `git diff --stat docs/assets/images` montre ce qui a changé.
+**`--doc`** refait les images de la doc à leur place, dans `docs/assets/images/` : la fenêtre, les mires du radar et du CDU, les pages Cartes, Périphériques et Profil, l'assistant d'assignation pas à pas et la liste des assignations. Elles sont en français, en thème sombre et réduites. Après un changement d'interface, une commande suffit, puis `git diff --stat docs/assets/images` montre ce qui a changé.
 
 Le script n'écrit rien chez vous, hors de son dossier de sortie : réglages Qt jetables, profils jetables, ports et serveurs remplacés comme dans les tests. Il ne parle pas non plus à un X-Plane lancé à côté : aucun paquet UDP ne part, l'API web n'est ni lue ni écoutée (`tests/test_largeurs.sans_materiel()`, vérifié par un test). Sans `--doc`, les images vont dans `reports/`, que git ne suit pas. `--reduire` passe par Pillow, celui du venv ou à défaut celui du `python3` du système.
 

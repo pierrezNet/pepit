@@ -555,7 +555,7 @@ class Coque(QWidget):
     """Rail, barre du haut, bandeaux, pages, assistant, journal et pied, assemblés."""
 
     PAGES = {"simulateur": N_("Simulateur"), "cartes": N_("Cartes"),
-             "peripheriques": N_("Périphériques")}
+             "peripheriques": N_("Périphériques"), "profil": N_("Profil")}
 
     def __init__(self, reglages, pages=None, parent=None):
         """`reglages` : QSettings de l'application (assistant : actif, ouvert, largeur)."""
