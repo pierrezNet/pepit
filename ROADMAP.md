@@ -5,7 +5,7 @@ pas des promesses : l'ordre peut changer selon vos retours sur le
 [forum](https://avrobb.org/forum/15-pepit). Ce qui est déjà publié est dans
 [CHANGELOG.md](CHANGELOG.md).
 
-Version actuelle : **0.9.4**.
+Version actuelle : **1.0.0**.
 
 ## 0.5 : la fiabilité (faite, 0.5.0)
 
@@ -71,7 +71,7 @@ des fenêtres pour être testée à part.
 - **Les profils YAML et le dictionnaire des fonctions restent en français** : c'est le
   format des fichiers, le même pour tout le monde, pas une question de langue d'affichage.
 
-## 0.9 : l'ergonomie, la préparation de la 1.0 (commencée, 0.9.0)
+## 0.9 : l'ergonomie, la préparation de la 1.0 (faite, 0.9.0 à 1.0.0)
 
 - **Une présentation commune** : une seule fenêtre, mêmes couleurs, mêmes boutons sur
   toutes les pages, en sombre comme en clair ; rien de coupé sur un écran de 1280 × 800.
@@ -80,31 +80,49 @@ des fenêtres pour être testée à part.
   *(fait, 0.9.0)*
 - **Des tests de l'interface**, page par page, et des captures d'écran refaites en une
   commande. *(fait, 0.9.0)*
-- **Le format des profils relu une dernière fois** avant d'être figé.
+- **Le format des profils relu une dernière fois** avant d'être figé : tous les noms en
+  français, les fautes de frappe signalées, et `format: 1` en tête des fichiers. Pepit
+  convertit tout seul les profils existants et garde les originaux. *(fait, 1.0.0)*
 
-## 1.0 : le format des profils garanti
+## 1.0 : le format des profils garanti (faite, 1.0.0)
 
-Une fois la 1.0 publiée, une mise à jour ne vous obligera plus à réécrire vos profils
-(comme l'a fait la 0.4).
+- **Une mise à jour ne vous obligera plus à réécrire vos profils** (comme l'a fait la 0.4) :
+  si leur format change un jour, Pepit les convertit.
+- **Une section `partage:`, facultative, déjà lue** dans les profils : auteur,
+  licence, origine, version. Elle servira au partage de la 1.3.
 
-## Après la 1.0 : un assistant IA, en option
+## 1.1 : un éditeur de profils dans Pepit
 
-Une fois le format des profils garanti, Pepit aura tout ce qu'il faut pour qu'une IA aide
-chacun à paramétrer son cockpit. Sa place est prête depuis la 0.9.0 : le panneau replié à
-droite de la fenêtre.
+- **Écrire son profil sans quitter Pepit** : couleurs, noms proposés pendant la frappe
+  (types de commandes, réglages, fonctions du dictionnaire), erreurs soulignées à leur
+  ligne, et les différences montrées avant d'enregistrer.
+- **Les outils de Pepit ouverts aux IA**, par un serveur MCP, le protocole qui permet à une
+  IA (Claude, par exemple) de se servir d'un programme : reconnaître les cartes et leurs
+  entrées, chercher dans le dictionnaire des fonctions et le catalogue d'X-Plane, vérifier
+  un profil. Il tourne sur votre PC et il est gratuit : si vous avez déjà une IA, vous la
+  branchez dessus.
 
-- **Dire ce que l'on veut, en français** : « le bouton 3 de la TCA allume les phares
-  d'atterrissage », « affiche les volets sur l'écran de la planche ». L'assistant propose
-  les lignes du profil, les explique, et ne les écrit qu'avec votre accord.
-- **Il s'appuie sur ce que Pepit sait déjà faire** : reconnaître les cartes et leurs
-  entrées, chercher dans le dictionnaire des fonctions et le catalogue d'X-Plane, écrire
-  et vérifier les profils. Pepit lui ouvre ces outils par un serveur MCP, le protocole qui
-  permet à une IA (Claude, par exemple) de se servir d'un programme. C'est déjà ainsi que
-  Pepit est développé.
+## 1.2 : un assistant IA, en option
+
+Sa place est prête depuis la 0.9.0 : le panneau replié à droite de la fenêtre.
+
+- **Dire ce que l'on veut, en français ou en anglais** : « le bouton 3 de la TCA allume les
+  phares d'atterrissage », « affiche les volets sur l'écran de la planche ». L'assistant
+  propose les lignes du profil dans l'éditeur, les explique, et ne les écrit qu'avec votre
+  accord.
 - **Pepit reste gratuit et complet sans lui** : l'assistant IA est un service à part, payé
-  en crédits par ceux qui le souhaitent.
+  en crédits par ceux qui le souhaitent, sans abonnement.
 - **Le profil reste un fichier YAML ordinaire**, lisible et modifiable à la main, avec ou
   sans assistant.
+
+## 1.3 : partager entre utilisateurs
+
+- **Publier ce qui sert à d'autres** : les fonctions d'un avion, un cadran, une planche, un
+  écran, une assignation. Tout est privé tant que vous ne dites pas le contraire, et Pepit
+  montre ce qui sera publié.
+- **Parcourir et ajouter à son profil** ce que d'autres ont publié. Le câblage change d'un
+  cockpit à l'autre : pour une assignation, Pepit demande quel bouton utiliser chez vous.
+- **Proposer une amélioration** à l'auteur, qui l'accepte ou non.
 
 ## Plus tard, selon la demande
 

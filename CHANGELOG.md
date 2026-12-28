@@ -3,6 +3,28 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 1.0.0
+
+**Le format des profils est garanti**
+
+- **Une mise à jour ne vous obligera plus à réécrire vos profils.** Si leur format change un
+  jour, Pepit les convertit lui-même.
+- **Les noms des profils sont tous en français**, ceux du dictionnaire des fonctions :
+  `carte`, `commandes`, `type: encodeur`, `commande_on`… Ils mélangeaient jusqu'ici le
+  français et l'anglais. Le dictionnaire, lui, ne change pas.
+- **Vos profils sont convertis au premier lancement**, commentaires et mise en page compris.
+  Les originaux sont gardés dans `config/sauvegardes/avant-format-1/`. Pour revenir à une
+  version précédente de Pepit, recopiez-les à leur place.
+- **Les fautes de frappe sont signalées** : une clé inconnue est refusée, avec sa ligne et le
+  nom le plus proche (« entre » inconnu ; vouliez-vous dire « entree » ?). Pepit l'ignorait
+  ou répondait par un message obscur.
+- **Un profil reçu de quelqu'un d'autre**, écrit pour une ancienne version, se convertit
+  quand on l'ouvre, ou avec `pepit convertir`.
+- **Une section `partage:`, facultative** : auteur, licence, origine et version d'un profil
+  que vous donnez à d'autres.
+- **La documentation** a une page « Changements de format », avec l'ancien et le nouveau nom
+  de chaque réglage, et un lexique français-anglais.
+
 ## 0.9.4
 
 **Un petit écran wifi, sans rien programmer**

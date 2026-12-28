@@ -10,7 +10,7 @@ La logique du cockpit se décrit en YAML : transpondeur, pilote automatique, rad
 
 **Forum (questions, montages, idées) : https://avrobb.org/forum/15-pepit**
 
-**À venir (Pepit sur un mini-PC ou une Raspberry Pi, l'ergonomie, la 1.0…) : [feuille de route](ROADMAP.md)**
+**À venir (un éditeur de profils, un assistant IA en option, le partage entre utilisateurs…) : [feuille de route](ROADMAP.md)**
 
 ## Installation (Ubuntu / Debian)
 
