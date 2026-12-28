@@ -118,4 +118,9 @@ droite de la fenêtre.
   USB devient une carte, ses boutons s'assignent)*
 - **Faire apparaître Pepit depuis le cockpit** : un bouton physique, puis une fenêtre dans
   X-Plane.
+- **Un compas au catalogue des cadrans**, dessiné par Pepit : la même carte écran ESP32
+  montre le compas avec un avion et un autre instrument avec le suivant, selon le profil,
+  sans être reprogrammée.
+- **D'autres petits écrans** pour la carte écran ESP32, à commencer par le rond GC9A01
+  (240 × 240).
 - **Les photos et schémas** de la documentation.
