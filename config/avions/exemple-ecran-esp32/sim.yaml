@@ -2,5 +2,7 @@
 # dessine et envoie l'image. Pour n'importe quel avion : pas de code OACI, ce profil se
 # choisit à la main.
 
+format: 1
+
 sim:
   type: xplane

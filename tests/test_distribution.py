@@ -20,7 +20,7 @@ class TestChemins(unittest.TestCase):
             prog, regl = Path(d, "prog"), Path(d, "Pepit")
             (prog / "config" / "avions" / "exemple" ).mkdir(parents=True)
             (prog / "config" / "avions" / "exemple" / "sim.yaml").write_text("sim: {}\n")
-            (prog / "config" / "materiel.yaml").write_text("cards: {}\n")
+            (prog / "config" / "materiel.yaml").write_text("cartes: {}\n")
             (prog / "config" / "fdbus.yaml").write_text("x: 1\n")      # propre au poste
             copies = chemins.preparer(prog, regl)
             self.assertTrue((regl / "config" / "avions" / "exemple" / "sim.yaml").is_file())

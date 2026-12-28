@@ -2,6 +2,8 @@
 # Les commandes assignées avec l'assistant de la page Cartes vont dans
 # assignations.yaml, à côté ; les cartes sont celles de config/materiel.yaml.
 
+format: 1
+
 sim:
   type: xplane
   avion: C172

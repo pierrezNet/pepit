@@ -5,7 +5,7 @@ plein feu) ; le panneau est décrit rangée par rangée, de haut en bas et de ga
 droite, cases vides comprises :
 
     annonces:
-      type: annunciator_panel
+      type: panneau_annonces
       dataref: thranda/TCAS/AnnLtA      # un élément par voyant
       premier: 1                        # indice du premier voyant dans le tableau
       colonnes: 4

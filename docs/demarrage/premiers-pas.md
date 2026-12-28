@@ -32,9 +32,11 @@ Pour le voyant, ouvrez la partie « Sorties », cochez « Autoriser l'écriture 
 Dans `config/materiel.yaml`, chaque carte est décrite une seule fois, sous un nom de votre choix :
 
 ```yaml
-cards:
+format: 1
+
+cartes:
   io32:
-    product: USB32I04AD     # nom USB affiché par « pepit list »
+    produit: USB32I04AD     # nom USB affiché par « pepit list »
 ```
 
 ## 4. Décrire la pièce
@@ -42,14 +44,16 @@ cards:
 Créez un dossier d'avion, par exemple `config/avions/essai/`, et un fichier `essai.yaml` :
 
 ```yaml
+format: 1
+
 instruments:
   essai:
-    label: Essai
-    card: io32
-    controls:
+    libelle: Essai
+    carte: io32
+    commandes:
       batterie:
-        type: switch
-        input: 12
+        type: interrupteur
+        entree: 12
 ```
 
 Lancez le cockpit sur ce dossier :
@@ -65,9 +69,11 @@ L'instrument « Essai », dans la liste de gauche, montre l'état de l'interrupt
 Ajoutez la liaison X-Plane dans un fichier `sim.yaml` du même dossier :
 
 ```yaml
+format: 1
+
 sim:
   type: xplane
-  host: 127.0.0.1
+  adresse: 127.0.0.1
   port: 49000
   avion: C172      # facultatif : code OACI, pour que Pepit prenne ce profil tout seul
 ```
@@ -76,10 +82,10 @@ Puis dites ce que fait l'interrupteur dans X-Plane :
 
 ```yaml
       batterie:
-        type: switch
-        input: 12
-        command_on: sim/electrical/battery_1_on
-        command_off: sim/electrical/battery_1_off
+        type: interrupteur
+        entree: 12
+        commande_on: sim/electrical/battery_1_on
+        commande_off: sim/electrical/battery_1_off
 ```
 
 Lancez X-Plane, chargez un avion : la page Simulateur passe à « X-Plane : connecté », et l'interrupteur commande la batterie.

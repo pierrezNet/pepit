@@ -10,6 +10,7 @@ pepit listen --port 1-14         # trames brutes, sans rien envoyer
 pepit send --port 1-14 "…"       # envoyer une trame brute (essais)
 pepit fonctions [dossier d'avion] [--filtre hdg]   # dictionnaire des fonctions
 pepit fonctions --verifier           # ses noms comparés à ceux d'X-Plane lancé
+pepit convertir [dossier d'avion]    # mettre des profils au format actuel
 ```
 
 | Commande | Usage |
@@ -22,5 +23,6 @@ pepit fonctions --verifier           # ses noms comparés à ceux d'X-Plane lanc
 | `listen` | Les trames brutes reçues, sans rien envoyer à la carte : l'outil de rétro-ingénierie. |
 | `send` | Envoie une trame brute à une carte (essais de protocole). |
 | `fonctions` | Le [dictionnaire des fonctions](../configuration/dictionnaire.md) : nom, description, branchement, source. |
+| `convertir` | Met vos profils au [format actuel](../configuration/migration.md), originaux gardés. Pepit le fait déjà en s'ouvrant : la commande sert pour un profil reçu, ou un PC sans écran. |
 
 `--port` désigne une carte par son port USB, utile quand plusieurs cartes sont branchées.

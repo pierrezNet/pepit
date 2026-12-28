@@ -5,6 +5,8 @@
 # (glareshield) a son bouton et son triangle de voyant (thranda/TCAS/AnnLtA[n]) ;
 # les modes pilotent le pilote automatique standard d'X-Plane.
 
+format: 1
+
 fonctions:
   # --- Boîtier AP / YD (console centrale arrière)
   pa.engage:

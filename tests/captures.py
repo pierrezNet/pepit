@@ -71,17 +71,17 @@ CLIQUEES = ["sim/fuel/fuel_pumps_off", "sim/fuel/fuel_pumps_on"]   # la dernièr
 ECLAIRAGE = """\
 instruments:
   eclairage:
-    label: Éclairage
-    card: io32
-    controls:
+    libelle: Éclairage
+    carte: io32
+    commandes:
       phares:
-        type: switch
-        input: 12
-        command_on: sim/lights/landing_lights_on
-        command_off: sim/lights/landing_lights_off
+        type: interrupteur
+        entree: 12
+        commande_on: sim/lights/landing_lights_on
+        commande_off: sim/lights/landing_lights_off
       anticollision:
-        type: commands
-        inputs:
+        type: poussoir
+        entrees:
           13: sim/lights/beacon_lights_toggle
 """
 
@@ -195,9 +195,9 @@ def assistant_assignation(app, capter, prefixe, dossier):
     profil = os.path.join(dossier, "c172-perso")
     os.makedirs(profil, exist_ok=True)
     with open(os.path.join(profil, "sim.yaml"), "w") as f:
-        yaml.safe_dump({"sim": {"type": "xplane", "host": "127.0.0.1", "port": 49000}}, f)
+        yaml.safe_dump({"sim": {"type": "xplane", "adresse": "127.0.0.1", "port": 49000}}, f)
     with open(os.path.join(profil, "materiel.yaml"), "w") as f:
-        yaml.safe_dump({"cards": {"io32": {"product": "USB32I04AD"}}}, f)
+        yaml.safe_dump({"cartes": {"io32": {"produit": "USB32I04AD"}}}, f)
     exemples = Factice(os.path.join(dossier, "exemples-assignation"))
     os.makedirs(exemples.dossier, exist_ok=True)
     ctx = Contexte(profil)
@@ -260,10 +260,10 @@ def _profil_c172(dossier):
     profil = os.path.join(dossier, "c172")
     os.makedirs(profil, exist_ok=True)
     with open(os.path.join(profil, "sim.yaml"), "w") as f:
-        yaml.safe_dump({"sim": {"type": "xplane", "avion": "C172", "host": "127.0.0.1",
+        yaml.safe_dump({"sim": {"type": "xplane", "avion": "C172", "adresse": "127.0.0.1",
                                 "port": 49000}}, f)
     with open(os.path.join(profil, "materiel.yaml"), "w") as f:
-        yaml.safe_dump({"cards": {"io32": {"product": "USB32I04AD"}}}, f)
+        yaml.safe_dump({"cartes": {"io32": {"produit": "USB32I04AD"}}}, f)
     with open(os.path.join(profil, "eclairage.yaml"), "w", encoding="utf-8") as f:
         f.write(ECLAIRAGE)
     return profil

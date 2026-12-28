@@ -123,7 +123,7 @@ class TestChoix(unittest.TestCase):
         self.assertEqual(c.host, "192.168.1.99")
 
     def test_profil_127_ne_bloque_pas_la_balise(self):
-        # les exemples écrivent « host: 127.0.0.1 » : ce n'est pas un choix délibéré
+        # les exemples écrivent « adresse: 127.0.0.1 » : ce n'est pas un choix délibéré
         c = choisir(AUTO, [annonce("192.168.1.20")], profil=("127.0.0.1", 49000), locales=ICI)
         self.assertEqual(c.host, "192.168.1.20")
 

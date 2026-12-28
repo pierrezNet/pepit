@@ -37,18 +37,18 @@ fonctions:
 | `commande_on`, `commande_off` | commands of a switch, one for each direction |
 | `bascule` | single command that toggles a state |
 | `etat`, `etat_on` | dataref of the state and its "ON" value, to correct a switch driven by up / down commands |
-| `echelle` | factor applied to the value; a display (`lcd_text`) applies it automatically (kHz → MHz) |
+| `echelle` | factor applied to the value; a display (`ecran_lcd`) applies it automatically (kHz → MHz) |
 | `commande_plus`, `commande_moins` | the two commands of a knob: clockwise, counter-clockwise (`fonction:` on an encoder: one command per detent) |
 | `acceleration` | `true`: the knob speeds up when you turn it fast (heading, altitude); absent: one detent, one command (frequencies) |
 | `description`, `unite`, `verifie` | documentation, ignored by the engine |
 
 ## Using a function in a profile { #citer-une-fonction-dans-un-profil }
 
-**All the wiring of a control**, with `fonction:`: its parameters (`dataref`, `dataref_values`, `command_on`…) come from the dictionary, except those the control gives itself.
+**All the wiring of a control**, with `fonction:`: its parameters (`dataref`, `valeurs`, `commande_on`…) come from the dictionary, except those the control gives itself.
 
 ```yaml
       mode:
-        type: selector
+        type: selecteur
         positions: {"ON": 12, STBY: 13}
         fonction: transpondeur.mode
 ```
@@ -57,17 +57,17 @@ fonctions:
 
 ```yaml
       boutons:
-        type: commands
-        inputs:
+        type: poussoir
+        entrees:
           25: pa.mode.hdg              # HDG SEL push button of the MCP
       voyants:
-        type: sim_leds
+        type: voyant
         leds:
           HDG SEL: pa.mode.hdg.voyant
       disengage:
-        type: switch
-        input: 14
-        command_on: pa.deconnexion
+        type: interrupteur
+        entree: 14
+        commande_on: pa.deconnexion
 ```
 
 A name that contains `/` is a real dataref or a real command, kept as it is: profiles written without the dictionary still work. An unknown name is rejected at load time, with the closest names ("did you mean pa.mode.hdg?").

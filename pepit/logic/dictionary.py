@@ -142,7 +142,7 @@ class Dictionary:
             entry = self.entry(function, where)
             if "commande" in entry and not set(entry) & set(FIELD_TO_PARAM):
                 raise DictionaryError(tr("{ou} : fonction « {fonction} » est une simple"
-                                         " commande : la citer dans un poussoir ou command_on")
+                                         " commande : la citer dans un poussoir ou commande_on")
                                       .format(ou=where, fonction=function))
             for field, param in FIELD_TO_PARAM.items():
                 if field in entry and param not in spec:

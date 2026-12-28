@@ -2,9 +2,11 @@
 # Ce fichier est propre à ce dossier (Pepit prend le materiel.yaml le plus proche) : il ne
 # touche pas à config/materiel.yaml.
 
-cards:
+format: 1
+
+cartes:
   boite_radio:
-    product: IOCP-USB         # protocole IOCP de SIOC, par le câble USB (Arduino sans wifi)
+    produit: IOCP-USB         # protocole IOCP de SIOC, par le câble USB (Arduino sans wifi)
     usb: 1a86:7523            # VID:PID de la puce USB du Nano (CH340 ; un Nano d'origine :
                               # 0403:6001, FTDI). La page Périphériques l'affiche.
     vitesse: 115200           # bauds, comme dans le programme de la carte

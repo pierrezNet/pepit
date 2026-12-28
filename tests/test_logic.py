@@ -101,7 +101,7 @@ class TestConfigErrors(unittest.TestCase):
     def test_tab_is_reported_with_line(self):
         import tempfile
         with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as f:
-            f.write("cards:\n  mcp:\n\tproduct: IOCard-MCP\n")
+            f.write("cartes:\n  mcp:\n\tproduit: IOCard-MCP\n")
         with self.assertRaisesRegex(config.ConfigError, "ligne 3 : tabulation"):
             config.load(f.name)
         os.unlink(f.name)

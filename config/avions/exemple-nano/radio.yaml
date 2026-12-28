@@ -2,13 +2,15 @@
 # Les encodeurs et le bouton sont dans assignations.yaml, le fichier de l'assistant
 # « Assigner » de la page Cartes : on peut les réassigner pour un autre câblage.
 
+format: 1
+
 instruments:
   radio:
-    label: Radio COM1 (écran du Nano)
-    card: nano
-    controls:
+    libelle: Radio COM1 (écran du Nano)
+    carte: nano
+    commandes:
       ecran:
-        type: lcd_text
+        type: ecran_lcd
         lignes:
           - "Active   Standby"
           - "{actif:7.3f}↔ {attente:7.3f}"

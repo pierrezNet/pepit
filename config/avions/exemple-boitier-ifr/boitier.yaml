@@ -12,11 +12,13 @@
 # Le boîtier se décrit mode par mode (type: boitier) ; les deux boutons du PA, qui ne sont
 # pas des poussoirs d'encodeur, sont ajoutés à part, avec « mode: pa ».
 
+format: 1
+
 instruments:
   ifr:
-    label: Boîtier IFR (COM, ILS, PA)
-    card: ifr
-    controls:
+    libelle: Boîtier IFR (COM, ILS, PA)
+    carte: ifr
+    commandes:
       boitier:
         type: boitier
         encodeurs:
@@ -25,21 +27,21 @@ instruments:
           enc3: [8, 9, 10]
         modes:                          # le premier : COM1 au démarrage
           com1:
-            enc1: {push: suivant}
-            enc2: {turn: radio.com1.mhz}
-            enc3: {turn: radio.com1.khz, push: radio.com1.echange}
+            enc1: {pousser: suivant}
+            enc2: {tourner: radio.com1.mhz}
+            enc3: {tourner: radio.com1.khz, pousser: radio.com1.echange}
           com2:
-            enc1: {push: suivant}
-            enc2: {turn: radio.com2.mhz}
-            enc3: {turn: radio.com2.khz, push: radio.com2.echange}
+            enc1: {pousser: suivant}
+            enc2: {tourner: radio.com2.mhz}
+            enc3: {tourner: radio.com2.khz, pousser: radio.com2.echange}
           ils:
-            enc1: {turn: nav1.course.molette, push: suivant}
-            enc2: {turn: radio.nav1.mhz}
-            enc3: {turn: radio.nav1.khz, push: radio.nav1.echange}
+            enc1: {tourner: nav1.course.molette, pousser: suivant}
+            enc2: {tourner: radio.nav1.mhz}
+            enc3: {tourner: radio.nav1.khz, pousser: radio.nav1.echange}
           pa:
-            enc1: {turn: pa.vitesse.molette, push: suivant}
-            enc2: {turn: pa.cap.molette, push: pa.cap.synchro}
-            enc3: {turn: pa.altitude.molette, push: pa.engager}
+            enc1: {tourner: pa.vitesse.molette, pousser: suivant}
+            enc2: {tourner: pa.cap.molette, pousser: pa.cap.synchro}
+            enc3: {tourner: pa.altitude.molette, pousser: pa.engager}
         ecran:                        # les lignes de chaque mode
           com1: ["COM1  Act  Stby", "{com1:7.3f}↔{com1_stby:7.3f}"]
           com2: ["COM2  Act  Stby", "{com2:7.3f}↔{com2_stby:7.3f}"]
@@ -59,8 +61,8 @@ instruments:
 
       # deux boutons qui ne servent qu'en mode PA (la forme détaillée, à côté du boîtier)
       boutons_pa:
-        type: commands
+        type: poussoir
         mode: pa
-        inputs:
+        entrees:
           11: sim/autopilot/heading           # HDG
           12: sim/autopilot/approach          # APR

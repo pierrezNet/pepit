@@ -95,9 +95,9 @@ class TestFenetre(unittest.TestCase):
         self.dossier = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.dossier)
         with open(os.path.join(self.dossier, "sim.yaml"), "w") as f:
-            yaml.safe_dump({"sim": {"type": "xplane", "host": "127.0.0.1", "port": 49000}}, f)
+            yaml.safe_dump({"sim": {"type": "xplane", "adresse": "127.0.0.1", "port": 49000}}, f)
         with open(os.path.join(self.dossier, "materiel.yaml"), "w") as f:
-            yaml.safe_dump({"cards": {"io32": {"product": "USB32I04AD"}}}, f)
+            yaml.safe_dump({"cartes": {"io32": {"produit": "USB32I04AD"}}}, f)
         liste = ([{"name": "sim/lights/beacon_lights_toggle",
                    "description": "Beacon lights toggle."}], [])
         patch = mock.patch("pepit.sim.xplane_catalog.lister", return_value=liste)
@@ -161,9 +161,9 @@ class TestMiseEnPage(unittest.TestCase):
         self.dossier = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.dossier)
         with open(os.path.join(self.dossier, "sim.yaml"), "w") as f:
-            yaml.safe_dump({"sim": {"type": "xplane", "host": "127.0.0.1", "port": 49000}}, f)
+            yaml.safe_dump({"sim": {"type": "xplane", "adresse": "127.0.0.1", "port": 49000}}, f)
         with open(os.path.join(self.dossier, "materiel.yaml"), "w") as f:
-            yaml.safe_dump({"cards": {"io32": {"product": "USB32I04AD"}}}, f)
+            yaml.safe_dump({"cartes": {"io32": {"produit": "USB32I04AD"}}}, f)
         liste = ([{"name": "sim/lights/beacon_lights_toggle",
                    "description": "Beacon lights toggle."}], [])
         patch = mock.patch("pepit.sim.xplane_catalog.lister", return_value=liste)

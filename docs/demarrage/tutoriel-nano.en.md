@@ -80,7 +80,7 @@ Start X-Plane with an aircraft that has a standard COM1 radio (the Cessna 172, f
 If your encoders are on other pins, or to give encoder 3 a job, keep the `ma-radio` profile loaded in the Simulator page, then, in the Cards page, click **"Assign a control…"**:
 
 1. **Turn the encoder** a few detents **clockwise**. Pepit writes "encoder on inputs 2 and 3". Next.
-2. **Type `com1 fine`**, choose `sim/radios/stby_com1_fine_up_833`. The assignment wizard fills in the command for the other direction (`…_down_833`) and "4 (KY-040 module)" changes per detent. Next.
+2. **Type `com1 fin`**, choose `sim/radios/stby_com1_fine_up_833`. The assignment wizard fills in the command for the other direction (`…_down_833`) and "4 (KY-040 module)" changes per detent. Next.
 3. **Save.** The control works right away. "Assign another control" for the next one.
 
 For the button: press it, choose `sim/radios/com1_standy_flip` (sic: "standy" in X-Plane), save.
@@ -97,7 +97,7 @@ The screen is described in `~/Pepit/config/avions/ma-radio/radio.yaml`:
           - "{actif:7.3f}↔ {attente:7.3f}"
 ```
 
-Each line (`lignes`) is a template: `{actif:7.3f}` shows the value `actif` on 7 characters with 3 decimals. The values come from X-Plane datarefs, under `valeurs` (values). After a change, Pepit rereads the file by itself. All the options: [`lcd_text`](../configuration/types.md#ecran-lcd-dun-nano-pepit-lcd_text).
+Each line (`lignes`) is a template: `{actif:7.3f}` shows the value `actif` on 7 characters with 3 decimals. The values come from X-Plane datarefs, under `valeurs` (values). After a change, Pepit rereads the file by itself. All the options: [`ecran_lcd`](../configuration/types.md#ecran-lcd-dun-nano-pepit-ecran_lcd).
 
 ## If it doesn't work { #si-ca-ne-marche-pas }
 

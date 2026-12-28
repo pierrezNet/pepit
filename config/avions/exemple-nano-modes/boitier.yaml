@@ -6,11 +6,13 @@
 # sur D8, D9 (D10) ; écran I2C sur A4, A5 ; LED sur A1, A2, A3. Pour un autre câblage,
 # changez les numéros sous « encodeurs ».
 
+format: 1
+
 instruments:
   boitier:
-    label: Boîtier radio / pilote
-    card: boitier
-    controls:
+    libelle: Boîtier radio / pilote
+    carte: boitier
+    commandes:
       boitier:
         type: boitier
         encodeurs:                    # deux contacts, puis le poussoir
@@ -19,17 +21,17 @@ instruments:
           enc3: [8, 9, 10]
         modes:                        # le premier : le mode au démarrage
           radio:
-            enc1: {push: {mode: nav1}}
-            enc2: {turn: radio.com1.mhz, push: {mode: pilote}}
-            enc3: {turn: radio.com1.khz, push: radio.com1.echange}
+            enc1: {pousser: {mode: nav1}}
+            enc2: {tourner: radio.com1.mhz, pousser: {mode: pilote}}
+            enc3: {tourner: radio.com1.khz, pousser: radio.com1.echange}
           pilote:
-            enc1: {turn: pa.vitesse.molette, push: {mode: nav1}}
-            enc2: {turn: pa.cap.molette}
-            enc3: {turn: pa.altitude.molette, push: {mode: radio}}
+            enc1: {tourner: pa.vitesse.molette, pousser: {mode: nav1}}
+            enc2: {tourner: pa.cap.molette}
+            enc3: {tourner: pa.altitude.molette, pousser: {mode: radio}}
           nav1:
-            enc1: {push: {mode: radio}}
-            enc2: {turn: nav1.course.molette}
-            enc3: {turn: radio.nav1.khz, push: radio.nav1.echange}
+            enc1: {pousser: {mode: radio}}
+            enc2: {tourner: nav1.course.molette}
+            enc3: {tourner: radio.nav1.khz, pousser: radio.nav1.echange}
         ecran:                        # les lignes de chaque mode
           radio: ["COM1  Act  Stby", "{act:7.3f}↔{stby:7.3f}"]
           pilote: ["VIT  CAP   ALT", "{vit:3.0f}  {cap:03.0f} {alt:5.0f}"]

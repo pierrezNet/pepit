@@ -6,7 +6,7 @@ Le réglage appartient à la machine (pas au profil, qui se partage) :
 - « local » : toujours cette machine ;
 - une adresse (« 192.168.1.20 », « pc-jeu », « 192.168.1.20:49001 ») : toujours celle-là.
 
-Un profil qui écrit « host: » dans son sim.yaml l'emporte sur la balise, sauf s'il
+Un profil qui écrit « adresse: » dans son sim.yaml l'emporte sur la balise, sauf s'il
 désigne cette machine (127.0.0.1, la valeur des exemples) : c'est alors la valeur par défaut.
 
 Pourquoi « 127.0.0.1 » quand X-Plane est sur cette machine, même trouvé par sa balise :

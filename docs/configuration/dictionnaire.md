@@ -37,18 +37,18 @@ fonctions:
 | `commande_on`, `commande_off` | commandes d'un interrupteur, dans chaque sens |
 | `bascule` | commande unique qui inverse un état |
 | `etat`, `etat_on` | dataref de l'état et sa valeur « ON », pour corriger un interrupteur à commandes haut / bas |
-| `echelle` | facteur appliqué à la valeur ; un écran (`lcd_text`) l'applique d'office (kHz → MHz) |
+| `echelle` | facteur appliqué à la valeur ; un écran (`ecran_lcd`) l'applique d'office (kHz → MHz) |
 | `commande_plus`, `commande_moins` | les deux commandes d'une molette : sens horaire, sens inverse (`fonction:` sur un encodeur : une commande par cran) |
 | `acceleration` | `true` : la molette accélère quand on tourne vite (cap, altitude) ; absent : un cran, une commande (fréquences) |
 | `description`, `unite`, `verifie` | documentation, ignorée par le moteur |
 
 ## Citer une fonction dans un profil
 
-**Tout le branchement d'une commande**, avec `fonction:` : ses paramètres (`dataref`, `dataref_values`, `command_on`…) viennent du dictionnaire, sauf ceux que la commande donne elle-même.
+**Tout le branchement d'une commande**, avec `fonction:` : ses paramètres (`dataref`, `valeurs`, `commande_on`…) viennent du dictionnaire, sauf ceux que la commande donne elle-même.
 
 ```yaml
       mode:
-        type: selector
+        type: selecteur
         positions: {"ON": 12, STBY: 13}
         fonction: transpondeur.mode
 ```
@@ -57,17 +57,17 @@ fonctions:
 
 ```yaml
       boutons:
-        type: commands
-        inputs:
+        type: poussoir
+        entrees:
           25: pa.mode.hdg              # poussoir HDG SEL du MCP
       voyants:
-        type: sim_leds
+        type: voyant
         leds:
           HDG SEL: pa.mode.hdg.voyant
       disengage:
-        type: switch
-        input: 14
-        command_on: pa.deconnexion
+        type: interrupteur
+        entree: 14
+        commande_on: pa.deconnexion
 ```
 
 Un nom qui contient `/` est un vrai dataref ou une vraie commande, gardé tel quel : les profils écrits sans le dictionnaire fonctionnent toujours. Un nom inconnu est refusé au chargement, avec les noms proches (« vouliez-vous pa.mode.hdg ? »).

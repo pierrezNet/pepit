@@ -32,41 +32,41 @@ If your wiring is different, this is the only place to change. The Cards page sh
 ```yaml
 modes:
   radio:
-    enc2: {turn: radio.com1.mhz, push: {mode: pilote}}
-    enc3: {turn: radio.com1.khz, push: radio.com1.echange}
+    enc2: {tourner: radio.com1.mhz, pousser: {mode: pilote}}
+    enc3: {tourner: radio.com1.khz, pousser: radio.com1.echange}
   pilote:
-    enc1: {turn: pa.vitesse.molette}
-    enc2: {turn: pa.cap.molette}
-    enc3: {turn: pa.altitude.molette, push: {mode: radio}}
+    enc1: {tourner: pa.vitesse.molette}
+    enc2: {tourner: pa.cap.molette}
+    enc3: {tourner: pa.altitude.molette, pousser: {mode: radio}}
 ```
 
-For each mode, each encoder in use says what it does when you **turn** it (`turn`) and when you **press** it (`push`). An encoder missing from a mode does nothing in that mode (enc1 in radio mode).
+For each mode, each encoder in use says what it does when you **turn** it (`tourner`) and when you **press** it (`pousser`). An encoder missing from a mode does nothing in that mode (enc1 in radio mode).
 
 The names (`radio.com1.mhz`, `pa.cap.molette`…) come from the [function dictionary](../configuration/dictionnaire.md), the same vocabulary as everywhere else in Pepit: knobs (`molette`) for the COM1, COM2 and NAV1 frequencies, the NAV1 course, the autopilot speed, heading, altitude and vertical speed, and the altimeter setting; [the list](../configuration/types.md#boitier-a-modes-boitier). `pepit fonctions --filtre molette` lists them too. For anything else, write the X-Plane commands themselves:
 
 ```yaml
-    enc1: {turn: [sim/radios/obs2_up, sim/radios/obs2_down],
-           push: sim/autopilot/heading_sync}
+    enc1: {tourner: [sim/radios/obs2_up, sim/radios/obs2_down],
+           pousser: sim/autopilot/heading_sync}
 ```
 
-`turn` takes two commands (clockwise, then counter-clockwise); `push` takes one command, or a list of commands sent in order.
+`tourner` takes two commands (clockwise, then counter-clockwise); `pousser` takes one command, or a list of commands sent in order.
 
-**Turning fast speeds things up** for heading, altitude, speed, course and altimeter setting: when the detents come in quick succession, each one sends the command 3 times, then 10 times (from 3,000 to 10,000 ft in a few turns). Frequencies always move one step per detent. To change this on one encoder: `enc2: {turn: ap_heading, accel: false}`.
+**Turning fast speeds things up** for heading, altitude, speed, course and altimeter setting: when the detents come in quick succession, each one sends the command 3 times, then 10 times (from 3,000 to 10,000 ft in a few turns). Frequencies always move one step per detent. To change this on one encoder: `enc2: {tourner: ap_heading, acceleration: false}`.
 
 ## 4. Switch from one mode to another { #4-passer-dun-mode-a-lautre }
 
 This is the heart of the box:
 
-- **`push: {mode: pilote}`**: pressing this push button switches to the `pilote` mode. In the example, enc2's push button goes from radio to autopilot, and enc3's goes back from autopilot to radio.
-- **`push: suivant`** (next): goes to the next mode, in the order of the list, and back to the first one after the last. With `push: suivant` on the same push button in every mode, a single button cycles through the modes.
+- **`pousser: {mode: pilote}`**: pressing this push button switches to the `pilote` mode. In the example, enc2's push button goes from radio to autopilot, and enc3's goes back from autopilot to radio.
+- **`pousser: suivant`** (next): goes to the next mode, in the order of the list, and back to the first one after the last. With `pousser: suivant` on the same push button in every mode, a single button cycles through the modes.
 - **The first mode in the list is the start-up mode.**
 - A push button that changes mode does nothing else in that mode. The same push button can have another job in another mode: enc3's swaps the frequencies in radio mode, and goes back to radio from autopilot mode.
 - **When the mode changes**, the encoders of the mode you leave go quiet, and those of the new mode take over. An encoder turned while it wasn't in use doesn't jump when it comes back.
 - **To try it without the box**, the Simulator page shows the current mode, with one button per mode (under "Virtual controls").
 
-Adding a third mode means adding a block under `modes:` and a `push: {mode: …}` to get there (and one to come back); the example has a `nav1` mode.
+Adding a third mode means adding a block under `modes:` and a `pousser: {mode: …}` to get there (and one to come back); the example has a `nav1` mode.
 
-**Another, more complete example**: the `exemple-boitier-ifr` profile, in the style of an Octavi IFR-1. Four modes (COM1, COM2, ILS, autopilot), encoder 1's push button cycles through them (`push: suivant`), encoder 1 also sets the ILS course or the autopilot speed, two HDG and APR buttons only work in autopilot mode, and there is one LED per mode. It is in the profile list of the Simulator page, under "Examples".
+**Another, more complete example**: the `exemple-boitier-ifr` profile, in the style of an Octavi IFR-1. Four modes (COM1, COM2, ILS, autopilot), encoder 1's push button cycles through them (`pousser: suivant`), encoder 1 also sets the ILS course or the autopilot speed, two HDG and APR buttons only work in autopilot mode, and there is one LED per mode. It is in the profile list of the Simulator page, under "Examples".
 
 ## 5. The screen follows the mode { #5-lecran-suit-le-mode }
 

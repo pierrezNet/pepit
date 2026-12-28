@@ -102,6 +102,12 @@ msgid "Carte Arduino reconnue (programme générique Pepit) : voir la page Carte
 msgstr "Arduino card detected (generic Pepit firmware): see the Cards page."
 
 #: pepit/app/main.py
+msgid "{n} fichier de profil mis au format actuel. L'original est gardé dans config/sauvegardes."
+msgid_plural "{n} fichiers de profil mis au format actuel. Les originaux sont gardés dans config/sauvegardes."
+msgstr[0] "{n} profile file brought to the current format. The original is kept in config/sauvegardes."
+msgstr[1] "{n} profile files brought to the current format. The originals are kept in config/sauvegardes."
+
+#: pepit/app/main.py
 msgid "Accès refusé : {cartes}. Voir la page Périphériques."
 msgstr "Access denied: {cartes}. See the Devices page."
 
@@ -300,6 +306,26 @@ msgid "aucun cadran ne correspond"
 msgstr "no dial matches"
 
 #: pepit/cli.py
+msgid "{chemin} : introuvable"
+msgstr "{chemin}: not found"
+
+#: pepit/cli.py
+msgid "converti : {fichier}"
+msgstr "converted: {fichier}"
+
+#: pepit/cli.py
+msgid "laissé tel quel : {fichier} ({raison})"
+msgstr "left as is: {fichier} ({raison})"
+
+#: pepit/cli.py
+msgid "Les originaux sont gardés dans un dossier « sauvegardes »."
+msgstr "The originals are kept in a “sauvegardes” folder."
+
+#: pepit/cli.py
+msgid "Tout est déjà au format actuel."
+msgstr "Everything is already in the current format."
+
+#: pepit/cli.py
 msgid "Cartes de home cockpit sous Linux"
 msgstr "Home cockpit cards on Linux"
 
@@ -442,6 +468,14 @@ msgstr "one SVG per dial (actual size, in mm): a starting point in Inkscape"
 #: pepit/cli.py
 msgid "pixels par mm des images (défaut 8)"
 msgstr "pixels per mm of the images (default 8)"
+
+#: pepit/cli.py
+msgid "mettre des profils au format actuel"
+msgstr "bring profiles to the current format"
+
+#: pepit/cli.py
+msgid "dossier d'avion ou fichier (défaut : tous vos profils)"
+msgstr "aircraft folder or file (default: all your profiles)"
 
 #: pepit/diag/input_check.py
 msgid "Muettes"
@@ -3044,8 +3078,8 @@ msgid "Téléversement…"
 msgstr "Uploading…"
 
 #: pepit/gui/programmer_dialog.py
-msgid "Il reste à la déclarer dans un profil (« product: PEPIT-ECRAN »). Pour l'essayer tout de suite : le profil « exemple-ecran-esp32 », page Simulateur."
-msgstr "It still has to be declared in a profile (“product: PEPIT-ECRAN”). To try it right away: the “exemple-ecran-esp32” profile, Simulator page."
+msgid "Il reste à la déclarer dans un profil (« produit: PEPIT-ECRAN »). Pour l'essayer tout de suite : le profil « exemple-ecran-esp32 », page Simulateur."
+msgstr "It still has to be declared in a profile (“produit: PEPIT-ECRAN”). To try it right away: the “exemple-ecran-esp32” profile, Simulator page."
 
 #: pepit/gui/programmer_dialog.py
 msgid "Impossible de lancer la commande : {err}"
@@ -3754,20 +3788,20 @@ msgid "D'après la commande actionnée ({commande}), je suggère :"
 msgstr "Based on the control you operated ({commande}), I suggest:"
 
 #: pepit/logic/boitier.py
-msgid "{ou}.turn : une molette du dictionnaire (radio.com1.mhz, pa.cap.molette…) ou deux commandes [sens horaire, sens inverse]"
-msgstr "{ou}.turn: a knob from the dictionary (radio.com1.mhz, pa.cap.molette…) or two commands [clockwise, counterclockwise]"
+msgid "{ou}.tourner : une molette du dictionnaire (radio.com1.mhz, pa.cap.molette…) ou deux commandes [sens horaire, sens inverse]"
+msgstr "{ou}.tourner: a knob from the dictionary (radio.com1.mhz, pa.cap.molette…) or two commands [clockwise, counterclockwise]"
 
 #: pepit/logic/boitier.py
-msgid "{ou}.push : une commande (du dictionnaire ou d'X-Plane), une liste de commandes, {{mode: …}} ou « suivant »"
-msgstr "{ou}.push: a command (from the dictionary or X-Plane), a list of commands, {{mode: …}} or “suivant”"
+msgid "{ou}.pousser : une commande (du dictionnaire ou d'X-Plane), une liste de commandes, {{mode: …}} ou « suivant »"
+msgstr "{ou}.pousser: a command (from the dictionary or X-Plane), a list of commands, {{mode: …}} or “suivant”"
 
 #: pepit/logic/boitier.py
 msgid "{nom}.encodeurs : chaque encodeur et ses entrées (enc1: [2, 3, 4])"
 msgstr "{nom}.encodeurs: each encoder and its inputs (enc1: [2, 3, 4])"
 
 #: pepit/logic/boitier.py
-msgid "{nom}.modes : au moins un mode (radio: {{enc2: {{turn: radio.com1.mhz}}}})"
-msgstr "{nom}.modes: at least one mode (radio: {{enc2: {{turn: radio.com1.mhz}}}})"
+msgid "{nom}.modes : au moins un mode (radio: {{enc2: {{tourner: radio.com1.mhz}}}})"
+msgstr "{nom}.modes: at least one mode (radio: {{enc2: {{tourner: radio.com1.mhz}}}})"
 
 #: pepit/logic/boitier.py
 msgid "{nom}.encodeurs.{encodeur} : deux contacts, puis le poussoir s'il y en a un ([2, 3, 4])"
@@ -3778,20 +3812,20 @@ msgid "{ou} : encodeur inconnu (encodeurs : {encodeurs})"
 msgstr "{ou}: unknown encoder (encoders: {encodeurs})"
 
 #: pepit/logic/boitier.py
-msgid "{ou} : « turn » (tourner) et/ou « push » (appuyer), et « accel » (accélération)"
-msgstr "{ou}: “turn” and/or “push”, and “accel” (acceleration)"
+msgid "{ou} : « tourner » et/ou « pousser », et « acceleration »"
+msgstr "{ou}: “tourner” (turn) and/or “pousser” (push), and “acceleration”"
 
 #: pepit/logic/boitier.py
-msgid "{ou}.push : l'encodeur {encodeur} n'a pas de poussoir"
-msgstr "{ou}.push: encoder {encodeur} has no push button"
+msgid "{ou}.pousser : l'encodeur {encodeur} n'a pas de poussoir"
+msgstr "{ou}.pousser: encoder {encodeur} has no push button"
 
 #: pepit/logic/boitier.py
-msgid "{ou}.push : mode inconnu {mode} (modes : {modes}, ou « suivant »)"
-msgstr "{ou}.push: unknown mode {mode} (modes: {modes}, or “suivant”)"
+msgid "{ou}.pousser : mode inconnu {mode} (modes : {modes}, ou « suivant »)"
+msgstr "{ou}.pousser: unknown mode {mode} (modes: {modes}, or “suivant”)"
 
 #: pepit/logic/boitier.py
-msgid "{nom} : aucun « push: {{mode: …}} » pour changer de mode"
-msgstr "{nom}: no “push: {{mode: …}}” to change mode"
+msgid "{nom} : aucun « pousser: {{mode: …}} » pour changer de mode"
+msgstr "{nom}: no “pousser: {{mode: …}}” to change mode"
 
 #: pepit/logic/boitier.py
 msgid "{nom} : un seul mode, rien à changer"
@@ -4198,8 +4232,8 @@ msgid "Page d'essai BAe 146"
 msgstr "BAe 146 test page"
 
 #: pepit/logic/cdu_screen.py
-msgid "{nom} : side 1 (commandant) ou 2 (copilote)"
-msgstr "{nom}: side 1 (captain) or 2 (first officer)"
+msgid "{nom} : cote 1 (commandant) ou 2 (copilote)"
+msgstr "{nom}: cote 1 (captain) or 2 (first officer)"
 
 #: pepit/logic/cdu_screen.py pepit/logic/ufmc_screen.py
 msgid "(écran vide)"
@@ -4226,8 +4260,12 @@ msgid "{fichier} : YAML invalide ({probleme})"
 msgstr "{fichier}: invalid YAML ({probleme})"
 
 #: pepit/logic/config.py
-msgid "{fichier} : le fichier doit contenir des sections (cards, instruments…)"
-msgstr "{fichier}: the file must contain sections (cards, instruments…)"
+msgid "{fichier} : le fichier doit contenir des sections (cartes, instruments…)"
+msgstr "{fichier}: the file must contain sections (cartes, instruments…)"
+
+#: pepit/logic/config.py
+msgid ". Profil d'une ancienne version ? « pepit convertir {fichier} » le met à jour."
+msgstr ". A profile from an older version? “pepit convertir {fichier}” updates it."
 
 #: pepit/logic/config.py
 msgid "{dossier} : aucun {fichier} dans ce dossier ni au-dessus"
@@ -4236,10 +4274,6 @@ msgstr "{dossier}: no {fichier} in this folder or above"
 #: pepit/logic/config.py
 msgid "{dossier} : aucun fichier .yaml d'instruments"
 msgstr "{dossier}: no instrument .yaml file"
-
-#: pepit/logic/config.py
-msgid "{fichier} : section inconnue « {section} »"
-msgstr "{fichier}: unknown section “{section}”"
 
 #: pepit/logic/config.py
 msgid "{fichier} : instrument « {instrument} » déjà défini dans un autre fichier"
@@ -4282,12 +4316,12 @@ msgid "carte {carte} : programme {programme} inconnu (connus : {connus})"
 msgstr "card {carte}: unknown program {programme} (known: {connus})"
 
 #: pepit/logic/config.py
-msgid "instrument {instrument} : carte {carte} non déclarée. Cartes déclarées : {declarees} (section « cards » de {fichier}). Le nom après « card: » doit être l'une d'elles."
-msgstr "instrument {instrument}: card {carte} not declared. Declared cards: {declarees} (“cards” section of {fichier}). The name after “card:” must be one of them."
+msgid "instrument {instrument} : carte {carte} non déclarée. Cartes déclarées : {declarees} (section « cartes » de {fichier}). Le nom après « carte: » doit être l'une d'elles."
+msgstr "instrument {instrument}: card {carte} not declared. Declared cards: {declarees} (“cartes” section of {fichier}). The name after “carte:” must be one of them."
 
 #: pepit/logic/config.py
-msgid "instrument {instrument} : carte {carte} non déclarée. Cartes déclarées : {declarees}. Le nom après « card: » doit être l'une d'elles."
-msgstr "instrument {instrument}: card {carte} not declared. Declared cards: {declarees}. The name after “card:” must be one of them."
+msgid "instrument {instrument} : carte {carte} non déclarée. Cartes déclarées : {declarees}. Le nom après « carte: » doit être l'une d'elles."
+msgstr "instrument {instrument}: card {carte} not declared. Declared cards: {declarees}. The name after “carte:” must be one of them."
 
 #: pepit/logic/config.py
 msgid "{commande} : afficheur {nom} inconnu sur cette carte (connus : {connus})"
@@ -4314,16 +4348,16 @@ msgid "{commande} : une jauge demande la carte EFDE FDBUS"
 msgstr "{commande}: a gauge needs the EFDE FDBUS card"
 
 #: pepit/logic/config.py
-msgid "{commande} : {type} se dessine sur un écran du PC (carte « product: ECRAN »), une tablette (« product: WEB ») ou une carte ESP32 (« product: PEPIT-ECRAN »)"
-msgstr "{commande}: {type} is drawn on a PC screen (“product: ECRAN” card), a tablet (“product: WEB”) or an ESP32 card (“product: PEPIT-ECRAN”)"
+msgid "{commande} : {type} se dessine sur un écran du PC (carte « produit: ECRAN »), une tablette (« produit: WEB ») ou une carte ESP32 (« produit: PEPIT-ECRAN »)"
+msgstr "{commande}: {type} is drawn on a PC screen (“produit: ECRAN” card), a tablet (“produit: WEB”) or an ESP32 card (“produit: PEPIT-ECRAN”)"
 
 #: pepit/logic/config.py
-msgid "{commande} : {type} demande une carte IOCP (« product: IOCP » en wifi, « product: IOCP-USB » par le câble)"
-msgstr "{commande}: {type} needs an IOCP card (“product: IOCP” over Wi-Fi, “product: IOCP-USB” over the cable)"
+msgid "{commande} : {type} demande une carte IOCP (« produit: IOCP » en wifi, « produit: IOCP-USB » par le câble)"
+msgstr "{commande}: {type} needs an IOCP card (“produit: IOCP” over Wi-Fi, “produit: IOCP-USB” over the cable)"
 
 #: pepit/logic/config.py
-msgid "{commande} : lcd_text demande l'écran d'une carte au programme générique Pepit (« product: PEPIT-GENERIQUE »)"
-msgstr "{commande}: lcd_text needs the screen of a card running the generic Pepit firmware (“product: PEPIT-GENERIQUE”)"
+msgid "{commande} : ecran_lcd demande l'écran d'une carte au programme générique Pepit (« produit: PEPIT-GENERIQUE »)"
+msgstr "{commande}: ecran_lcd needs the screen of a card running the generic Pepit firmware (“produit: PEPIT-GENERIQUE”)"
 
 #: pepit/logic/config.py
 msgid "{commande} : {type} demande un clavier (CDU)"
@@ -4346,8 +4380,8 @@ msgid "{commande} : entrée {entree} déjà utilisée par {autre} (en mode {mode
 msgstr "{commande}: input {entree} already used by {autre} (in mode {modes})"
 
 #: pepit/logic/config.py
-msgid "{commande} : altitude_from {source} n'est pas un encodeur de cet instrument"
-msgstr "{commande}: altitude_from {source} is not an encoder of this instrument"
+msgid "{commande} : altitude_de {source} n'est pas un encodeur de cet instrument"
+msgstr "{commande}: altitude_de {source} is not an encoder of this instrument"
 
 #: pepit/logic/config.py
 msgid "sim : seul « type: xplane » est pris en charge"
@@ -4402,8 +4436,8 @@ msgid "{nom} : transitions = 1, 2 ou 4 (changements par cran)"
 msgstr "{nom}: transitions = 1, 2 or 4 (changes per detent)"
 
 #: pepit/logic/controls.py
-msgid "{nom} : command_up et command_down vont ensemble"
-msgstr "{nom}: command_up and command_down go together"
+msgid "{nom} : commande_plus et commande_moins vont ensemble"
+msgstr "{nom}: commande_plus and commande_moins go together"
 
 #: pepit/logic/controls.py
 msgid "encodeur {entrees} → {plus} / {moins}"
@@ -4454,8 +4488,8 @@ msgid "{ou} : fonction « {fonction} » : pas de {champ} ici (elle a : {champs})
 msgstr "{ou}: function “{fonction}”: no {champ} here (it has: {champs})"
 
 #: pepit/logic/dictionary.py
-msgid "{ou} : fonction « {fonction} » est une simple commande : la citer dans un poussoir ou command_on"
-msgstr "{ou}: function “{fonction}” is a plain command: use it in a push button or command_on"
+msgid "{ou} : fonction « {fonction} » est une simple commande : la citer dans un poussoir ou commande_on"
+msgstr "{ou}: function “{fonction}” is a plain command: use it in a push button or commande_on"
 
 #: pepit/logic/dme_indicator.py
 msgid "Afficher 188.8 et 8888 (presque tous les segments)"
@@ -4634,6 +4668,54 @@ msgstr "No command for this position."
 #: pepit/logic/essai.py
 msgid "Rien à essayer pour un « {type} »."
 msgstr "Nothing to try for a “{type}”."
+
+#: pepit/logic/format.py
+msgid "« {ancien} » s'écrit « {nouveau} »"
+msgstr "“{ancien}” is now written “{nouveau}”"
+
+#: pepit/logic/format.py
+msgid "« {cle} » inconnu ; vouliez-vous dire « {proche} » ?"
+msgstr "unknown “{cle}”; did you mean “{proche}”?"
+
+#: pepit/logic/format.py
+msgid "« {cle} » inconnu (connus : {connus})"
+msgstr "unknown “{cle}” (known: {connus})"
+
+#: pepit/logic/format.py
+msgid "{ou} : {texte}"
+msgstr "{ou}: {texte}"
+
+#: pepit/logic/format.py
+msgid "partage : des clés sont attendues ({connues})"
+msgstr "partage: keys are expected ({connues})"
+
+#: pepit/logic/format.py
+msgid "carte {carte}"
+msgstr "card {carte}"
+
+#: pepit/logic/format.py
+msgid "format : un nombre est attendu (format: {format})"
+msgstr "format: a number is expected (format: {format})"
+
+#: pepit/logic/format.py
+msgid "ce fichier est au format {n}, plus récent que ce Pepit (format {format}) : mettez Pepit à jour"
+msgstr "this file is in format {n}, newer than this Pepit (format {format}): update Pepit"
+
+#: pepit/logic/format.py
+msgid "{ou} : source « {source} » inconnue (connues : {connues})"
+msgstr "{ou}: unknown source “{source}” (known: {connues})"
+
+#: pepit/logic/format.py
+msgid "{ou} : « type: {ancien} » s'écrit « type: {nouveau} »"
+msgstr "{ou}: “type: {ancien}” is now written “type: {nouveau}”"
+
+#: pepit/logic/format.py
+msgid "{ou} : type « {type} » inconnu ; vouliez-vous dire « {proche} » ?"
+msgstr "{ou}: unknown type “{type}”; did you mean “{proche}”?"
+
+#: pepit/logic/format.py
+msgid "{ou} : type « {type} » inconnu (connus : {connus})"
+msgstr "{ou}: unknown type “{type}” (known: {connus})"
 
 #: pepit/logic/gauges.py
 msgid "Balayer les repères d'étalonnage"
@@ -5252,8 +5334,8 @@ msgid "manette des gaz : axe {axe} → {moteurs}, ralenti {ralenti:g}, plein gaz
 msgstr "throttle: axis {axe} → {moteurs}, idle {ralenti:g}, full throttle {plein_gaz:g}"
 
 #: pepit/logic/ufmc_screen.py
-msgid "{nom} : l'UFMC ne publie qu'un écran, celui du FO (sans « side »)"
-msgstr "{nom}: the UFMC publishes only one screen, the FO's (no “side”)"
+msgid "{nom} : l'UFMC ne publie qu'un écran, celui du FO (sans « cote »)"
+msgstr "{nom}: the UFMC publishes only one screen, the FO's (no “cote”)"
 
 #: pepit/logic/ufmc_screen.py
 msgid "écran de l'UFMC (FJCC), CDU du FO, lu par l'API web d'X-Plane"
@@ -5594,6 +5676,10 @@ msgstr "Open its file"
 #: pepit/panel/app.py
 msgid "Ouvrir le dossier du profil"
 msgstr "Open the profile folder"
+
+#: pepit/panel/app.py
+msgid "profil converti au format actuel : {fichier} (original gardé dans config/sauvegardes)"
+msgstr "profile converted to the current format: {fichier} (original kept in config/sauvegardes)"
 
 #: pepit/panel/app.py
 msgid "Profil non chargé : corrigez l'erreur signalée en haut de la fenêtre, il sera relu tout seul."

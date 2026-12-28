@@ -18,7 +18,7 @@ The Simulator page is the cockpit: it opens the cards declared by the aircraft p
 - **The page bar**: **"Resync cockpit"** (see below) and **"X-Plane settings ▾"**, to choose its executable or [the X-Plane address](#x-plane-sur-une-autre-machine).
 - **On the left, the list of instruments**, sorted into three groups: Screens, Controls, Gauges and displays. The group is worked out from the instrument's controls, nothing to declare. Each row shows:
     - a **dot**, from the instrument's card: green if it is connected, orange if it is waiting (Wi-Fi card or tablet not connected yet), red if it is not found or in error;
-    - the instrument's **name** (its `label`, without the detail in brackets);
+    - the instrument's **name** (its `libelle`, without the detail in brackets);
     - below, what is wrong ("not found", "waiting") then the **hardware** ("Wi-Fi tablet", "OpenCockpits MCP"…).
 
     **Right-clicking** an instrument opens its file, or the profile folder.
@@ -53,8 +53,8 @@ Each screen and each gauge has a test checkbox in its view. When ticked, it send
 | Annunciator panel | "Turn on all lights (for adjustment)" | all 76 lights on |
 | Panel | "Test pattern: test values (screen alignment)" | fixed values on every dial |
 | DME | "Show 188.8 and 8888 (nearly all segments)" | nearly all segments lit |
-| IOCP cards (`iocp_outputs`) | "Send the profile's test values" | the values from `essai:` ([types](../configuration/types.md#cartes-iocp-iocp_outputs-iocp_lookup-iocp_inputs)) |
-| IOCP booklet (`iocp_lookup`) | "Send the first page of the booklet" | the first page |
+| IOCP cards (`iocp_sortie`) | "Send the profile's test values" | the values from `essai:` ([types](../configuration/types.md#cartes-iocp-iocp_sortie-iocp_page-iocp_entree)) |
+| IOCP booklet (`iocp_page`) | "Send the first page of the booklet" | the first page |
 | Nano LCD screen | "Fill the values with 8s (screen test pattern)" | 8s in place of every value |
 
 <figure markdown>
@@ -62,7 +62,7 @@ Each screen and each gauge has a test checkbox in its view. When ticked, it send
 <figcaption>The weather radar TEST pattern, replayed in the preview as the card draws it.</figcaption>
 </figure>
 
-The view's preview shows what is sent: the radar screen is replayed frame by frame, the way the card's program draws it; the gauge has its dial drawn, needle included (see `course` and `rotation` in the [types](../configuration/types.md#jauges-fdbus-gauge)). A missing card receives nothing.
+The view's preview shows what is sent: the radar screen is replayed frame by frame, the way the card's program draws it; the gauge has its dial drawn, needle included (see `course` and `rotation` in the [types](../configuration/types.md#jauges-fdbus-jauge)). A missing card receives nothing.
 
 Every new screen or gauge in Pepit comes with its test pattern: it is a project rule, checked by its tests.
 
@@ -116,7 +116,7 @@ Pepit and X-Plane can run on two computers connected over the network: X-Plane o
 - **This computer**: always this one, even if another X-Plane announces itself on the network;
 - **Another computer**: an address (`192.168.1.20`, or `192.168.1.20:49001` if the X-Plane port has been changed). The X-Planes heard on the network are listed below: a double-click fills in the address.
 
-The setting belongs to the computer, not to the profile: it applies to all aircraft. A `host:` written in a profile's `sim.yaml` takes precedence over the beacon, except `127.0.0.1` (the value used in the examples).
+The setting belongs to the computer, not to the profile: it applies to all aircraft. A `adresse:` written in a profile's `sim.yaml` takes precedence over the beacon, except `127.0.0.1` (the value used in the examples).
 
 !!! warning "The assignment wizard, remotely"
     The X-Plane web API (port 8086) only accepts connections from its own computer (checked with X-Plane 12.4.4; Laminar plans to open it to the network). Remotely, the assignment wizard on the Cards page therefore only offers the function dictionary, without the list of the aircraft's commands and datarefs, and plugin text (the BAe 146 FMC screen) is not read. Everything else goes through UDP and works: switches, encoders, lights, displays, gauges.

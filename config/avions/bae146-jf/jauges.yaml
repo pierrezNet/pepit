@@ -2,22 +2,24 @@
 # le banc de test (onglet FDBUS) : c'est là que se règlent sa sortie de module et
 # l'étalonnage de son cadran (config/fdbus.yaml). Ici, on dit seulement quelle valeur
 # du simulateur elle indique (« fonction: », voir config/dictionnaire/xplane.yaml).
-# `scale` multiplie la valeur reçue (ex. un rapport 0-1 → degrés).
+# `echelle` multiplie la valeur reçue (ex. un rapport 0-1 → degrés).
 # `course` (degrés, 270 par défaut) et `rotation` (degrés, sens horaire) règlent le cadran
 # que dessine la page Simulateur : angle parcouru par l'aiguille, et position du cadran.
 # Une seule appli pilote le bus : fermer le banc de test avant de lancer le panneau.
 
+format: 1
+
 instruments:
   jauges:
-    label: Jauges
-    card: jauges
-    controls:
+    libelle: Jauges
+    carte: jauges
+    commandes:
       vitesse_verticale:
-        type: gauge
-        gauge: Vitesse verticale
+        type: jauge
+        jauge: Vitesse verticale
         fonction: vitesse_verticale
         rotation: -90                 # dessin de la page Simulateur : le zéro à 9 heures
       volets:
-        type: gauge
-        gauge: Volets
+        type: jauge
+        jauge: Volets
         fonction: volets.angle

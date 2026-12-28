@@ -6,107 +6,108 @@ Chaque commande d'un instrument a un `type`, qui dit comment lire les entrées d
 
 | Type | Rôle | Paramètres principaux |
 |---|---|---|
-| `switch` | interrupteur ou poussoir | `input`, `invert`, `command_on`, `command_off`, `toggle_command`, `state_dataref`, `state_on` |
-| `selector` | sélecteur à positions (la première position active l'emporte) | `positions`, `default`, `dataref`, `dataref_values` |
-| `octal_digits` | chiffres codés en binaire sur 3 entrées (transpondeur) | `inputs`, `dataref` |
-| `encoder` | encodeur rotatif : une valeur, ou une commande par cran | `inputs`, `min`, `max`, `step`, `wrap`, `invert`, `initial`, `accel`, `dataref`, `transitions`, `command_up`, `command_down` |
-| `speed_encoder` | vitesse avec bascule IAS / Mach (bouton C/O) | `toggle_input`, `toggle_level`, `ias`, `mach`, `altitude_from`, `mach_dataref`, `toggle_command` |
-| `commands` | poussoirs → commandes du simulateur | `inputs` (`{entrée: commande}`, ou une liste de commandes), `level` |
-| `sim_leds` | voyants qui suivent des valeurs du simulateur | `leds` (`{voyant: dataref}`) |
-| `keypad` | clavier (CDU) : chaque touche déclenche une commande | `keys` |
-| `cdu_screen` | écran du FMS standard d'X-Plane (16 × 24 caractères, couleurs) | `side` (1 commandant, 2 copilote) |
-| `ufmc_screen` | écran de l'UFMC de FJCC (FMC du BAe 146), lu par l'API web | — |
-| `radio_panel` | boîtier radio (radio Airbus) : sources COM/NAV/ADF, bagues, transfert | `sources`, `outer`, `inner`, `transfer`, `power`, `power_on`, `button_level` |
-| `dme_indicator` | indicateur DME Collins IND-42C sur le DME EFDE | `channel`, `self_test`, `backlight` |
-| `gauge` | jauge du bus FDBUS | `gauge`, `dataref`, `scale`, `rest`, `course`, `rotation` |
-| `throttle_axis` | manette des gaz : un axe pilote la poussée d'un ou plusieurs moteurs | `axis`, `datarefs`, `ralenti`, `plein_gaz`, `coupure`, `valeur_coupure` |
-| `lever_axis` | levier à crans : un axe pose un levier de l'avion (volets…) sur un cran | `axis`, `dataref`, `crans` |
-| `iocp_outputs` | valeurs du simulateur envoyées à une carte IOCP (wifi ou USB) | `variables`, `echelle`, `essai` |
-| `iocp_lookup` | page d'un livret choisie selon une valeur du simulateur, envoyée à une carte IOCP | `source`, `choix`, `variables`, `pages` |
-| `iocp_inputs` | entrées d'une carte IOCP (encodeurs, poussoirs) → commandes du simulateur | `entrees` |
-| `lcd_text` | lignes de texte sur l'écran LCD d'un Nano Pepit, remplies avec des valeurs du simulateur | `lignes`, `valeurs`, `echelles`, `largeur` |
-| `rj_autopilot` | modes du pilote automatique de l'Avro RJ, simulés | `buttons`, `fd_left`, `fd_right`, `at_arm`, `disengage` |
-| `boitier` | boîtier à modes décrit mode par mode, encodeur par encodeur (à la Octavi) | `encodeurs`, `modes` (`turn`, `push`), `ecran`, `leds`, `transitions` |
+| `interrupteur` | interrupteur ou poussoir | `entree`, `inverse`, `commande_on`, `commande_off`, `bascule`, `etat`, `etat_on` |
+| `selecteur` | sélecteur à positions (la première position active l'emporte) | `positions`, `defaut`, `dataref`, `valeurs` |
+| `roue_codeuse` | chiffres codés en binaire sur 3 entrées (transpondeur) | `entrees`, `dataref` |
+| `encodeur` | encodeur rotatif : une valeur, ou une commande par cran | `entrees`, `min`, `max`, `pas`, `boucle`, `inverse`, `depart`, `acceleration`, `dataref`, `transitions`, `commande_plus`, `commande_moins` |
+| `encodeur_vitesse` | vitesse avec bascule IAS / Mach (bouton C/O) | `entree_bascule`, `niveau_bascule`, `ias`, `mach`, `altitude_de`, `mach_dataref`, `bascule` |
+| `poussoir` | poussoirs → commandes du simulateur | `entrees` (`{entrée: commande}`, ou une liste de commandes), `niveau` |
+| `voyant` | voyants qui suivent des valeurs du simulateur | `leds` (`{voyant: dataref}`) |
+| `clavier` | clavier (CDU) : chaque touche déclenche une commande | `touches` |
+| `ecran_cdu` | écran d'un CDU (16 × 24 caractères, couleurs) : le FMS standard d'X-Plane, ou l'UFMC de FJCC (FMC du BAe 146) | `source` (`xplane` d'office, ou `ufmc`), `cote` (1 commandant, 2 copilote ; FMS d'X-Plane seulement) |
+| `panneau_radio` | boîtier radio (radio Airbus) : sources COM/NAV/ADF, bagues, transfert | `sources`, `molette_externe`, `molette_interne`, `echange`, `alimentation`, `alimentation_on`, `niveau` |
+| `dme` | indicateur DME Collins IND-42C sur le DME EFDE | `canal`, `autotest`, `retroeclairage` |
+| `jauge` | jauge du bus FDBUS | `jauge`, `dataref`, `echelle`, `repos`, `course`, `rotation` |
+| `manette_gaz` | manette des gaz : un axe pilote la poussée d'un ou plusieurs moteurs | `axe`, `datarefs`, `ralenti`, `plein_gaz`, `coupure`, `valeur_coupure` |
+| `levier` | levier à crans : un axe pose un levier de l'avion (volets…) sur un cran | `axe`, `dataref`, `crans` |
+| `iocp_sortie` | valeurs du simulateur envoyées à une carte IOCP (wifi ou USB) | `variables`, `echelle`, `essai` |
+| `iocp_page` | page d'un livret choisie selon une valeur du simulateur, envoyée à une carte IOCP | `source`, `choix`, `variables`, `pages` |
+| `iocp_entree` | entrées d'une carte IOCP (encodeurs, poussoirs) → commandes du simulateur | `entrees` |
+| `ecran_lcd` | lignes de texte sur l'écran LCD d'un Nano Pepit, remplies avec des valeurs du simulateur | `lignes`, `valeurs`, `echelles`, `largeur` |
+| `pilote_auto_rj` | modes du pilote automatique de l'Avro RJ, simulés | `boutons`, `fd_gauche`, `fd_droit`, `at_arme`, `desengager` |
+| `boitier` | boîtier à modes décrit mode par mode, encodeur par encodeur (à la Octavi) | `encodeurs`, `modes` (`tourner`, `pousser`), `ecran`, `leds`, `transitions` |
 | `modes` | modes d'une carte (radio, pilote…) : un appui change de mode, les autres commandes déclarent leur `mode` | `modes`, `changer`, `leds` |
 
 Partout où un dataref ou une commande est attendu, on peut écrire un nom du [dictionnaire des fonctions](dictionnaire.md), ou `fonction:` pour tout le branchement.
 
+Un type ou un paramètre que Pepit ne connaît pas est refusé, avec sa ligne et le nom le plus proche. Les profils écrits avant ces noms sont [convertis tout seuls](migration.md).
+
 ## Options communes : afficheurs et voyants
 
-Sur une carte à afficheurs (MCP), une commande peut piloter un afficheur (`display: HDG`) ou un voyant (`led: A/T ARM`). Pour l'afficheur :
+Sur une carte à afficheurs (MCP), une commande peut piloter un afficheur (`afficheur: HDG`) ou un voyant (`voyant: A/T ARM`). Pour l'afficheur :
 
-- `leading_zeros: true` : tous les chiffres remplis (cap « 045 ») ;
-- `min_digits: 3` : au moins 3 chiffres (altitude 0 → « 000 ») ;
-- `blank_when: 0` : afficheur éteint pour cette valeur ;
-- `blank_unless: <dataref>` : afficheur éteint tant que ce dataref vaut 0, par exemple la fenêtre V/S du 737 tant que le mode V/S n'est pas engagé.
+- `zeros_devant: true` : tous les chiffres remplis (cap « 045 ») ;
+- `chiffres_min: 3` : au moins 3 chiffres (altitude 0 → « 000 ») ;
+- `eteint_si: 0` : afficheur éteint pour cette valeur ;
+- `allume_si: <dataref>` : afficheur éteint tant que ce dataref vaut 0, par exemple la fenêtre V/S du 737 tant que le mode V/S n'est pas engagé.
 
 ## Interrupteurs, sélecteurs, chiffres
 
 ```yaml
 fd_gauche:
-  type: switch
-  input: 15
-  command_on: sim/autopilot/fdir_command_bars_on
-  command_off: sim/autopilot/fdir_command_bars_off
+  type: interrupteur
+  entree: 15
+  commande_on: sim/autopilot/fdir_command_bars_on
+  commande_off: sim/autopilot/fdir_command_bars_off
 ```
 
-- `command_on` / `command_off` sont envoyées à chaque changement de position, et à la connexion du simulateur.
+- `commande_on` / `commande_off` sont envoyées à chaque changement de position, et à la connexion du simulateur.
 - **Plusieurs commandes pour une position** : une liste, envoyée dans l'ordre. Un seul interrupteur pour les deux phares, ou les deux essuie-glaces, du RJ :
 
     ```yaml
     phares:
-      type: switch
-      input: 7
-      command_on: [sim/lights/landing_01_light_on, sim/lights/landing_02_light_on]
-      command_off: [sim/lights/landing_01_light_off, sim/lights/landing_02_light_off]
+      type: interrupteur
+      entree: 7
+      commande_on: [sim/lights/landing_01_light_on, sim/lights/landing_02_light_on]
+      commande_off: [sim/lights/landing_01_light_off, sim/lights/landing_02_light_off]
     ```
 
-    De même pour un poussoir (`commands`) : `inputs: {4: [commande_1, commande_2]}`, et pour un encodeur en mode commande (`command_up`, `command_down`). Les noms du [dictionnaire](dictionnaire.md) sont acceptés dans la liste. L'assistant de la page Cartes l'écrit aussi : « Ajouter une autre commande » à son étape 2. Avec `state_dataref`, l'état de l'avion n'est suivi que par ce seul dataref : réservez la liste aux commandes qui vont ensemble.
-- `toggle_command` + `state_dataref` + `state_on` : pour un interrupteur que le simulateur ne connaît qu'en bascule ; la commande est répétée tant que l'avion n'est pas dans la position du matériel.
-- `command_on` / `command_off` + `state_dataref` : interrupteur à commandes haut / bas (FD BARS du BAe 146) ; la commande n'est envoyée que si l'avion n'est pas déjà dans la bonne position, au plus trois fois.
-- `invert: true` : la position « on » est l'entrée au repos (barre DISENGAGE baissée).
+    De même pour un `poussoir` : `entrees: {4: [commande_1, commande_2]}`, et pour un encodeur en mode commande (`commande_plus`, `commande_moins`). Les noms du [dictionnaire](dictionnaire.md) sont acceptés dans la liste. L'assistant de la page Cartes l'écrit aussi : « Ajouter une autre commande » à son étape 2. Avec `etat`, l'état de l'avion n'est suivi que par ce seul dataref : réservez la liste aux commandes qui vont ensemble.
+- `bascule` + `etat` + `etat_on` : pour un interrupteur que le simulateur ne connaît qu'en bascule ; la commande est répétée tant que l'avion n'est pas dans la position du matériel.
+- `commande_on` / `commande_off` + `etat` : interrupteur à commandes haut / bas (FD BARS du BAe 146) ; la commande n'est envoyée que si l'avion n'est pas déjà dans la bonne position, au plus trois fois.
+- `inverse: true` : la position « on » est l'entrée au repos (barre DISENGAGE baissée).
 
-Les **sélecteurs** et les **chiffres codés** (`octal_digits`, transpondeur) sont filtrés en **groupe** : sinon, les bits qui basculent à quelques millisecondes d'écart feraient apparaître des valeurs intermédiaires fausses. Leur position est poussée vers le simulateur à chaque changement et à la connexion.
+Les **sélecteurs** et les **chiffres codés** (`roue_codeuse`, transpondeur) sont filtrés en **groupe** : sinon, les bits qui basculent à quelques millisecondes d'écart feraient apparaître des valeurs intermédiaires fausses. Leur position est poussée vers le simulateur à chaque changement et à la connexion.
 
 ## Encodeurs
 
 ```yaml
 cap:
-  type: encoder
-  inputs: [6, 7]
+  type: encodeur
+  entrees: [6, 7]
   min: 0
   max: 359
-  wrap: true            # 359 → 0
-  display: HDG
-  leading_zeros: true
+  boucle: true            # 359 → 0
+  afficheur: HDG
+  zeros_devant: true
   fonction: pa.cap
 ```
 
-Un changement d'état est un cran, comme sur le MCP OpenCockpits. Un module KY-040 (montages Arduino) fait un cycle complet de quatre changements par cran : `transitions: 4` (ou 2 pour certains encodeurs). Les encodeurs accélèrent quand les crans s'enchaînent vite (par défaut ×3 sous 0,15 s et ×10 sous 0,06 s ; réglable avec `accel`). Un encodeur à commandes (`command_up`, `command_down`) n'accélère que si on le demande (`accel: true` : la commande part 3 ou 10 fois par cran) : une fréquence avance ainsi d'un pas par cran. Avec un `dataref`, la valeur est écrite quand on tourne et suit le simulateur quand elle y change.
+Un changement d'état est un cran, comme sur le MCP OpenCockpits. Un module KY-040 (montages Arduino) fait un cycle complet de quatre changements par cran : `transitions: 4` (ou 2 pour certains encodeurs). Les encodeurs accélèrent quand les crans s'enchaînent vite (par défaut ×3 sous 0,15 s et ×10 sous 0,06 s ; réglable avec `acceleration`). Un encodeur à commandes (`commande_plus`, `commande_moins`) n'accélère que si on le demande (`acceleration: true` : la commande part 3 ou 10 fois par cran) : une fréquence avance ainsi d'un pas par cran. Avec un `dataref`, la valeur est écrite quand on tourne et suit le simulateur quand elle y change.
 
-Avec `command_up` et `command_down`, chaque cran envoie une commande du simulateur au lieu de changer une valeur : c'est ce qu'il faut pour les fréquences radio, dont le pas n'est pas régulier (8,33 kHz).
+Avec `commande_plus` et `commande_moins`, chaque cran envoie une commande du simulateur au lieu de changer une valeur : c'est ce qu'il faut pour les fréquences radio, dont le pas n'est pas régulier (8,33 kHz).
 
 ```yaml
 khz:
-  type: encoder
-  inputs: [5, 6]
+  type: encodeur
+  entrees: [5, 6]
   transitions: 4
-  command_up: sim/radios/stby_com1_fine_up_833
-  command_down: sim/radios/stby_com1_fine_down_833
+  commande_plus: sim/radios/stby_com1_fine_up_833
+  commande_moins: sim/radios/stby_com1_fine_down_833
 ```
 
-Le **`speed_encoder`** ajoute la bascule IAS / Mach : avec `altitude_from`, le bouton C/O convertit la vitesse à l'altitude affichée (atmosphère standard, QNH 1013, vent nul). Le Mach s'affiche `.78` sur le MCP.
+L'**`encodeur_vitesse`** ajoute la bascule IAS / Mach : avec `altitude_de`, le bouton C/O convertit la vitesse à l'altitude affichée (atmosphère standard, QNH 1013, vent nul). Le Mach s'affiche `.78` sur le MCP.
 
-## Jauges FDBUS : `gauge`
+## Jauges FDBUS : `jauge`
 
 ```yaml
 vitesse_verticale:
-  type: gauge
-  gauge: Vitesse verticale      # nom donné au banc de test
+  type: jauge
+  jauge: Vitesse verticale      # nom donné au banc de test
   fonction: vitesse_verticale
 ```
 
-Le nom renvoie, dans `config/fdbus.yaml`, au module, à la sortie et à l'étalonnage réglés au [banc de test](../utilisation/banc.md). Le profil dit seulement quelle valeur la jauge indique (`dataref`, multipliée par `scale` si besoin). Sans simulateur, l'aiguille revient au repos (`rest`, 0 par défaut). Un module absent, ou d'un autre type que celui étalonné, est signalé et ne reçoit rien.
+Le nom renvoie, dans `config/fdbus.yaml`, au module, à la sortie et à l'étalonnage réglés au [banc de test](../utilisation/banc.md). Le profil dit seulement quelle valeur la jauge indique (`dataref`, multipliée par `echelle` si besoin). Sans simulateur, l'aiguille revient au repos (`repos`, 0 par défaut). Un module absent, ou d'un autre type que celui étalonné, est signalé et ne reçoit rien.
 
 La page Simulateur dessine le cadran de chaque jauge, repères d'étalonnage et aiguille compris. Deux réglages, facultatifs, l'accordent au vrai cadran ; ils ne changent rien à ce que reçoit le module :
 
@@ -117,20 +118,20 @@ La page Simulateur dessine le cadran de chaque jauge, repères d'étalonnage et 
 
 ```yaml
 vitesse_verticale:
-  type: gauge
-  gauge: Vitesse verticale
+  type: jauge
+  jauge: Vitesse verticale
   fonction: vitesse_verticale
   rotation: -90           # le zéro à 9 heures, comme le variomètre du 146
 ```
 
 La case « Balayer les repères d'étalonnage » de la vue fait passer l'aiguille d'un repère à l'autre, même sans X-Plane (voir [les mires d'essai](../utilisation/cockpit.md#les-mires-dessai)).
 
-## Manettes des gaz : `throttle_axis`
+## Manettes des gaz : `manette_gaz`
 
 ```yaml
 gauche:
-  type: throttle_axis
-  axis: 0
+  type: manette_gaz
+  axe: 0
   datarefs: [moteur1.manette, moteur2.manette]   # une manette pour deux moteurs
   ralenti: 0.70
   plein_gaz: 0.03
@@ -143,12 +144,12 @@ La position de l'axe (0 à 1) devient une poussée entre `ralenti` (0) et `plein
 !!! warning "Désaffecter les axes dans X-Plane"
     Les axes utilisés par Pepit doivent être sur « None » dans les réglages joystick d'X-Plane, sinon les deux écrivent la poussée.
 
-## Leviers à crans : `lever_axis`
+## Leviers à crans : `levier`
 
 ```yaml
 volets:
-  type: lever_axis
-  axis: 2
+  type: levier
+  axe: 2
   dataref: volets.levier
   crans:                  # nom: [position de l'axe, valeur écrite]
     "0°": [0.00, 0]
@@ -165,11 +166,11 @@ Le levier physique fait foi. Pepit écrit son cran à la connexion d'X-Plane, à
 !!! warning "Désaffecter l'axe dans X-Plane"
     Comme pour les manettes des gaz, l'axe doit être sur « None » dans les réglages joystick d'X-Plane.
 
-## Cartes IOCP : `iocp_outputs`, `iocp_lookup`, `iocp_inputs`
+## Cartes IOCP : `iocp_sortie`, `iocp_page`, `iocp_entree`
 
 ```yaml
 afficheur:
-  type: iocp_outputs
+  type: iocp_sortie
   variables:
     201: carburant.aile_gauche
     202: carburant.aile_droite
@@ -177,7 +178,7 @@ afficheur:
 
 ```yaml
 livret:
-  type: iocp_lookup
+  type: iocp_page
   source: masse.totale
   choix: superieur              # page de la masse immédiatement supérieure (ou « proche »)
   variables: {page: 210, vr_18: 211, v2_18: 212}
@@ -187,7 +188,7 @@ livret:
 
 ```yaml
 boutons:
-  type: iocp_inputs
+  type: iocp_entree
   entrees:
     11: [sim/radios/stby_com1_coarse_up_833, sim/radios/stby_com1_coarse_down_833]   # encodeur
     13: sim/radios/com1_standy_flip                                                  # poussoir
@@ -197,24 +198,24 @@ Pour essayer la carte sans X-Plane, `essai:` donne une valeur à envoyer par var
 
 ```yaml
 afficheur:
-  type: iocp_outputs
+  type: iocp_sortie
   variables:
     201: carburant.aile_gauche
     202: carburant.aile_droite
   essai: {201: 4200, 202: 4150}     # kg
 ```
 
-Seules des variables de `variables` peuvent y figurer. Sans `essai:`, la case est grisée. Décochée, la carte retrouve les valeurs d'X-Plane. `iocp_lookup` n'a rien à déclarer : sa case envoie la première page du livret.
+Seules des variables de `variables` peuvent y figurer. Sans `essai:`, la case est grisée. Décochée, la carte retrouve les valeurs d'X-Plane. `iocp_page` n'a rien à déclarer : sa case envoie la première page du livret.
 
 Une liste de deux commandes est un encodeur : la carte envoie le nombre de crans, positif dans le sens horaire (première commande), négatif dans l'autre. Une seule commande est un poussoir : elle part à chaque valeur non nulle reçue (l'appui), le 0 du relâché ne fait rien.
 
-Ces trois types demandent une carte IOCP : `product: IOCP` (wifi) ou `product: IOCP-USB` (câble). Voir [Cartes Arduino et ESP (IOCP)](../materiel/cartes-wifi.md).
+Ces trois types demandent une carte IOCP : `produit: IOCP` (wifi) ou `produit: IOCP-USB` (câble). Voir [Cartes Arduino et ESP (IOCP)](../materiel/cartes-wifi.md).
 
-## Écran LCD d'un Nano Pepit : `lcd_text`
+## Écran LCD d'un Nano Pepit : `ecran_lcd`
 
 ```yaml
 ecran:
-  type: lcd_text
+  type: ecran_lcd
   lignes:
     - "Active   Standby"
     - "{actif:7.3f}↔ {attente:7.3f}"
@@ -240,7 +241,7 @@ Un mode qui a moins de lignes efface les autres en y passant.
 
 Un **raccourci d'écriture** pour un boîtier à plusieurs modes (radio, pilote…), à la manière d'une Octavi : mode par mode, encodeur par encodeur. Pas à pas : le [tutoriel du boîtier à modes](../demarrage/tutoriel-boitier.md).
 
-À la lecture du profil, Pepit le traduit en commandes ordinaires de la forme détaillée : une commande [`modes`](#modes-dune-carte-modes), des [encodeurs](#encodeurs) et des poussoirs (`commands`) qui portent leur `mode:`, un [écran](#ecran-lcd-dun-nano-pepit-lcd_text). La forme détaillée reste la référence : tout ce que fait un boîtier s'y écrit aussi, et c'est elle qu'écrit l'assistant « Assigner une commande… ». Un test vérifie que les deux écritures donnent le même cockpit.
+À la lecture du profil, Pepit le traduit en commandes ordinaires de la forme détaillée : une commande [`modes`](#modes-dune-carte-modes), des [encodeurs](#encodeurs) et des poussoirs (`poussoir`) qui portent leur `mode:`, un [écran](#ecran-lcd-dun-nano-pepit-ecran_lcd). La forme détaillée reste la référence : tout ce que fait un boîtier s'y écrit aussi, et c'est elle qu'écrit l'assistant « Assigner une commande… ». Un test vérifie que les deux écritures donnent le même cockpit.
 
 ```yaml
 boitier:
@@ -251,12 +252,12 @@ boitier:
     enc3: [8, 9, 10]
   modes:                        # le premier : le mode au démarrage
     radio:
-      enc2: {turn: radio.com1.mhz, push: {mode: pilote}}
-      enc3: {turn: radio.com1.khz, push: radio.com1.echange}
+      enc2: {tourner: radio.com1.mhz, pousser: {mode: pilote}}
+      enc3: {tourner: radio.com1.khz, pousser: radio.com1.echange}
     pilote:
-      enc1: {turn: pa.vitesse.molette}
-      enc2: {turn: pa.cap.molette}
-      enc3: {turn: pa.altitude.molette, push: {mode: radio}}
+      enc1: {tourner: pa.vitesse.molette}
+      enc2: {tourner: pa.cap.molette}
+      enc3: {tourner: pa.altitude.molette, pousser: {mode: radio}}
   ecran:                        # facultatif : les lignes, par mode
     radio: ["COM1  Act  Stby", "{act:7.3f}↔{stby:7.3f}"]
     pilote: ["VIT  CAP   ALT", "{vit:3.0f}  {cap:03.0f} {alt:5.0f}"]
@@ -266,16 +267,16 @@ boitier:
   transitions: 4                # changements par cran (4 : module KY-040, d'office)
 ```
 
-- **`turn`** (tourner) : une molette du [dictionnaire](dictionnaire.md) (`commande_plus` / `commande_moins`), ou deux commandes d'X-Plane `[sens horaire, sens inverse]`.
-- **`push`** (appuyer) : une commande du dictionnaire ou d'X-Plane, une liste de commandes envoyées dans l'ordre, **`{mode: pilote}`** pour passer à ce mode, ou **`suivant`** pour le mode suivant.
-- **`ecran`** et **`valeurs`** : comme pour [`lcd_text`](#ecran-lcd-dun-nano-pepit-lcd_text), avec des lignes par mode. L'échelle (kHz → MHz) vient du dictionnaire.
-- **Tourner vite accélère** les molettes que le dictionnaire marque `acceleration: true` (cap, altitude, vitesse, course, calage), pas les fréquences. `accel: false` (ou `true`) à côté de `turn` change cela pour un encodeur.
+- **`tourner`** : une molette du [dictionnaire](dictionnaire.md) (`commande_plus` / `commande_moins`), ou deux commandes d'X-Plane `[sens horaire, sens inverse]`.
+- **`pousser`** (appuyer sur l'encodeur) : une commande du dictionnaire ou d'X-Plane, une liste de commandes envoyées dans l'ordre, **`{mode: pilote}`** pour passer à ce mode, ou **`suivant`** pour le mode suivant.
+- **`ecran`** et **`valeurs`** : comme pour [`ecran_lcd`](#ecran-lcd-dun-nano-pepit-ecran_lcd), avec des lignes par mode. L'échelle (kHz → MHz) vient du dictionnaire.
+- **Tourner vite accélère** les molettes que le dictionnaire marque `acceleration: true` (cap, altitude, vitesse, course, calage), pas les fréquences. `acceleration: false` (ou `true`) à côté de `tourner` change cela pour un encodeur.
 
 Deux profils d'exemple, sous « Exemples » dans la page Simulateur : `exemple-nano-modes` (radio, pilote, NAV1) et `exemple-boitier-ifr` (COM1, COM2, ILS, pilote automatique, à la manière d'une Octavi IFR-1, avec deux boutons propres au mode pilote).
 
 Les fonctions du dictionnaire d'X-Plane prévues pour un boîtier :
 
-| Molette (`turn`) | Commandes (sens horaire, sens inverse) |
+| Molette (`tourner`) | Commandes (sens horaire, sens inverse) |
 |---|---|
 | `pa.vitesse.molette` | `sim/autopilot/airspeed_up`, `sim/autopilot/airspeed_down` (accélère) |
 | `pa.cap.molette` | `sim/autopilot/heading_up`, `sim/autopilot/heading_down` (accélère) |
@@ -290,7 +291,7 @@ Les fonctions du dictionnaire d'X-Plane prévues pour un boîtier :
 | `nav1.course.molette` | `sim/radios/obs1_up`, `sim/radios/obs1_down` (accélère) |
 | `calage.molette` | `sim/instruments/barometer_up`, `sim/instruments/barometer_down` (accélère) |
 
-| Bouton (`push`) | Commande |
+| Bouton (`pousser`) | Commande |
 |---|---|
 | `pa.altitude_arm` | `sim/autopilot/altitude_arm` |
 | `pa.deconnexion` | `sim/autopilot/servos_off_any` |
@@ -354,13 +355,13 @@ mode:
 
 Un exemple complet, radio / pilote / NAV1 sur trois encodeurs et un écran : le profil `config/avions/exemple-nano-modes`.
 
-## Panneau d'annonces : `annunciator_panel`
+## Panneau d'annonces : `panneau_annonces`
 
-Des voyants d'alarme dessinés sur un écran du PC (carte `product: ECRAN`) ou sur une tablette en wifi (carte `product: WEB`, `port: 8093` : Pepit sert une page que la tablette affiche), chacun allumé selon un élément d'un tableau de datarefs (sa luminosité, de 0 à 1). Le panneau se décrit rangée par rangée, de gauche à droite ; `~` laisse une case vide.
+Des voyants d'alarme dessinés sur un écran du PC (carte `produit: ECRAN`) ou sur une tablette en wifi (carte `produit: WEB`, `port: 8093` : Pepit sert une page que la tablette affiche), chacun allumé selon un élément d'un tableau de datarefs (sa luminosité, de 0 à 1). Le panneau se décrit rangée par rangée, de gauche à droite ; `~` laisse une case vide.
 
 ```yaml
 annonces:
-  type: annunciator_panel
+  type: panneau_annonces
   dataref: thranda/TCAS/AnnLtA     # un élément par voyant
   premier: 1                       # indice du premier voyant dans le tableau
   colonnes: 4
@@ -374,13 +375,13 @@ annonces:
 
 Couleurs : `rouge`, `ambre`, `vert`, `blanc`, `bleu`. La sortie vidéo (écran du PC), la rotation et le cadrage se règlent dans la vue de l'instrument (page Simulateur) et restent dans `config/ecrans.yaml`. Exemple complet : le [BAe 146](../avions/bae146.md#panneau-dannonces).
 
-## Radar météo : `weather_radar`
+## Radar météo : `radar_meteo`
 
 Pepit demande à X-Plane les précipitations autour de l'avion (paquet UDP `RADR`, lecture seule), en tire l'image d'un secteur de ±60° devant l'avion et l'envoie, ligne par ligne, à un écran relié par le câble USB (carte `SERIE`, voir le [BAe 146](../avions/bae146.md#radar-meteo)).
 
 ```yaml
 image:
-  type: weather_radar
+  type: radar_meteo
   niveaux: [0.25, 0.8, 0.95, 0.995]   # précipitations (0 à 1) : vert, jaune, rouge, magenta
   bouton_mode: radar.mode             # facultatif : boutons du radar de l'avion
   modes: {0: arret, 1: veille, 2: wx, 3: cyc, 4: carte}
@@ -431,10 +432,10 @@ planche:
 
 Description des cadrans, des modèles de dessin (dont le SVG) et de la planche : [Cadrans et planches de bord](cadrans.md).
 
-## DME : `dme_indicator`
+## DME : `dme`
 
 À la mise sous tension, test des segments puis distance (NM) et identifiant de la station. SEL fait défiler ID → KT (vitesse sol) → MIN (temps jusqu'à la station) ; PWR allume et éteint ; sans signal, des tirets. Le canal (voyant 1, 2 ou 3) est fixe, comme sur l'IND-42C. Le HLD (appui long sur SEL) n'est pas repris : le bouton du DME EFDE ne transmet pas la durée d'appui.
 
-## Pilote automatique simulé : `rj_autopilot`
+## Pilote automatique simulé : `pilote_auto_rj`
 
 Logique de l'Avro RJ, en attendant un avion qui la fournisse. Les modes latéraux (HDG, NAV, LNAV) sont exclusifs entre eux, de même que les modes verticaux (ALT, VS, LVL CHG, VNAV). APP engage les deux axes ; un nouvel appui désengage. CMD A et CMD B choisissent NAV1 ou NAV2 ; N1 et SPEED basculent THRUST ; la barre DISENGAGE baissée coupe tout. Un appui sans effet affiche une alerte.

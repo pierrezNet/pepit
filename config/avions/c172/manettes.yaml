@@ -5,20 +5,22 @@
 # À faire dans X-Plane : désaffecter les deux axes du TQ (Réglages → Joystick), sinon
 # X-Plane et Pepit écrivent tous deux.
 
+format: 1
+
 instruments:
   manettes:
-    label: Manettes (gaz, mélange)
-    card: tca_q_eng_1_2
-    controls:
+    libelle: Manettes (gaz, mélange)
+    carte: tca_q_eng_1_2
+    commandes:
       gaz:
-        type: throttle_axis
-        axis: 0
+        type: manette_gaz
+        axe: 0
         datarefs: [moteur1.manette]
         ralenti: 0.70
         plein_gaz: 0.03
       melange:
-        type: throttle_axis
-        axis: 1
+        type: manette_gaz
+        axe: 1
         datarefs: [moteur1.melange]
         ralenti: 0.70           # au cran : étouffoir (mélange coupé, le moteur s'arrête)
         plein_gaz: 0.03         # tout en avant : plein riche

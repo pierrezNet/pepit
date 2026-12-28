@@ -10,12 +10,12 @@ détaillée : un `type: modes`, des encodeurs et des poussoirs avec `mode:`, un 
         enc3: [8, 9, 10]
       modes:                          # le premier est le mode au démarrage
         radio:
-          enc2: {turn: radio.com1.mhz, push: {mode: pilote}}
-          enc3: {turn: radio.com1.khz, push: radio.com1.echange}
+          enc2: {tourner: radio.com1.mhz, pousser: {mode: pilote}}
+          enc3: {tourner: radio.com1.khz, pousser: radio.com1.echange}
         pilote:
-          enc1: {turn: pa.vitesse.molette}
-          enc2: {turn: pa.cap.molette}
-          enc3: {turn: pa.altitude.molette, push: {mode: radio}}
+          enc1: {tourner: pa.vitesse.molette}
+          enc2: {tourner: pa.cap.molette}
+          enc3: {tourner: pa.altitude.molette, pousser: {mode: radio}}
       ecran:                          # facultatif : les lignes de l'écran, par mode
         radio: ["COM1  Act  Stby", "{act:7.3f}↔{stby:7.3f}"]
         pilote: ["VIT  CAP   ALT", "{vit:3.0f}  {cap:03.0f} {alt:5.0f}"]
@@ -24,10 +24,10 @@ détaillée : un `type: modes`, des encodeurs et des poussoirs avec `mode:`, un 
       leds: {radio: A1, pilote: A2}   # facultatif : une LED par mode
       transitions: 4                  # changements par cran (4 : module KY-040, d'office)
 
-Pas de vocabulaire propre : `turn`, `push` et `valeurs` prennent les noms du dictionnaire
+Pas de vocabulaire propre : `tourner`, `pousser` et `valeurs` prennent les noms du dictionnaire
 des fonctions (config/dictionnaire/xplane.yaml : molettes, radios…), ou des commandes et
 datarefs d'X-Plane en toutes lettres. L'accélération et l'échelle viennent du dictionnaire.
-« push: {mode: pilote} » change de mode ; « push: suivant », passe au mode suivant.
+« pousser: {mode: pilote} » change de mode ; « pousser: suivant », passe au mode suivant.
 """
 
 from ..langues import tr
@@ -38,14 +38,14 @@ class BoitierError(ValueError):
 
 
 def _tourner(ou, valeur, accel):
-    """« turn » → paramètres d'un encodeur à commandes."""
+    """« tourner » → paramètres d'un encodeur à commandes."""
     if isinstance(valeur, str):                          # une molette du dictionnaire
         spec = {"fonction": valeur}
     elif isinstance(valeur, (list, tuple)) and len(valeur) == 2 and all(
             isinstance(c, str) for c in valeur):         # deux commandes en toutes lettres
         spec = {"command_up": valeur[0], "command_down": valeur[1]}
     else:
-        raise BoitierError(tr("{ou}.turn : une molette du dictionnaire (radio.com1.mhz,"
+        raise BoitierError(tr("{ou}.tourner : une molette du dictionnaire (radio.com1.mhz,"
                               " pa.cap.molette…) ou deux commandes [sens horaire, sens inverse]")
                            .format(ou=ou))
     if accel is not None:
@@ -58,7 +58,7 @@ def _appuyer(ou, valeur):
         return valeur
     if isinstance(valeur, (list, tuple)) and valeur and all(isinstance(c, str) for c in valeur):
         return list(valeur)
-    raise BoitierError(tr("{ou}.push : une commande (du dictionnaire ou d'X-Plane), une liste"
+    raise BoitierError(tr("{ou}.pousser : une commande (du dictionnaire ou d'X-Plane), une liste"
                           " de commandes, {{mode: …}} ou « suivant »").format(ou=ou))
 
 
@@ -72,7 +72,7 @@ def developper(nom, spec):
                            .format(nom=nom))
     if not isinstance(modes, dict) or not modes:
         raise BoitierError(tr("{nom}.modes : au moins un mode"
-                              " (radio: {{enc2: {{turn: radio.com1.mhz}}}})").format(nom=nom))
+                              " (radio: {{enc2: {{tourner: radio.com1.mhz}}}})").format(nom=nom))
     entrees = {}
     for enc, e in encodeurs.items():
         if not isinstance(e, (list, tuple)) or len(e) not in (2, 3):
@@ -91,8 +91,8 @@ def developper(nom, spec):
                 raise BoitierError(tr("{ou} : encodeur inconnu (encodeurs : {encodeurs})")
                                    .format(ou=ou, encodeurs=", ".join(entrees)))
             if not isinstance(actions, dict) or set(actions) - {"turn", "push", "accel"}:
-                raise BoitierError(tr("{ou} : « turn » (tourner) et/ou « push » (appuyer),"
-                                      " et « accel » (accélération)").format(ou=ou))
+                raise BoitierError(tr("{ou} : « tourner » et/ou « pousser », et"
+                                      " « acceleration »").format(ou=ou))
             contacts = entrees[enc]
             if "turn" in actions:
                 out[f"{enc}_{mode}"] = {"type": "encoder", "mode": mode,
@@ -100,13 +100,13 @@ def developper(nom, spec):
                                         **_tourner(ou, actions["turn"], actions.get("accel"))}
             if "push" in actions:
                 if len(contacts) < 3:
-                    raise BoitierError(tr("{ou}.push : l'encodeur {encodeur} n'a pas de poussoir")
+                    raise BoitierError(tr("{ou}.pousser : l'encodeur {encodeur} n'a pas de poussoir")
                                        .format(ou=ou, encodeur=enc))
                 p = actions["push"]
                 if isinstance(p, dict) or p == "suivant":
                     cible = p.get("mode") if isinstance(p, dict) else "suivant"
                     if cible != "suivant" and str(cible) not in noms_modes:
-                        raise BoitierError(tr("{ou}.push : mode inconnu {mode} (modes :"
+                        raise BoitierError(tr("{ou}.pousser : mode inconnu {mode} (modes :"
                                               " {modes}, ou « suivant »)").format(
                             ou=ou, mode=repr(cible), modes=", ".join(noms_modes)))
                     changer[mode][contacts[2]] = str(cible)
@@ -116,7 +116,7 @@ def developper(nom, spec):
     controles = {}
     if len(noms_modes) > 1:
         if not any(changer.values()):
-            raise BoitierError(tr("{nom} : aucun « push: {{mode: …}} » pour changer de mode")
+            raise BoitierError(tr("{nom} : aucun « pousser: {{mode: …}} » pour changer de mode")
                                .format(nom=nom))
         controles["mode"] = {"type": "modes", "modes": noms_modes,
                              "changer": {m: t for m, t in changer.items() if t}}

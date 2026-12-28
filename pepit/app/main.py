@@ -547,6 +547,16 @@ class Pepit(QObject):
                                               " Pepit) : voir la page Cartes."),
                                   QSystemTrayIcon.Information, 5000)
 
+    def annoncer_conversion(self, n):
+        """Des fichiers d'un Pepit plus ancien viennent d'être mis au format actuel."""
+        if self.tray is not None:
+            self.tray.showMessage("Pepit", trn(
+                "{n} fichier de profil mis au format actuel. L'original est gardé dans"
+                " config/sauvegardes.",
+                "{n} fichiers de profil mis au format actuel. Les originaux sont gardés dans"
+                " config/sauvegardes.", n).format(n=n),
+                QSystemTrayIcon.Information, 8000)
+
     def _renamed(self, key):
         if "cartes" in self.pages:
             self.pages["cartes"].refresh_names(key)
@@ -843,7 +853,11 @@ def main(argv=None):
     if not channel.listen():
         log.error("impossible d'ouvrir le canal de l'instance unique")
     CHRONO.etape("instance unique")
+    from ..logic import conversion               # profils d'un Pepit plus ancien
+    convertis, _echecs = conversion.convertir_reglages()    # échec : dit en ouvrant le profil
     pepit = Pepit(app, profile)
+    if convertis:
+        pepit.annoncer_conversion(len(convertis))
     channel.message.connect(pepit.on_message)
     if not args.fond or pepit.tray is None:
         pepit.show(args.page)

@@ -24,6 +24,7 @@ from ..hw import ecran_reseau, fdbus, mcp, miroirs, nano, usbfmc
 from ..langues import tr
 from ..hw.cards import KNOWN, canonique, classify
 from . import controls
+from . import format as fmt
 from .cadrans import CadranError, Catalogue
 from .dictionary import Dictionary, DictionaryError, load_base
 
@@ -102,6 +103,7 @@ _CHARGEUR = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
 def _read(path):
+    """Un fichier de profil, avec les noms du code (logic/format.py)."""
     with open(path) as f:
         text = f.read()
     for n, line in enumerate(text.splitlines(), 1):
@@ -119,9 +121,16 @@ def _read(path):
                  tr("{fichier} : YAML invalide ({probleme})").format(fichier=path, probleme=probleme))
         raise ConfigError(texte, os.path.abspath(path), mark.line + 1 if mark else None) from None
     if not isinstance(data, dict):
-        raise ConfigError(tr("{fichier} : le fichier doit contenir des sections (cards,"
+        raise ConfigError(tr("{fichier} : le fichier doit contenir des sections (cartes,"
                              " instruments…)").format(fichier=path), os.path.abspath(path))
-    return data
+    try:
+        return fmt.lire(data)
+    except fmt.FormatError as e:
+        texte = str(e)
+        if "format" not in data:                # d'avant le format 1, et pas converti
+            texte += tr(". Profil d'une ancienne version ? « pepit convertir {fichier} » le met"
+                        " à jour.").format(fichier=_court(path))
+        raise _situer(ConfigError(texte), path, *e.noms) from None
 
 
 def _court(chemin):
@@ -172,10 +181,6 @@ def load(path):
 def _lire_partie(data, path, name):
     """Un fichier d'instruments du dossier d'un profil, ajouté à `data`."""
     part = _read(os.path.join(path, name))
-    for key in part:
-        if key not in ("cards", "instruments", "sim", "fonctions", "cadrans"):
-            raise ConfigError(tr("{fichier} : section inconnue « {section} »").format(
-                fichier=name, section=key))
     for iid, spec in (part.get("instruments") or {}).items():
         if iid in data["instruments"]:
             raise ConfigError(tr("{fichier} : instrument « {instrument} » déjà défini dans un"
@@ -222,7 +227,7 @@ def _ecran_carte(cid, ecran):
 
 
 def parse(data, calibrations=None):
-    """`calibrations` : jauges FDBUS {(adresse, sortie): Calibration} ; par défaut lues
+    """`data` : les sections d'un profil, avec les noms du code (format.lire). `calibrations` : jauges FDBUS {(adresse, sortie): Calibration} ; par défaut lues
     dans config/fdbus.yaml (réglées dans le banc de test), seulement si une jauge en a besoin."""
     products = {p for c in KNOWN for p in c.products}
     cards = {}
@@ -258,7 +263,7 @@ def parse(data, calibrations=None):
         except ConfigError as e:
             origine = (data.get("_cartes_origine") or {}).get(cid)
             raise _situer(e, os.path.join(data["_dossier"], origine) if origine and
-                          data.get("_dossier") else data.get("_materiel"), "cards", cid)
+                          data.get("_dossier") else data.get("_materiel"), "cartes", cid)
     dictionary = _dictionary(data)
     catalogue = None                        # lu au premier besoin (une planche)
     instruments = {}
@@ -272,13 +277,13 @@ def parse(data, calibrations=None):
                 declarees = ", ".join(data.get("_cartes_declarees") or sorted(cards)) or tr("aucune")
                 if materiel:
                     texte = tr("instrument {instrument} : carte {carte} non déclarée. Cartes"
-                               " déclarées : {declarees} (section « cards » de {fichier}). Le nom"
-                               " après « card: » doit être l'une d'elles.").format(
+                               " déclarées : {declarees} (section « cartes » de {fichier}). Le nom"
+                               " après « carte: » doit être l'une d'elles.").format(
                         instrument=iid, carte=repr(card), declarees=declarees,
                         fichier=_court(materiel))
                 else:
                     texte = tr("instrument {instrument} : carte {carte} non déclarée. Cartes"
-                               " déclarées : {declarees}. Le nom après « card: » doit être l'une"
+                               " déclarées : {declarees}. Le nom après « carte: » doit être l'une"
                                " d'elles.").format(instrument=iid, carte=repr(card),
                                                     declarees=declarees)
                 raise ConfigError((f"{fichier}, " if fichier else "") + texte)
@@ -313,13 +318,13 @@ def parse(data, calibrations=None):
                             commande=f"{iid}.{name}", nom=repr(ctrl.display)))
                 if hasattr(ctrl, "radio_display") and out != "radio_airbus":
                     raise ConfigError(tr("{commande} : {type} demande une radio OpenCockpits"
-                                         " Airbus").format(commande=f"{iid}.{name}", type=ctrl.type))
+                                         " Airbus").format(commande=f"{iid}.{name}", type=fmt.nom_type(ctrl.type)))
                 if hasattr(ctrl, "led_states"):
                     names = {"mcp": mcp.LEDS, "usbfmc": usbfmc.LEDS}.get(out)
                     if names is None:
                         raise ConfigError(tr("{commande} : {type} demande une carte à voyants"
                                              " (MCP, CDU)").format(commande=f"{iid}.{name}",
-                                                                   type=ctrl.type))
+                                                                   type=fmt.nom_type(ctrl.type)))
                     bad = sorted(set(ctrl.led_states()) - set(names))
                     if bad:
                         raise ConfigError(tr("{commande} : voyants inconnus {voyants} (connus :"
@@ -338,20 +343,20 @@ def parse(data, calibrations=None):
                 if getattr(ctrl, "ecran", False) and classify(cards[card].product).protocol not in (
                         "ecran", "web", "ecran_reseau"):
                     raise ConfigError(tr("{commande} : {type} se dessine sur un écran du PC"
-                                         " (carte « product: ECRAN »), une tablette (« product:"
-                                         " WEB ») ou une carte ESP32 (« product: PEPIT-ECRAN »)").format(commande=f"{iid}.{name}", type=ctrl.type))
+                                         " (carte « produit: ECRAN »), une tablette (« produit:"
+                                         " WEB ») ou une carte ESP32 (« produit: PEPIT-ECRAN »)").format(commande=f"{iid}.{name}", type=fmt.nom_type(ctrl.type)))
                 if ctrl.type.startswith("iocp_") and \
                         classify(cards[card].product).protocol not in ("iocp", "iocp_serie"):
                     raise ConfigError(tr("{commande} : {type} demande une carte IOCP"
-                                         " (« product: IOCP » en wifi, « product: IOCP-USB » par le"
-                                         " câble)").format(commande=f"{iid}.{name}", type=ctrl.type))
+                                         " (« produit: IOCP » en wifi, « produit: IOCP-USB » par le"
+                                         " câble)").format(commande=f"{iid}.{name}", type=fmt.nom_type(ctrl.type)))
                 if ctrl.type == "lcd_text" and out != "nano_lcd":
-                    raise ConfigError(tr("{commande} : lcd_text demande l'écran d'une carte au"
-                                         " programme générique Pepit (« product: PEPIT-GENERIQUE »)")
+                    raise ConfigError(tr("{commande} : ecran_lcd demande l'écran d'une carte au"
+                                         " programme générique Pepit (« produit: PEPIT-GENERIQUE »)")
                                       .format(commande=f"{iid}.{name}"))
                 if hasattr(ctrl, "on_key") and out != "usbfmc":
                     raise ConfigError(tr("{commande} : {type} demande un clavier (CDU)").format(
-                        commande=f"{iid}.{name}", type=ctrl.type))
+                        commande=f"{iid}.{name}", type=fmt.nom_type(ctrl.type)))
                 if ctrl.led is not None and (out != "mcp" or ctrl.led not in mcp.LEDS):
                     raise ConfigError(
                         tr("{commande} : voyant {nom} inconnu sur cette carte (connus :"
@@ -380,7 +385,7 @@ def parse(data, calibrations=None):
                 src = getattr(ctrl, "altitude_from", None)
                 if src is not None:
                     if src not in ctrls or not isinstance(ctrls[src], controls.Encoder):
-                        raise ConfigError(tr("{commande} : altitude_from {source} n'est pas un"
+                        raise ConfigError(tr("{commande} : altitude_de {source} n'est pas un"
                                              " encodeur de cet instrument").format(
                             commande=f"{iid}.{name}", source=repr(src)))
                     ctrl.altitude_control = ctrls[src]
@@ -388,7 +393,7 @@ def parse(data, calibrations=None):
         except ConfigError as e:
             origine = (data.get("_instruments_origine") or {}).get(iid)
             if origine and data.get("_dossier"):
-                noms = ("instruments", iid) + (("controls", commande) if commande else ())
+                noms = ("instruments", iid) + (("commandes", commande) if commande else ())
                 raise _situer(e, os.path.join(data["_dossier"], origine), *noms)
             raise
     _relier_modes(instruments)

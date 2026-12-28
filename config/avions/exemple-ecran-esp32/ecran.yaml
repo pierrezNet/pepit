@@ -1,10 +1,12 @@
 # Un cadran du catalogue (config/cadrans/) sur le petit écran. En changer : mettre un autre
 # nom ici, et sa taille en mm (« pepit cadrans » les donne). Rien à changer dans la carte.
+format: 1
+
 instruments:
   ecran:
-    label: Petit écran (ESP32)
-    card: ecran_rond
-    controls:
+    libelle: Petit écran (ESP32)
+    carte: ecran_rond
+    commandes:
       cadran:
         type: planche
         taille: [83, 83]

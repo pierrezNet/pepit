@@ -95,7 +95,7 @@ class UfmcScreen(AvecPageEssai, Control):
     def __init__(self, name, side=1, **kw):
         super().__init__(name, [], **kw)
         if side != 1:
-            raise ValueError(tr("{nom} : l'UFMC ne publie qu'un écran, celui du FO (sans « side »)")
+            raise ValueError(tr("{nom} : l'UFMC ne publie qu'un écran, celui du FO (sans « cote »)")
                              .format(nom=name))
         self.side = side
         self.raw = [b""] * ROWS

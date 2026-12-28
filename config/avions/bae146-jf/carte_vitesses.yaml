@@ -10,13 +10,15 @@
 # Pour ajouter une page : recopier le bloc « 38000: » sous une autre masse et y mettre les
 # valeurs du livret. Pas besoin de reprogrammer l'écran.
 
+format: 1
+
 instruments:
   carte_vitesses:
-    label: Carte des vitesses (écran à encre)
-    card: ecran_vitesses
-    controls:
+    libelle: Carte des vitesses (écran à encre)
+    carte: ecran_vitesses
+    commandes:
       livret:
-        type: iocp_lookup
+        type: iocp_page
         source: masse.totale
         choix: superieur          # page de la masse immédiatement supérieure
         variables:

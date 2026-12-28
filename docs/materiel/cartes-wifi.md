@@ -19,22 +19,22 @@ Plusieurs cartes partagent le même serveur : chacune ne reçoit que les variabl
 Dans `config/materiel.yaml` :
 
 ```yaml
-cards:
+cartes:
   arduino_carburant:
-    product: IOCP
+    produit: IOCP
     port: 8092
 ```
 
-Puis, dans le profil d'avion, relier ses variables au simulateur. Pour des valeurs directes, avec [`iocp_outputs`](../configuration/types.md#cartes-iocp-iocp_outputs-iocp_lookup-iocp_inputs) :
+Puis, dans le profil d'avion, relier ses variables au simulateur. Pour des valeurs directes, avec [`iocp_sortie`](../configuration/types.md#cartes-iocp-iocp_sortie-iocp_page-iocp_entree) :
 
 ```yaml
 instruments:
   carburant:
-    label: Carburant (afficheur wifi)
-    card: arduino_carburant
-    controls:
+    libelle: Carburant (afficheur wifi)
+    carte: arduino_carburant
+    commandes:
       afficheur:
-        type: iocp_outputs
+        type: iocp_sortie
         variables:
           201: carburant.aile_gauche
           202: carburant.aile_droite
@@ -43,17 +43,17 @@ instruments:
 
 Une valeur peut dépendre de l'alimentation de l'avion : avec `alimentation: electricite.barre` (une tension, en volts) et `seuil: 18`, la carte reçoit 0 tant que la tension reste sous le seuil (lampe d'un avion hors tension).
 
-Pour une page d'un livret choisie selon une valeur (une page par masse), avec `iocp_lookup` : voir la carte des vitesses du [BAe 146](../avions/bae146.md#carte-des-vitesses).
+Pour une page d'un livret choisie selon une valeur (une page par masse), avec `iocp_page` : voir la carte des vitesses du [BAe 146](../avions/bae146.md#carte-des-vitesses).
 
 La carte ne fait qu'afficher. Les valeurs, les unités et les choix (quelle page, quel arrondi) restent dans le YAML : on corrige une donnée sans reprogrammer la carte.
 
 ## Les entrées : encodeurs et poussoirs
 
-Une carte envoie ses entrées par la même ligne, dans l'autre sens : `Arn.Resp:11=2:` pour deux crans d'encodeur dans le sens horaire (`-2` dans l'autre), `Arn.Resp:13=1:` pour un appui (`13=0` au relâché). Le type [`iocp_inputs`](../configuration/types.md#cartes-iocp-iocp_outputs-iocp_lookup-iocp_inputs) dit ce que fait chacune dans le simulateur :
+Une carte envoie ses entrées par la même ligne, dans l'autre sens : `Arn.Resp:11=2:` pour deux crans d'encodeur dans le sens horaire (`-2` dans l'autre), `Arn.Resp:13=1:` pour un appui (`13=0` au relâché). Le type [`iocp_entree`](../configuration/types.md#cartes-iocp-iocp_sortie-iocp_page-iocp_entree) dit ce que fait chacune dans le simulateur :
 
 ```yaml
       boutons:
-        type: iocp_inputs
+        type: iocp_entree
         entrees:
           11: [sim/radios/stby_com1_coarse_up_833, sim/radios/stby_com1_coarse_down_833]
           12: [sim/radios/stby_com1_fine_up_833, sim/radios/stby_com1_fine_down_833]
@@ -93,9 +93,9 @@ Ensuite, le téléversement passe par le wifi (OTA) : `pio run -e ota -t upload`
 Ces cartes dessinent elles-mêmes : Pepit ne leur envoie que des nombres. Pour qu'il montre quand même leur écran, il garde une copie de leur dessin, point pour point. Avec `programme:`, la carte dit quel programme elle fait tourner (le nom de son dossier dans `arduino/`) :
 
 ```yaml
-cards:
+cartes:
   arduino_carburant:
-    product: IOCP
+    produit: IOCP
     port: 8092
     programme: carburant_bae146
 ```
@@ -117,9 +117,9 @@ Avec le programme `arduino/pepit_ecran/`, un ESP32 et un petit écran couleur mo
 3. La déclarer dans `materiel.yaml`, puis poser un cadran dessus, avec une [`planche`](../configuration/types.md#planche-de-bord-planche) à la taille du cadran :
 
     ```yaml
-    cards:
+    cartes:
       ecran_rond:
-        product: PEPIT-ECRAN
+        produit: PEPIT-ECRAN
         port: 8094                  # un port différent par carte écran
         ecran:                      # facultatif : la carte donne sa définition en se
           definition: [128, 128]    # connectant ; ceci sert à l'aperçu avant
@@ -169,7 +169,7 @@ Le programme `arduino/pepit_nano/` ne sait pas ce qui est branché sur le Nano. 
 
 2. Lancer Pepit. Quelques secondes après le branchement, la page **Cartes** montre « Arduino Nano » et ses broches, qui s'allument quand on actionne un bouton (une bulle l'annonce aussi). Si la page Périphériques marque le Nano inaccessible, le bouton « Autoriser » lui ouvre l'accès.
 3. **« Assigner une commande… »** : on tourne l'encodeur, on appuie sur le bouton, on choisit ce qu'il fait dans X-Plane. Pour un encodeur, l'assistant propose 4 changements par cran (module KY-040) et, pour une commande `…_up`, trouve la commande `…_down`.
-4. L'écran s'écrit dans le YAML, avec [`lcd_text`](../configuration/types.md#ecran-lcd-dun-nano-pepit-lcd_text) : des lignes modèles remplies avec des valeurs du simulateur.
+4. L'écran s'écrit dans le YAML, avec [`ecran_lcd`](../configuration/types.md#ecran-lcd-dun-nano-pepit-ecran_lcd) : des lignes modèles remplies avec des valeurs du simulateur.
 
 **Un exemple complet** : la radio COM1 de `config/avions/exemple-nano/` (écran, deux encodeurs MHz et kHz, échange des fréquences), avec son propre `materiel.yaml`. L'écran est dans `radio.yaml` ; les encodeurs et le bouton sont dans `assignations.yaml`, le fichier de l'assistant, qui peut donc les réassigner pour un autre câblage. Pas à pas : le [tutoriel](../demarrage/tutoriel-nano.md).
 
@@ -199,12 +199,12 @@ Les broches de `L`, `S` et `O` cessent d'être des entrées. Le tout est décrit
 Un Arduino sans wifi (Nano, Uno, Mega) parle IOCP sur son port série, avec les mêmes lignes qu'en wifi : il annonce ses variables (`Arn.Inicio:1:2:`), reçoit leurs valeurs, envoie ses entrées. Pepit le retrouve par la puce USB qui le relie au PC.
 
 ```yaml
-cards:
+cartes:
   boite_radio:
-    product: IOCP-USB
+    produit: IOCP-USB
     usb: 1a86:7523      # VID:PID de sa puce USB (page Périphériques) : CH340 des clones ;
                         # 0403:6001 pour la puce FTDI d'un Nano d'origine
-    usb_port: "1-14"    # sa prise : seulement si une autre carte a la même puce
+    port_usb: "1-14"    # sa prise : seulement si une autre carte a la même puce
     vitesse: 115200     # celle du programme de la carte
 ```
 
@@ -226,11 +226,11 @@ Le programme n'utilise aucune bibliothèque à installer (le pilote de l'écran 
 Le radar du 146 (Arduino Mega) ne parle pas IOCP : il reçoit une image, trop lourde pour des lignes de texte. Il se déclare comme carte série : Pepit la retrouve par la puce USB qui la relie au PC, et elle doit se présenter par une ligne « PEPIT … » au démarrage. Les trames lui sont envoyées une à une, chacune attendant son accusé de réception.
 
 ```yaml
-cards:
+cartes:
   radar:
-    product: SERIE
+    produit: SERIE
     usb: 1a86:7523      # VID:PID de sa puce USB (page Périphériques)
-    usb_port: "1-14"    # sa prise : indispensable si une autre carte a la même puce
+    port_usb: "1-14"    # sa prise : indispensable si une autre carte a la même puce
     vitesse: 115200
 ```
 

@@ -3,7 +3,9 @@
 # les fréquences COM1 standard d'X-Plane (pas de code OACI : ce profil se choisit à la main).
 # Lancement : bin/pepit-simulateur config/avions/exemple-radio-usb
 
+format: 1
+
 sim:
   type: xplane
-  host: 127.0.0.1
+  adresse: 127.0.0.1
   port: 49000

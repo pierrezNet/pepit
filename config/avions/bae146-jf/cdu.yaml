@@ -6,16 +6,19 @@
 # Touches : celles du CDU du FO, sim/FMS2/… (relevées dans les objets 3D de l'avion,
 # MENU = dir_intc et NAV RAD = navrad compris) ; l'UFMC les intercepte.
 
+format: 1
+
 instruments:
   cdu:
-    label: CDU (FMS)
-    card: cdu
-    controls:
+    libelle: CDU (FMS)
+    carte: cdu
+    commandes:
       ecran:
-        type: ufmc_screen       # écran de l'UFMC (CDU du FO), lu par l'API web d'X-Plane
+        type: ecran_cdu       # écran de l'UFMC (CDU du FO), lu par l'API web d'X-Plane
+        source: ufmc
       touches:
-        type: keypad
-        keys:
+        type: clavier
+        touches:
           LSK1L: sim/FMS2/ls_1l
           LSK2L: sim/FMS2/ls_2l
           LSK3L: sim/FMS2/ls_3l
@@ -86,6 +89,6 @@ instruments:
           DEL: sim/FMS2/key_delete
           CLR: sim/FMS2/key_clear
       voyants:
-        type: sim_leds
+        type: voyant
         leds:
           EXEC: FJCC/UFMC/Exec_Light_on_Copilot

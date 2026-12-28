@@ -1,6 +1,8 @@
 # Matériel de l'exemple « boîtier à modes » : un Arduino au programme générique Pepit
 # (Nano, Nano R4, D1 mini). Propre à ce dossier : il ne touche pas à config/materiel.yaml.
 
-cards:
+format: 1
+
+cartes:
   boitier:
-    product: PEPIT-GENERIQUE    # reconnu tout seul quand il est branché (page Cartes)
+    produit: PEPIT-GENERIQUE    # reconnu tout seul quand il est branché (page Cartes)

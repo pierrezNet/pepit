@@ -18,7 +18,7 @@ La page Simulateur, c'est le cockpit : elle ouvre les cartes déclarées par le 
 - **La barre de la page** : **« Réaligner le cockpit »** (ci-dessous) et **« Réglages X-Plane ▾ »**, pour choisir son exécutable ou [l'adresse d'X-Plane](#x-plane-sur-une-autre-machine).
 - **À gauche, la liste des instruments**, rangés en trois groupes : Écrans, Commandes, Jauges et afficheurs. Le groupe se déduit des commandes de l'instrument, rien à déclarer. Chaque ligne porte :
     - une **pastille**, d'après la carte de l'instrument : verte si elle est connectée, orange si elle est en attente (carte wifi ou tablette pas encore venue), rouge si elle est introuvable ou en erreur ;
-    - le **nom** de l'instrument (son `label`, sans la précision entre parenthèses) ;
+    - le **nom** de l'instrument (son `libelle`, sans la précision entre parenthèses) ;
     - en dessous, ce qui ne va pas (« non trouvée », « en attente ») puis le **matériel** (« tablette wifi », « OpenCockpits MCP »…).
 
     Le **clic droit** sur un instrument ouvre son fichier, ou le dossier du profil.
@@ -53,8 +53,8 @@ Chaque écran et chaque jauge a une case d'essai dans sa vue. Cochée, elle envo
 | Panneau d'annonces | « Allumer tous les voyants (réglage) » | les 76 voyants allumés |
 | Planche de bord | « Mire : valeurs d'essai (cadrage de l'écran) » | des valeurs fixes sur chaque cadran |
 | DME | « Afficher 188.8 et 8888 (presque tous les segments) » | presque tous les segments allumés |
-| Cartes IOCP (`iocp_outputs`) | « Envoyer les valeurs d'essai du profil » | les valeurs de `essai:` ([types](../configuration/types.md#cartes-iocp-iocp_outputs-iocp_lookup-iocp_inputs)) |
-| Livret IOCP (`iocp_lookup`) | « Envoyer la première page du livret » | la première page |
+| Cartes IOCP (`iocp_sortie`) | « Envoyer les valeurs d'essai du profil » | les valeurs de `essai:` ([types](../configuration/types.md#cartes-iocp-iocp_sortie-iocp_page-iocp_entree)) |
+| Livret IOCP (`iocp_page`) | « Envoyer la première page du livret » | la première page |
 | Écran LCD d'un Nano | « Remplir les valeurs de 8 (mire de l'écran) » | des 8 à la place de chaque valeur |
 
 <figure markdown>
@@ -62,7 +62,7 @@ Chaque écran et chaque jauge a une case d'essai dans sa vue. Cochée, elle envo
 <figcaption>La mire TEST du radar météo, rejouée dans l'aperçu telle que la carte la dessine.</figcaption>
 </figure>
 
-L'aperçu de la vue montre ce qui part : l'écran du radar est rejoué trame par trame, comme le programme de la carte le dessine ; la jauge a son cadran dessiné, aiguille comprise (voir `course` et `rotation` dans les [types](../configuration/types.md#jauges-fdbus-gauge)). Une carte absente ne reçoit rien.
+L'aperçu de la vue montre ce qui part : l'écran du radar est rejoué trame par trame, comme le programme de la carte le dessine ; la jauge a son cadran dessiné, aiguille comprise (voir `course` et `rotation` dans les [types](../configuration/types.md#jauges-fdbus-jauge)). Une carte absente ne reçoit rien.
 
 Tout nouvel écran ou nouvelle jauge de Pepit vient avec sa mire : c'est une règle du projet, vérifiée par ses tests.
 
@@ -116,7 +116,7 @@ Pepit et X-Plane peuvent tourner sur deux machines reliées par le réseau : X-P
 - **Cette machine** : toujours celle-ci, même si un autre X-Plane s'annonce sur le réseau ;
 - **Une autre machine** : une adresse (`192.168.1.20`, ou `192.168.1.20:49001` si le port d'X-Plane a été changé). Les X-Plane entendus sont listés dessous : un double-clic remplit l'adresse.
 
-Le réglage appartient à la machine, pas au profil : il vaut pour tous les avions. Un `host:` écrit dans le `sim.yaml` d'un profil l'emporte sur la balise, sauf `127.0.0.1` (la valeur des exemples).
+Le réglage appartient à la machine, pas au profil : il vaut pour tous les avions. Un `adresse:` écrit dans le `sim.yaml` d'un profil l'emporte sur la balise, sauf `127.0.0.1` (la valeur des exemples).
 
 !!! warning "L'assistant d'assignation, à distance"
     L'API web d'X-Plane (port 8086) n'accepte que les connexions de sa propre machine (vérifié avec X-Plane 12.4.4 ; Laminar prévoit de l'ouvrir au réseau). À distance, l'assistant de la page Cartes ne propose donc que les fonctions du dictionnaire, sans la liste des commandes et datarefs de l'avion, et les textes des plugins (l'écran du FMC du BAe 146) ne sont pas lus. Tout le reste passe par l'UDP et fonctionne : interrupteurs, encodeurs, voyants, afficheurs, jauges.

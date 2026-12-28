@@ -8,10 +8,10 @@ The `config/avions/rj85-simule/` aircraft profile runs the hardware **without a 
 
 | File | Hardware | What it does |
 |---|---|---|
-| `mcp.yaml` | OpenCockpits MCP | knobs and displays, simulated Avro RJ autopilot modes (`rj_autopilot` type) |
+| `mcp.yaml` | OpenCockpits MCP | knobs and displays, simulated Avro RJ autopilot modes (`pilote_auto_rj` type) |
 | `dme.yaml` | EFDE DME | Collins IND-42C indicator: segment test, ID / KT / MIN, on/off |
 | `transpondeur.yaml` | EFDE IO32 | transponder code and mode |
 
 Since there is no simulator, the data is entered in the DME view of the Simulator page: distance, ground speed and identifier of the DME beacon, with a "fly toward the station" option that makes the distance decrease.
 
-The RJ autopilot logic is described in [Control types](../configuration/types.md#pilote-automatique-simule-rj_autopilot).
+The RJ autopilot logic is described in [Control types](../configuration/types.md#pilote-automatique-simule-pilote_auto_rj).

@@ -5,17 +5,19 @@
 # Le 737 de Laminar n'a ni MENU ni N1 LIMIT mais DIR INTC et NAV RAD : provisoirement,
 # MENU → DIR INTC et N1 LIMIT → NAV RAD. Seul le voyant EXEC existe dans cet avion.
 
+format: 1
+
 instruments:
   cdu:
-    label: CDU (FMS)
-    card: cdu
-    controls:
+    libelle: CDU (FMS)
+    carte: cdu
+    commandes:
       ecran:
-        type: cdu_screen        # écran du CDU lu dans X-Plane (pour le panneau virtuel)
-        side: 1                 # 1 = commandant (sim/FMS/…), 2 = copilote
+        type: ecran_cdu        # écran du CDU lu dans X-Plane (pour le panneau virtuel)
+        cote: 1                 # 1 = commandant (sim/FMS/…), 2 = copilote
       touches:
-        type: keypad
-        keys:
+        type: clavier
+        touches:
           LSK1L: sim/FMS/ls_1l
           LSK2L: sim/FMS/ls_2l
           LSK3L: sim/FMS/ls_3l
@@ -86,6 +88,6 @@ instruments:
           DEL: sim/FMS/key_delete
           CLR: sim/FMS/key_clear
       voyants:
-        type: sim_leds
+        type: voyant
         leds:
           EXEC: sim/cockpit2/radios/indicators/fms_exec_light_pilot

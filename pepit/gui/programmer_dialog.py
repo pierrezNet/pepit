@@ -290,7 +290,7 @@ class ProgrammerDialog(QDialog):
         self._reglage = None
         self._ecrire(texte + "\n")
         if ok:
-            texte += "\n" + tr("Il reste à la déclarer dans un profil (« product: PEPIT-ECRAN »)."
+            texte += "\n" + tr("Il reste à la déclarer dans un profil (« produit: PEPIT-ECRAN »)."
                                " Pour l'essayer tout de suite : le profil « exemple-ecran-esp32 »,"
                                " page Simulateur.")
             self.reglages._ssid_carte = self.reglages.ssid.text()

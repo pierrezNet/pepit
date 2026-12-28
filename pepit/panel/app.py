@@ -19,7 +19,7 @@ from .. import langues
 from ..gui import erreurs, jetons
 from ..gui.journal import Journal
 from ..langues import N_, tr, trn
-from ..logic import config
+from ..logic import config, conversion
 from ..logic.dme_indicator import DmeIndicator
 from ..logic.gauges import Gauge
 from ..logic.radio_panel import RadioPanel
@@ -521,7 +521,16 @@ class PanelWindow(QMainWindow):
             self.stack.setCurrentWidget(page)
             self.settings.setValue("simulateur/instrument", inst_id)
 
+    def _convertir(self):
+        """Un profil d'avant le format actuel (copié d'un ancien Pepit, du forum…) : mis à
+        jour sur place, l'original gardé dans config/sauvegardes/."""
+        faits, _echecs = conversion.convertir_profil(self.path)      # échec : load() le dira
+        for f in faits:
+            self._log(tr("profil converti au format actuel : {fichier} (original gardé dans"
+                         " config/sauvegardes)").format(fichier=f.name))
+
     def load(self):
+        self._convertir()
         self.loaded_at = time.time()     # un YAML plus ancien est déjà pris en compte
         self.tick.stop()
         self.retry.stop()

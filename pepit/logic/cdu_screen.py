@@ -47,7 +47,7 @@ class CduScreen(AvecPageEssai, Control):
     def __init__(self, name, side=1, **kw):
         super().__init__(name, [], **kw)
         if side not in (1, 2):
-            raise ValueError(tr("{nom} : side 1 (commandant) ou 2 (copilote)").format(nom=name))
+            raise ValueError(tr("{nom} : cote 1 (commandant) ou 2 (copilote)").format(nom=name))
         self.side = side
         self.text = [bytearray(MAX_BYTES) for _ in range(LINES)]
         self.style = [bytearray(COLUMNS) for _ in range(LINES)]

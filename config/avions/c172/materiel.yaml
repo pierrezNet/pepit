@@ -1,18 +1,20 @@
 # Matériel de l'exemple « Arduino Nano au programme générique Pepit ». Propre à ce dossier
 # (Pepit prend le materiel.yaml le plus proche) : il ne touche pas à config/materiel.yaml.
 
-cards:
+format: 1
+
+cartes:
   d1:
-    product: PEPIT-GENERIQUE  # reconnu tout seul quand il est branché (page Cartes)
-    # usb_port: "1-3"         # sa prise : seulement s'il y a plusieurs Nano
+    produit: PEPIT-GENERIQUE  # reconnu tout seul quand il est branché (page Cartes)
+    # port_usb: "1-3"         # sa prise : seulement s'il y a plusieurs Nano
   tca_q_eng_1_2:
-    product: TCA Q-Eng 1&2          # ajoutée par l'assistant de la page Cartes
+    produit: TCA Q-Eng 1&2          # ajoutée par l'assistant de la page Cartes
   compas:
-    product: IOCP             # compas magnétique : ESP32 + écran rond DFRobot 2,2" en wifi
+    produit: IOCP             # compas magnétique : ESP32 + écran rond DFRobot 2,2" en wifi
     port: 8092                # (arduino/compas_bae146), le même que dans le BAe 146
     programme: compas_bae146  # Pepit en montre l'écran dans la page Simulateur
   radar:
-    product: SERIE            # écran du radar (Arduino Mega + écran 480 x 320, par le câble
+    produit: SERIE            # écran du radar (Arduino Mega + écran 480 x 320, par le câble
     usb: 1a86:7523            # USB) : ici, la page NAV du GNS 430 (arduino/radar_bae146)
-    usb_port: "1-14"
+    port_usb: "1-14"
     vitesse: 115200

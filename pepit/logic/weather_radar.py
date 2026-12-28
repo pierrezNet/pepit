@@ -2,7 +2,7 @@
 l'avion), en cellules prêtes à envoyer à l'écran (hw/radar_card.py).
 
     radar:
-      type: weather_radar
+      type: radar_meteo
       portee: 40                    # NM (bord du secteur), sans bouton de portée
       niveaux: [0.2, 0.5, 0.8, 0.97]   # seuils des couleurs vert, jaune, rouge, magenta
       points: 400                   # points demandés à X-Plane par image (vitesse du balayage)

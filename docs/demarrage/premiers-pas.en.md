@@ -32,9 +32,11 @@ For the light, open the "Outputs" section, tick "Allow writing (outputs and disp
 In `config/materiel.yaml`, each card is described only once, under a name of your choice:
 
 ```yaml
-cards:
+format: 1
+
+cartes:
   io32:
-    product: USB32I04AD     # USB name shown by "pepit list"
+    produit: USB32I04AD     # USB name shown by "pepit list"
 ```
 
 ## 4. Describe the part { #4-decrire-la-piece }
@@ -42,14 +44,16 @@ cards:
 Create an aircraft folder, for example `config/avions/essai/`, and a file `essai.yaml`:
 
 ```yaml
+format: 1
+
 instruments:
   essai:
-    label: Essai
-    card: io32
-    controls:
+    libelle: Essai
+    carte: io32
+    commandes:
       batterie:
-        type: switch
-        input: 12
+        type: interrupteur
+        entree: 12
 ```
 
 Start the cockpit on this folder:
@@ -65,9 +69,11 @@ The "Essai" instrument, in the list on the left, shows the switch state, and the
 Add the X-Plane link in a `sim.yaml` file in the same folder:
 
 ```yaml
+format: 1
+
 sim:
   type: xplane
-  host: 127.0.0.1
+  adresse: 127.0.0.1
   port: 49000
   avion: C172      # optional: ICAO code, so that Pepit picks this profile on its own
 ```
@@ -76,10 +82,10 @@ Then say what the switch does in X-Plane:
 
 ```yaml
       batterie:
-        type: switch
-        input: 12
-        command_on: sim/electrical/battery_1_on
-        command_off: sim/electrical/battery_1_off
+        type: interrupteur
+        entree: 12
+        commande_on: sim/electrical/battery_1_on
+        commande_off: sim/electrical/battery_1_off
 ```
 
 Start X-Plane and load an aircraft: the Simulator page switches to "X-Plane connected", and the switch controls the battery.

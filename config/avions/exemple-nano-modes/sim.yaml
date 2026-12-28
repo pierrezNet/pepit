@@ -3,5 +3,7 @@
 # radios et au pilote automatique standard d'X-Plane (le Cessna 172, par exemple) : pas de
 # code OACI, ce profil se choisit à la main.
 
+format: 1
+
 sim:
   type: xplane

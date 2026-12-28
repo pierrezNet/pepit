@@ -113,6 +113,8 @@ plugins:
             Dictionnaire des fonctions: Function dictionary
             Cadrans et planches: Dials and panels
             Types de commandes: Control types
+            Lexique français-anglais: French-English lexicon
+            Changements de format: Format changes
             Matériel: Hardware
             Cartes USB: USB cards
             Cartes Arduino et ESP (IOCP): Arduino and ESP cards (IOCP)
@@ -162,6 +164,8 @@ nav:
       - Dictionnaire des fonctions: configuration/dictionnaire.md
       - Cadrans et planches: configuration/cadrans.md
       - Types de commandes: configuration/types.md
+      - Lexique français-anglais: configuration/lexique.md
+      - Changements de format: configuration/migration.md
   - Matériel:
       - Cartes USB: materiel/cartes.md
       - Cartes Arduino et ESP (IOCP): materiel/cartes-wifi.md

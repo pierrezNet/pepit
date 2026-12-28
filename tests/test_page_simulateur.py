@@ -47,6 +47,20 @@ class TestAdresseXPlane(unittest.TestCase):
         self.w.close()
         self.dossier.cleanup()
 
+    def test_ancien_profil_converti_a_l_ouverture(self):
+        avion = os.path.join(self.dossier.name, "avion")
+        os.mkdir(avion)
+        with open(os.path.join(avion, "materiel.yaml"), "w") as f:
+            f.write("cards:\n  io32: {product: USB32I04AD}\n")
+        with open(os.path.join(avion, "a.yaml"), "w") as f:
+            f.write("instruments:\n  a:\n    card: io32\n    controls:\n"
+                    "      x: {type: switch, input: 2}\n")
+        self.w.path = avion
+        self.w.load()
+        self.assertIsNone(self.w.erreur)
+        self.assertEqual(self.w.engine.cockpit.instruments["a"].controls["x"].type, "switch")
+        self.assertTrue(os.path.isfile(os.path.join(avion, "sauvegardes/avant-format-1/a.yaml")))
+
     def test_x_plane_trouve_sur_le_reseau(self):
         self.annonces = [Annonce("203.0.113.20", 49000, 121400, 1, "PC-JEU")]
         self.w._watch_xplane()

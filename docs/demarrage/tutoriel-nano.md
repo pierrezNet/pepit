@@ -80,7 +80,7 @@ Lancez X-Plane avec un avion à la radio COM1 standard (le Cessna 172, par exemp
 Si vos encodeurs sont sur d'autres broches, ou pour donner un rôle à l'encodeur 3, laissez le profil `ma-radio` chargé dans la page Simulateur, puis, dans la page Cartes, cliquez **« Assigner une commande… »** :
 
 1. **Tournez l'encodeur** de quelques crans **dans le sens horaire**. Pepit écrit « encodeur sur les entrées 2 et 3 ». Suivant.
-2. **Tapez `com1 fine`**, choisissez `sim/radios/stby_com1_fine_up_833`. L'assistant remplit la commande de l'autre sens (`…_down_833`) et « 4 (module KY-040) » changements par cran. Suivant.
+2. **Tapez `com1 fin`**, choisissez `sim/radios/stby_com1_fine_up_833`. L'assistant remplit la commande de l'autre sens (`…_down_833`) et « 4 (module KY-040) » changements par cran. Suivant.
 3. **Enregistrez.** La commande marche aussitôt. « Assigner une autre commande » pour la suivante.
 
 Pour le bouton : appuyez, choisissez `sim/radios/com1_standy_flip` (sic : « standy » dans X-Plane), enregistrez.
@@ -97,7 +97,7 @@ L'écran se décrit dans `~/Pepit/config/avions/ma-radio/radio.yaml` :
           - "{actif:7.3f}↔ {attente:7.3f}"
 ```
 
-Chaque ligne est un modèle : `{actif:7.3f}` affiche la valeur `actif` sur 7 caractères avec 3 décimales. Les valeurs viennent de datarefs d'X-Plane, sous `valeurs`. Après une modification, Pepit relit le fichier tout seul. Toutes les possibilités : [`lcd_text`](../configuration/types.md#ecran-lcd-dun-nano-pepit-lcd_text).
+Chaque ligne est un modèle : `{actif:7.3f}` affiche la valeur `actif` sur 7 caractères avec 3 décimales. Les valeurs viennent de datarefs d'X-Plane, sous `valeurs`. Après une modification, Pepit relit le fichier tout seul. Toutes les possibilités : [`ecran_lcd`](../configuration/types.md#ecran-lcd-dun-nano-pepit-ecran_lcd).
 
 ## Si ça ne marche pas
 

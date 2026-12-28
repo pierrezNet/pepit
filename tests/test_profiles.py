@@ -78,7 +78,7 @@ class TestCreer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as r:
             os.makedirs(os.path.join(r, "config", "avions", "exemple-nano"))
             open(os.path.join(r, "config", "avions", "exemple-nano", "sim.yaml"), "w").write("{}\n")
-            open(os.path.join(r, "config", "materiel.yaml"), "w").write("cards: {}\n")
+            open(os.path.join(r, "config", "materiel.yaml"), "w").write("cartes: {}\n")
             chemin = profiles.creer("c172", root=r)
             self.assertEqual(chemin, os.path.join("config", "avions", "c172"))
             self.assertEqual(config.load(os.path.join(r, chemin)).sim["aircraft"], ("C172",))

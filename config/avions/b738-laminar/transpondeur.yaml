@@ -4,23 +4,25 @@
 # changement et à la connexion (le sélecteur 3D du 737 ne bouge pas, le transpondeur suit).
 # Modes X-Plane : 0 off, 1 standby, 2 on (mode A, position XPNDR du 737), 3 alt (mode C).
 
+format: 1
+
 instruments:
   transpondeur:
-    label: Transpondeur
-    card: io32
-    controls:
+    libelle: Transpondeur
+    carte: io32
+    commandes:
       code:
-        type: octal_digits    # 4 molettes, chacune codée en binaire sur 3 entrées (bit 0 en premier)
-        inputs: [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]]
+        type: roue_codeuse    # 4 molettes, chacune codée en binaire sur 3 entrées (bit 0 en premier)
+        entrees: [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]]
         dataref: sim/cockpit2/radios/actuators/transponder_code
       mode:
-        type: selector        # la 1re position active de la liste l'emporte
+        type: selecteur        # la 1re position active de la liste l'emporte
         positions:            # (en ON, le contact STBY reste aussi fermé)
           "ON": 12
           STBY: 13
-        default: "OFF"        # aucune position active
+        defaut: "OFF"        # aucune position active
         dataref: sim/cockpit2/radios/actuators/transponder_mode
-        dataref_values:
+        valeurs:
           "OFF": 0
           STBY: 1
           "ON": 2             # 3 pour le mode C (altitude)

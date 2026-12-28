@@ -206,9 +206,9 @@ class TestAssistantDAssignation(unittest.TestCase):
         profil = os.path.join(self.dossier, "profil")
         os.makedirs(profil)
         with open(os.path.join(profil, "sim.yaml"), "w") as f:
-            yaml.safe_dump({"sim": {"type": "xplane", "host": "127.0.0.1", "port": 49000}}, f)
+            yaml.safe_dump({"sim": {"type": "xplane", "adresse": "127.0.0.1", "port": 49000}}, f)
         with open(os.path.join(profil, "materiel.yaml"), "w") as f:
-            yaml.safe_dump({"cards": {"io32": {"product": "USB32I04AD"}}}, f)
+            yaml.safe_dump({"cartes": {"io32": {"produit": "USB32I04AD"}}}, f)
         QSettings("pepit", "app").setValue("assistant/ouvert", True)
         for langue in ("fr", "en"):
             with self.subTest(langue=langue):

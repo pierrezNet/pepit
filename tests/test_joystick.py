@@ -82,7 +82,7 @@ class TestProfil(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.materiel = os.path.join(self._tmp.name, "materiel.yaml")
         with open(self.materiel, "w", encoding="utf-8") as f:
-            f.write("# Cartes du cockpit\ncards:\n  mcp:\n    product: IOCard-MCP\n")
+            f.write("# Cartes du cockpit\ncartes:\n  mcp:\n    produit: IOCard-MCP\n")
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -93,8 +93,8 @@ class TestProfil(unittest.TestCase):
         self.assertEqual(cid, "thrustmaster_f16_mfd_2")
         with open(self.materiel, encoding="utf-8") as f:
             data = yaml.safe_load(f)
-        self.assertEqual(data["cards"][cid], {"product": "JOYSTICK", "usb": "044f:b352",
-                                              "usb_port": "1-3.2"})
+        self.assertEqual(data["cartes"][cid], {"produit": "JOYSTICK", "usb": "044f:b352",
+                                              "port_usb": "1-3.2"})
         self.assertEqual(assign.carte_du_materiel(self.materiel, "JOYSTICK", "1-3.2",
                                                   "044f:b352"), cid)
         self.assertIsNone(assign.carte_du_materiel(self.materiel, "JOYSTICK", "1-3.2",

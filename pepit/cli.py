@@ -254,6 +254,31 @@ def cmd_cadrans(args):
     return 0
 
 
+def cmd_convertir(args):
+    """Met des profils au format actuel (logic/conversion.py) ; Pepit le fait déjà en ouvrant."""
+    from pathlib import Path
+    from .chemins import CONFIG
+    from .logic import conversion
+    if args.profil:
+        config = CONFIG if Path(args.profil).resolve().is_relative_to(CONFIG) else Path(args.profil)
+        if not Path(args.profil).exists():
+            print(tr("{chemin} : introuvable").format(chemin=args.profil), file=sys.stderr)
+            return 1
+        faits, echecs = conversion.convertir_profil(args.profil, config)
+    else:
+        faits, echecs = conversion.convertir_reglages()
+    for f in faits:
+        print(tr("converti : {fichier}").format(fichier=f))
+    for f, raison in echecs:
+        print(tr("laissé tel quel : {fichier} ({raison})").format(fichier=f, raison=raison),
+              file=sys.stderr)
+    if faits:
+        print(tr("Les originaux sont gardés dans un dossier « sauvegardes »."))
+    elif not echecs:
+        print(tr("Tout est déjà au format actuel."))
+    return 1 if echecs else 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="pepit", description=tr("Cartes de home cockpit sous Linux"))
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -315,6 +340,11 @@ def main(argv=None):
                    help=tr("un SVG par cadran (à la taille réelle, en mm) : point de départ dans Inkscape"))
     s.add_argument("--echelle", type=float, default=8.0, help=tr("pixels par mm des images (défaut 8)"))
     s.set_defaults(func=cmd_cadrans)
+
+    s = sub.add_parser("convertir", help=tr("mettre des profils au format actuel"))
+    s.add_argument("profil", nargs="?",
+                   help=tr("dossier d'avion ou fichier (défaut : tous vos profils)"))
+    s.set_defaults(func=cmd_convertir)
 
     args = p.parse_args(argv)
     return args.func(args)

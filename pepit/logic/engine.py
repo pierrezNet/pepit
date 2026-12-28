@@ -3,7 +3,7 @@
 Le cœur (`feed`, `poll`, `outputs`) n'accède pas au matériel : on peut le nourrir avec
 une capture. `connect` / `step` gèrent les vraies cartes.
 
-Sorties : une commande liée à un afficheur (`display:`) ou à un voyant (`led:`) met à
+Sorties : une commande liée à un afficheur (`afficheur:`) ou à un voyant (`voyant:`) met à
 jour l'état de sortie de sa carte ; les trames sont ensuite envoyées une à une, espacées
 d'au moins WRITE_GAP (le MCP ignore les trames trop rapprochées). Une commande peut aussi
 produire elle-même ses trames (`take_frames`, ex. l'indicateur DME).

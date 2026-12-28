@@ -35,19 +35,19 @@ Une carte OpenCockpits ou EFDE dont le modèle est inconnu est quand même déte
 - **Sans le 5 V du bus**, le module X27 s'annonce avec un type 0.
 - **L'étalonnage** se fait au [banc de test](../utilisation/banc.md#les-jauges-du-bus-fdbus) et reste sur le PC.
 
-**Thrustmaster TCA Q-Eng 1&2.** Lu par l'interface joystick de Linux (evdev), sans règle udev, et jamais écrit. Manette gauche = axe 0, droite = axe 1 ; 0 = plein gaz (tout en avant), 1 = fond de la reverse ; le cran de reverse tombe vers 0,72. Levier des volets = axe 2, cinq crans à 0, 0,257, 0,493, 0,744 et 1 (type [`lever_axis`](../configuration/types.md#leviers-a-crans-lever_axis)). Voir le type [`throttle_axis`](../configuration/types.md#manettes-des-gaz-throttle_axis) pour répartir deux manettes sur quatre moteurs.
+**Thrustmaster TCA Q-Eng 1&2.** Lu par l'interface joystick de Linux (evdev), sans règle udev, et jamais écrit. Manette gauche = axe 0, droite = axe 1 ; 0 = plein gaz (tout en avant), 1 = fond de la reverse ; le cran de reverse tombe vers 0,72. Levier des volets = axe 2, cinq crans à 0, 0,257, 0,493, 0,744 et 1 (type [`levier`](../configuration/types.md#leviers-a-crans-levier)). Voir le type [`manette_gaz`](../configuration/types.md#manettes-des-gaz-manette_gaz) pour répartir deux manettes sur quatre moteurs.
 
 **Manette USB (`JOYSTICK`).** Tout joystick que Pepit ne connaît pas par son nom (une paire de MFD Thrustmaster, un boîtier de boutons, un palonnier) apparaît dans la page Cartes sous son vrai nom, suivi de « (manette USB) ». Ses boutons s'assignent comme les entrées de n'importe quelle carte (« Assigner une commande… ») ; ils sont numérotés à partir de 0, dans l'ordre où le noyau les déclare. Comme la TCA, elle est lue par evdev, sans règle udev, et jamais écrite. L'assistant l'ajoute au profil sous son nom, reconnue par sa puce USB et sa prise :
 
 ```yaml
-cards:
+cartes:
   thrustmaster_f16_mfd_2:
-    product: JOYSTICK
+    produit: JOYSTICK
     usb: 044f:b352          # Thrustmaster F16 MFD 2
-    usb_port: "1-3.2"
+    port_usb: "1-3.2"
 ```
 
-La puce USB (`usb:`) départage deux manettes différentes (les deux MFD n'ont pas la même) ; la prise (`usb_port:`), deux manettes identiques.
+La puce USB (`usb:`) départage deux manettes différentes (les deux MFD n'ont pas la même) ; la prise (`port_usb:`), deux manettes identiques.
 
 !!! warning "Une manette lue par Pepit et par X-Plane"
     Pepit ne retire pas la manette à X-Plane. Si X-Plane tourne **sur la même machine**, il voit aussi ses boutons : n'assignez chaque bouton qu'à un seul des deux (dans les réglages joystick d'X-Plane, laissez sans fonction ceux que Pepit gère), sinon un appui ferait deux choses. Si X-Plane tourne **sur une autre machine**, il ne voit pas la manette : c'est Pepit qui la relie, par le réseau.

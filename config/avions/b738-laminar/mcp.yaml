@@ -2,75 +2,77 @@
 # Noms vérifiés dans X-Plane 12/Resources/plugins/DataRefs.txt, Commands.txt et dans le
 # script de l'avion (plugins/xlua/scripts/B738.glareshield/B738.glareshield.lua).
 
+format: 1
+
 instruments:
   mcp:
-    label: MCP 737 (X-Plane)
-    card: mcp
-    controls:
+    libelle: MCP 737 (X-Plane)
+    carte: mcp
+    commandes:
       crs1:
-        type: encoder
-        inputs: [4, 5]
+        type: encodeur
+        entrees: [4, 5]
         min: 0
         max: 359
-        wrap: true
-        display: CRS1
-        leading_zeros: true
+        boucle: true
+        afficheur: CRS1
+        zeros_devant: true
         dataref: sim/cockpit2/radios/actuators/nav1_obs_deg_mag_pilot
       vitesse:
-        type: speed_encoder
-        inputs: [0, 1]
-        toggle_input: 12              # C/O
-        toggle_level: 0
+        type: encodeur_vitesse
+        entrees: [0, 1]
+        entree_bascule: 12              # C/O
+        niveau_bascule: 0
         ias: [100, 340, 1]
         mach: [40, 89, 1]
-        display: IAS
-        blank_unless: laminar/b738/autopilot/airspeed_window_open
+        afficheur: IAS
+        allume_si: laminar/b738/autopilot/airspeed_window_open
         dataref: sim/cockpit2/autopilot/airspeed_dial_kts_mach
         mach_dataref: sim/cockpit2/autopilot/airspeed_is_mach
-        toggle_command: laminar/B738/autopilot/change_over_press
+        bascule: laminar/B738/autopilot/change_over_press
       cap:
-        type: encoder
-        inputs: [6, 7]
+        type: encodeur
+        entrees: [6, 7]
         min: 0
         max: 359
-        wrap: true
-        display: HDG
-        leading_zeros: true
+        boucle: true
+        afficheur: HDG
+        zeros_devant: true
         dataref: sim/cockpit2/autopilot/heading_dial_deg_mag_pilot
       altitude:
-        type: encoder
-        inputs: [2, 3]
+        type: encodeur
+        entrees: [2, 3]
         min: 0
         max: 41000
-        step: 100
-        display: ALT
-        min_digits: 3
+        pas: 100
+        afficheur: ALT
+        chiffres_min: 3
         dataref: sim/cockpit2/autopilot/altitude_dial_ft
       vitesse_verticale:
-        type: encoder
-        inputs: [10, 11]
+        type: encodeur
+        entrees: [10, 11]
         min: -7900
         max: 6000
-        step: 100
-        invert: true
-        accel: [[0.06, 5], [0.15, 2]]
-        display: VS
-        blank_when: 0
+        pas: 100
+        inverse: true
+        acceleration: [[0.06, 5], [0.15, 2]]
+        afficheur: VS
+        eteint_si: 0
         dataref: sim/cockpit2/autopilot/vvi_dial_fpm
       crs2:
-        type: encoder
-        inputs: [8, 9]
+        type: encodeur
+        entrees: [8, 9]
         min: 0
         max: 359
-        wrap: true
-        display: CRS2
-        leading_zeros: true
+        boucle: true
+        afficheur: CRS2
+        zeros_devant: true
         dataref: sim/cockpit2/radios/actuators/nav2_obs_deg_mag_copilot
 
       boutons:
-        type: commands
-        level: 0                      # poussoirs du MCP : 0 pendant l'appui
-        inputs:
+        type: poussoir
+        niveau: 0                      # poussoirs du MCP : 0 pendant l'appui
+        entrees:
           29: laminar/B738/autopilot/n1_press
           28: laminar/B738/autopilot/speed_press
           27: laminar/B738/autopilot/vnav_press
@@ -87,7 +89,7 @@ instruments:
           16: laminar/B738/autopilot/cws_b_press
 
       voyants:
-        type: sim_leds
+        type: voyant
         leds:
           N1: laminar/B738/autopilot/n1_status
           SPEED: laminar/B738/autopilot/speed_status1
@@ -106,24 +108,24 @@ instruments:
           A/T ARM: sim/cockpit2/autopilot/autothrottle_arm
 
       fd_gauche:
-        type: switch
-        input: 15
-        command_on: sim/autopilot/fdir_command_bars_on
-        command_off: sim/autopilot/fdir_command_bars_off
+        type: interrupteur
+        entree: 15
+        commande_on: sim/autopilot/fdir_command_bars_on
+        commande_off: sim/autopilot/fdir_command_bars_off
       fd_droit:
-        type: switch
-        input: 13
-        command_on: sim/autopilot/fdir2_command_bars_on
-        command_off: sim/autopilot/fdir2_command_bars_off
+        type: interrupteur
+        entree: 13
+        commande_on: sim/autopilot/fdir2_command_bars_on
+        commande_off: sim/autopilot/fdir2_command_bars_off
       at_arm:
-        type: switch
-        input: 30
-        command_on: sim/autopilot/autothrottle_arm
-        command_off: sim/autopilot/autothrottle_hard_off
+        type: interrupteur
+        entree: 30
+        commande_on: sim/autopilot/autothrottle_arm
+        commande_off: sim/autopilot/autothrottle_hard_off
       disengage:
-        type: switch
-        input: 14
-        invert: true                  # « on » = barre baissée (entrée à 0)
-        toggle_command: laminar/B738/autopilot/disconnect_toggle
-        state_dataref: laminar/B738/autopilot/disconnect_pos
-        state_on: 1
+        type: interrupteur
+        entree: 14
+        inverse: true                  # « on » = barre baissée (entrée à 0)
+        bascule: laminar/B738/autopilot/disconnect_toggle
+        etat: laminar/B738/autopilot/disconnect_pos
+        etat_on: 1

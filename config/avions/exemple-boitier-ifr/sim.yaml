@@ -3,5 +3,7 @@
 # deux boutons, un écran et une LED par mode. Pour tout avion aux radios et au pilote
 # automatique standard d'X-Plane (le Cessna 172…) : ce profil se choisit à la main.
 
+format: 1
+
 sim:
   type: xplane

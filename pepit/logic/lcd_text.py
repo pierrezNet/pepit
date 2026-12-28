@@ -2,7 +2,7 @@
 modèle, rempli avec des valeurs du simulateur.
 
     ecran:
-      type: lcd_text
+      type: ecran_lcd
       lignes:
         - "Active   Standby"
         - "{actif:7.3f}↔ {attente:7.3f}"

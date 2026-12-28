@@ -4,11 +4,13 @@
 # La carte et le plan de vol ne sont pas montrés (X-Plane ne les donne pas en valeurs).
 # Programme de la carte : arduino/radar_bae146/ (le même que pour le radar).
 
+format: 1
+
 instruments:
   gns430:
-    label: GNS 430 (écran du radar)
-    card: radar
-    controls:
+    libelle: GNS 430 (écran du radar)
+    carte: radar
+    commandes:
       page:
         type: gns430
         gps: 2                # le second 430 (COM 2, VLOC 2) ; 1 pour le premier

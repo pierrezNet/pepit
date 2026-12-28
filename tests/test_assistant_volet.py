@@ -243,9 +243,9 @@ class TestSuggestionDansLAssignation(unittest.TestCase):
         dossier = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, dossier)
         with open(os.path.join(dossier, "sim.yaml"), "w") as fh:
-            yaml.safe_dump({"sim": {"type": "xplane", "host": "127.0.0.1", "port": 49000}}, fh)
+            yaml.safe_dump({"sim": {"type": "xplane", "adresse": "127.0.0.1", "port": 49000}}, fh)
         with open(os.path.join(dossier, "materiel.yaml"), "w") as fh:
-            yaml.safe_dump({"cards": {"io32": {"product": "USB32I04AD"}}}, fh)
+            yaml.safe_dump({"cartes": {"io32": {"produit": "USB32I04AD"}}}, fh)
         patch = mock.patch("pepit.sim.xplane_catalog.lister", return_value=([], []))
         patch.start()
         self.addCleanup(patch.stop)

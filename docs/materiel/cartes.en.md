@@ -35,19 +35,19 @@ An OpenCockpits or EFDE card whose model is unknown is still detected. It is ope
 - **Without the bus 5 V supply**, the X27 module reports type 0.
 - **Calibration** is done on the [test bench](../utilisation/banc.md#les-jauges-du-bus-fdbus) and stays on the PC.
 
-**Thrustmaster TCA Q-Eng 1&2.** Read through the Linux joystick interface (evdev), with no udev rule, and never written to. Left lever = axis 0, right lever = axis 1; 0 = full throttle (all the way forward), 1 = full reverse; the reverse detent falls around 0.72. Flap lever = axis 2, five detents at 0, 0.257, 0.493, 0.744 and 1 ([`lever_axis`](../configuration/types.md#leviers-a-crans-lever_axis) type). See the [`throttle_axis`](../configuration/types.md#manettes-des-gaz-throttle_axis) type to spread two throttle levers over four engines.
+**Thrustmaster TCA Q-Eng 1&2.** Read through the Linux joystick interface (evdev), with no udev rule, and never written to. Left lever = axis 0, right lever = axis 1; 0 = full throttle (all the way forward), 1 = full reverse; the reverse detent falls around 0.72. Flap lever = axis 2, five detents at 0, 0.257, 0.493, 0.744 and 1 ([`levier`](../configuration/types.md#leviers-a-crans-levier) type). See the [`manette_gaz`](../configuration/types.md#manettes-des-gaz-manette_gaz) type to spread two throttle levers over four engines.
 
 **USB game controller (`JOYSTICK`).** Any joystick Pepit does not know by name (a pair of Thrustmaster MFDs, a button box, rudder pedals) shows up in the Cards page under its real name, followed by "(USB game controller)". Its buttons are assigned like the inputs of any card ("Assign a control…"); they are numbered from 0, in the order the kernel declares them. Like the TCA, it is read through evdev, with no udev rule, and never written to. The assignment wizard adds it to the aircraft profile under its name, recognized by its USB chip and its socket:
 
 ```yaml
-cards:
+cartes:
   thrustmaster_f16_mfd_2:
-    product: JOYSTICK
+    produit: JOYSTICK
     usb: 044f:b352          # Thrustmaster F16 MFD 2
-    usb_port: "1-3.2"
+    port_usb: "1-3.2"
 ```
 
-The USB chip (`usb:`) tells two different controllers apart (the two MFDs don't have the same one); the socket (`usb_port:`) tells two identical controllers apart.
+The USB chip (`usb:`) tells two different controllers apart (the two MFDs don't have the same one); the socket (`port_usb:`) tells two identical controllers apart.
 
 !!! warning "A controller read by both Pepit and X-Plane"
     Pepit does not take the controller away from X-Plane. If X-Plane runs **on the same computer**, it sees the buttons too: assign each button to only one of the two (in X-Plane's joystick settings, leave the buttons Pepit handles with no function), otherwise one press would do two things. If X-Plane runs **on another computer**, it does not see the controller: Pepit connects it, over the network.

@@ -5,13 +5,15 @@
 # et, en %, l'éclairage du compas et la lumière du jour (la rose s'éclaire la nuit).
 # Programme de la carte : arduino/compas_bae146/.
 
+format: 1
+
 instruments:
   compas:
-    label: Compas magnétique (écran rond wifi)
-    card: compas
-    controls:
+    libelle: Compas magnétique (écran rond wifi)
+    carte: compas
+    commandes:
       cap:
-        type: iocp_outputs
+        type: iocp_sortie
         variables:
           230: compas.cap
           231: avion.inclinaison        # positive aile droite basse
@@ -19,7 +21,7 @@ instruments:
         echelle: 10                   # degrés → dixièmes de degré
         essai: {230: 45, 231: 15, 232: 5}   # mire : cap 045, inclinaison 15°, assiette 5°
       lampe:
-        type: iocp_outputs
+        type: iocp_sortie
         variables:
           233: eclairage.compas         # lampe du compas (bouton de rétroéclairage)
         echelle: 100                  # 0 à 1 → 0 à 100 %
@@ -27,7 +29,7 @@ instruments:
         alimentation: electricite.barre   # éteinte tant que la barre est sous 18 V
         seuil: 18
       jour:
-        type: iocp_outputs
+        type: iocp_sortie
         variables:
           234: exterieur.lumiere        # lumière du jour
         echelle: 100

@@ -4,25 +4,27 @@
 # compas, l'inclinaison et l'assiette (en dixièmes de degré), l'éclairage et la lumière du
 # jour (en %). Toutes ces fonctions sont celles du dictionnaire commun.
 
+format: 1
+
 instruments:
   compas:
-    label: Compas magnétique (écran rond wifi)
-    card: compas
-    controls:
+    libelle: Compas magnétique (écran rond wifi)
+    carte: compas
+    commandes:
       cap:
-        type: iocp_outputs
+        type: iocp_sortie
         variables:
           230: compas.cap
           231: avion.inclinaison        # positive aile droite basse
           232: avion.assiette           # positive nez haut
         echelle: 10                   # degrés → dixièmes de degré
       lampe:
-        type: iocp_outputs
+        type: iocp_sortie
         variables:
           233: eclairage.instruments    # éclairage des instruments (rhéostat et alimentation)
         echelle: 100                  # 0 à 1 → 0 à 100 %
       jour:
-        type: iocp_outputs
+        type: iocp_sortie
         variables:
           234: exterieur.lumiere        # lumière du jour
         echelle: 100

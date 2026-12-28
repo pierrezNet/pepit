@@ -32,41 +32,41 @@ Si votre câblage est autre, c'est le seul endroit à changer. La page Cartes mo
 ```yaml
 modes:
   radio:
-    enc2: {turn: radio.com1.mhz, push: {mode: pilote}}
-    enc3: {turn: radio.com1.khz, push: radio.com1.echange}
+    enc2: {tourner: radio.com1.mhz, pousser: {mode: pilote}}
+    enc3: {tourner: radio.com1.khz, pousser: radio.com1.echange}
   pilote:
-    enc1: {turn: pa.vitesse.molette}
-    enc2: {turn: pa.cap.molette}
-    enc3: {turn: pa.altitude.molette, push: {mode: radio}}
+    enc1: {tourner: pa.vitesse.molette}
+    enc2: {tourner: pa.cap.molette}
+    enc3: {tourner: pa.altitude.molette, pousser: {mode: radio}}
 ```
 
-Pour chaque mode, chaque encodeur qui sert dit ce qu'il fait quand on le **tourne** (`turn`) et quand on **appuie** dessus (`push`). Un encodeur absent d'un mode ne fait rien dans ce mode (enc1 en mode radio).
+Pour chaque mode, chaque encodeur qui sert dit ce qu'il fait quand on le **tourne** (`tourner`) et quand on **appuie** dessus (`pousser`). Un encodeur absent d'un mode ne fait rien dans ce mode (enc1 en mode radio).
 
 Les noms (`radio.com1.mhz`, `pa.cap.molette`…) sont ceux du [dictionnaire des fonctions](../configuration/dictionnaire.md), le même vocabulaire que partout ailleurs dans Pepit : molettes des fréquences COM1, COM2, NAV1, de la course NAV1, de la vitesse, du cap, de l'altitude et de la vitesse verticale du pilote automatique, du calage ; [la liste](../configuration/types.md#boitier-a-modes-boitier). `pepit fonctions --filtre molette` les affiche aussi. Pour autre chose, écrivez les commandes d'X-Plane elles-mêmes :
 
 ```yaml
-    enc1: {turn: [sim/radios/obs2_up, sim/radios/obs2_down],
-           push: sim/autopilot/heading_sync}
+    enc1: {tourner: [sim/radios/obs2_up, sim/radios/obs2_down],
+           pousser: sim/autopilot/heading_sync}
 ```
 
-`turn` prend deux commandes (sens horaire, puis sens inverse) ; `push` une commande, ou une liste de commandes envoyées dans l'ordre.
+`tourner` prend deux commandes (sens horaire, puis sens inverse) ; `pousser` une commande, ou une liste de commandes envoyées dans l'ordre.
 
-**Tourner vite accélère** le cap, l'altitude, la vitesse, la course et le calage : quand les crans s'enchaînent, chacun envoie la commande 3 fois, puis 10 fois (de 3 000 à 10 000 ft en quelques tours). Les fréquences, elles, avancent toujours d'un pas par cran. Pour changer cela sur un encodeur : `enc2: {turn: ap_heading, accel: false}`.
+**Tourner vite accélère** le cap, l'altitude, la vitesse, la course et le calage : quand les crans s'enchaînent, chacun envoie la commande 3 fois, puis 10 fois (de 3 000 à 10 000 ft en quelques tours). Les fréquences, elles, avancent toujours d'un pas par cran. Pour changer cela sur un encodeur : `enc2: {tourner: ap_heading, acceleration: false}`.
 
 ## 4. Passer d'un mode à l'autre
 
 C'est le cœur du boîtier :
 
-- **`push: {mode: pilote}`** : un appui sur ce poussoir fait passer au mode `pilote`. Dans l'exemple, le poussoir d'enc2 passe de radio à pilote, celui d'enc3 revient de pilote à radio.
-- **`push: suivant`** : passe au mode suivant, dans l'ordre de la liste, et revient au premier après le dernier. Avec `push: suivant` sur le même poussoir dans chaque mode, un seul bouton fait tourner les modes.
+- **`pousser: {mode: pilote}`** : un appui sur ce poussoir fait passer au mode `pilote`. Dans l'exemple, le poussoir d'enc2 passe de radio à pilote, celui d'enc3 revient de pilote à radio.
+- **`pousser: suivant`** : passe au mode suivant, dans l'ordre de la liste, et revient au premier après le dernier. Avec `pousser: suivant` sur le même poussoir dans chaque mode, un seul bouton fait tourner les modes.
 - **Le premier mode de la liste est celui du démarrage.**
 - Un poussoir qui change de mode ne fait rien d'autre dans ce mode. Le même poussoir peut avoir un autre rôle dans un autre mode : celui d'enc3 échange les fréquences en mode radio, et ramène en radio depuis le mode pilote.
 - **Au changement de mode**, les encodeurs du mode quitté se taisent, ceux du nouveau mode prennent le relais. Un encodeur tourné pendant qu'il ne servait pas ne fait pas de saut à son retour.
 - **Pour essayer sans le boîtier**, la page Simulateur montre le mode en cours, avec un bouton par mode (dans « Commandes virtuelles »).
 
-Ajouter un troisième mode, c'est ajouter un bloc sous `modes:` et un `push: {mode: …}` pour y aller (et un pour en revenir) ; l'exemple a un mode `nav1`.
+Ajouter un troisième mode, c'est ajouter un bloc sous `modes:` et un `pousser: {mode: …}` pour y aller (et un pour en revenir) ; l'exemple a un mode `nav1`.
 
-**Un autre exemple, plus complet** : le profil `exemple-boitier-ifr`, à la manière d'une Octavi IFR-1. Quatre modes (COM1, COM2, ILS, pilote automatique), le poussoir de l'encodeur 1 qui les fait défiler (`push: suivant`), l'encodeur 1 qui règle aussi la course de l'ILS ou la vitesse du pilote automatique, deux boutons HDG et APR qui ne servent qu'en mode pilote, et une LED par mode. Il est dans la liste des profils de la page Simulateur, sous « Exemples ».
+**Un autre exemple, plus complet** : le profil `exemple-boitier-ifr`, à la manière d'une Octavi IFR-1. Quatre modes (COM1, COM2, ILS, pilote automatique), le poussoir de l'encodeur 1 qui les fait défiler (`pousser: suivant`), l'encodeur 1 qui règle aussi la course de l'ILS ou la vitesse du pilote automatique, deux boutons HDG et APR qui ne servent qu'en mode pilote, et une LED par mode. Il est dans la liste des profils de la page Simulateur, sous « Exemples ».
 
 ## 5. L'écran suit le mode
 

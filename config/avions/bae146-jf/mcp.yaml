@@ -19,52 +19,54 @@
 # ni de vitesse verticale (il tient la valeur du moment où le mode s'engage).
 # Conditions pour engager le PA : AVIONICS MASTER A et B, A/P MSTR (plafonnier) sur ON.
 
+format: 1
+
 instruments:
   mcp:
-    label: Pilote automatique 146
-    card: mcp
-    controls:
+    libelle: Pilote automatique 146
+    carte: mcp
+    commandes:
       crs1:
-        type: encoder
-        inputs: [4, 5]
+        type: encodeur
+        entrees: [4, 5]
         min: 0
         max: 359
-        wrap: true
-        display: CRS1
-        leading_zeros: true
+        boucle: true
+        afficheur: CRS1
+        zeros_devant: true
         fonction: nav1.course
       cap:
-        type: encoder
-        inputs: [6, 7]
+        type: encodeur
+        entrees: [6, 7]
         min: 0
         max: 359
-        wrap: true
-        display: HDG
-        leading_zeros: true
+        boucle: true
+        afficheur: HDG
+        zeros_devant: true
         fonction: pa.cap
       altitude:
-        type: encoder
-        inputs: [2, 3]
+        type: encodeur
+        entrees: [2, 3]
         min: 0
         max: 35000
-        step: 100
-        display: ALT
-        min_digits: 3
+        pas: 100
+        afficheur: ALT
+        chiffres_min: 3
         fonction: pa.altitude
       crs2:
-        type: encoder
-        inputs: [8, 9]
+        type: encodeur
+        entrees: [8, 9]
         min: 0
         max: 359
-        wrap: true
-        display: CRS2
-        leading_zeros: true
+        boucle: true
+        afficheur: CRS2
+        zeros_devant: true
         fonction: nav2.course          # côté commandant : la valeur copilote n'arrive pas au 146
 
       boutons:
-        type: commands
-        level: 0                      # poussoirs du MCP : 0 pendant l'appui
-        inputs:
+        type: poussoir
+        niveau: 0                      # poussoirs du MCP : 0 pendant l'appui
+        entrees:
           25: pa.mode.hdg                  # HDG SEL
           23: pa.mode.vl                   # VOR LOC
           22: pa.mode.gsl                  # APP
@@ -81,7 +83,7 @@ instruments:
           18: amortisseur_lacet.engage     # CMD B (bouton YD de la console centrale)
 
       voyants:
-        type: sim_leds
+        type: voyant
         leds:
           HDG SEL: pa.mode.hdg.voyant
           VOR LOC: pa.mode.vl.voyant
@@ -99,15 +101,15 @@ instruments:
           CMD B: amortisseur_lacet.engage.voyant
 
       fd_gauche:
-        type: switch
-        input: 15
+        type: interrupteur
+        entree: 15
         fonction: fd.gauche
       fd_droit:
-        type: switch
-        input: 13
+        type: interrupteur
+        entree: 13
         fonction: fd.droit
       disengage:
-        type: switch
-        input: 14
-        invert: true                  # « on » = barre baissée (entrée à 0)
-        command_on: pa.deconnexion
+        type: interrupteur
+        entree: 14
+        inverse: true                  # « on » = barre baissée (entrée à 0)
+        commande_on: pa.deconnexion

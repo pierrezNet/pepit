@@ -1,92 +1,94 @@
 # Commandes assignées avec l'assistant de la page Cartes (Pepit). Fichier ordinaire :
 # on peut le modifier à la main (les commentaires ne sont pas conservés).
+format: 1
+
 instruments:
   assignations_tq:
-    label: Assignations (tq)
-    card: tq
-    controls:
+    libelle: Assignations (tq)
+    carte: tq
+    commandes:
       rudder_trim_right:
-        type: commands
-        inputs:
+        type: poussoir
+        entrees:
           18: sim/flight_controls/rudder_trim_right
         repeter: 0.1
       rudder_trim_left:
-        type: commands
-        inputs:
+        type: poussoir
+        entrees:
           17: sim/flight_controls/rudder_trim_left
         repeter: 0.1
       park_brake:
-        type: switch
-        input: 19
-        command_on: sim/flight_controls/park_brake_set
-        command_off: sim/flight_controls/park_brake_release
+        type: interrupteur
+        entree: 19
+        commande_on: sim/flight_controls/park_brake_set
+        commande_off: sim/flight_controls/park_brake_release
       selecteur_demarrage:
-        type: selector
+        type: selecteur
         positions:
           '2': 21
           'OFF': 22
           '3': 23
           '4': 24
           INUTILISEE: 25
-        default: '1'
+        defaut: '1'
         dataref: thranda/electrical/StarterSel
-        dataref_values:
+        valeurs:
           '1': 0
           '2': 1
           'OFF': 2
           '3': 3
           '4': 4
       engines_start:
-        type: selector
+        type: selecteur
         positions:
           APPUYE: 5
-        default: RELACHE
+        defaut: RELACHE
         dataref: thranda/electrical/StartEngineSw
-        dataref_values:
+        valeurs:
           APPUYE: 2
           RELACHE: 1
       startersw:
-        type: selector
+        type: selecteur
         positions:
           'ON': 3
-        default: 'OFF'
+        defaut: 'OFF'
         dataref: thranda/electrical/StarterSw
-        dataref_values:
+        valeurs:
           'ON': 2
           'OFF': 1
       startstopapu:
-        type: selector
+        type: selecteur
         positions:
           'ON': 2
-        default: 'OFF'
+        defaut: 'OFF'
         dataref: thranda/electrical/StartStopAPU
-        dataref_values:
+        valeurs:
           'ON': 1
           'OFF': 0
       annuntest3:
-        type: selector
+        type: selecteur
         positions:
           APPUYE: 4
-        default: RELACHE
+        defaut: RELACHE
         dataref: thranda/annunciators/AnnunTest3
-        dataref_values:
+        valeurs:
           APPUYE: 1
           RELACHE: 0
       landinglightleft:
-        type: selector
+        type: selecteur
         positions:
           'ON': 6
-        default: 'OFF'
+        defaut: 'OFF'
         dataref: thranda/lights/LandingLightLeft
-        dataref_values:
+        valeurs:
           'ON': 1
           'OFF': 0
       switchdn50:
-        type: switch
-        input: 7
-        command_on:
+        type: interrupteur
+        entree: 7
+        commande_on:
         - thranda/switches/SwitchUp49
         - thranda/switches/SwitchUp50
-        command_off:
+        commande_off:
         - thranda/switches/SwitchDn49
         - thranda/switches/SwitchDn50

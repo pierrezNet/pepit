@@ -11,9 +11,9 @@ class TestCarteNonDeclaree(unittest.TestCase):
     def test_message(self):
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, "materiel.yaml"), "w") as f:
-                f.write("cards:\n  nano: {product: PEPIT-GENERIQUE}\n")
+                f.write("cartes:\n  nano: {produit: PEPIT-GENERIQUE}\n")
             with open(os.path.join(d, "radio.yaml"), "w") as f:
-                f.write("instruments:\n  radio:\n    card: d1\n    controls: {}\n")
+                f.write("instruments:\n  radio:\n    carte: d1\n    commandes: {}\n")
             with self.assertRaises(config.ConfigError) as e:
                 config.load(d)
         texte = str(e.exception)
@@ -35,19 +35,19 @@ class TestFichierEnCause(unittest.TestCase):
             err = e.exception
             return (os.path.relpath(err.fichier, d) if err.fichier else None), err.ligne
 
-    MATERIEL = "cards:\n  nano: {product: PEPIT-GENERIQUE}\n"
+    MATERIEL = "cartes:\n  nano: {produit: PEPIT-GENERIQUE}\n"
 
     def test_commande_mal_ecrite(self):
         manettes = ("instruments:\n"
                     "  manettes:\n"
-                    "    card: nano\n"
-                    "    controls:\n"
-                    "      gaz: {type: switch, input: 2, command_on: a/b}\n"
+                    "    carte: nano\n"
+                    "    commandes:\n"
+                    "      gaz: {type: interrupteur, entree: 2, commande_on: a/b}\n"
                     "      melange:\n"
-                    "        type: throttle_axis2\n")
+                    "        type: manette_gaz2\n")
         self.assertEqual(self.charger({"materiel.yaml": self.MATERIEL, "manettes.yaml": manettes,
                                        "radio.yaml": "instruments: {}\n"}),
-                         ("manettes.yaml", 6))
+                         ("manettes.yaml", 7))
 
     def test_yaml_invalide(self):
         self.assertEqual(self.charger({"materiel.yaml": self.MATERIEL,
@@ -55,14 +55,14 @@ class TestFichierEnCause(unittest.TestCase):
                          ("radio.yaml", 3))
 
     def test_carte_inconnue(self):
-        self.assertEqual(self.charger({"materiel.yaml": "cards:\n  x: {product: ZZZ}\n",
-                                       "radio.yaml": "instruments:\n  r: {card: x}\n"}),
+        self.assertEqual(self.charger({"materiel.yaml": "cartes:\n  x: {produit: ZZZ}\n",
+                                       "radio.yaml": "instruments:\n  r: {carte: x}\n"}),
                          ("materiel.yaml", 2))
 
     def test_section_inconnue(self):
         self.assertEqual(self.charger({"materiel.yaml": self.MATERIEL,
                                        "radio.yaml": "instrument: {}\n"}),
-                         ("radio.yaml", None))
+                         ("radio.yaml", 1))
 
 
 if __name__ == "__main__":

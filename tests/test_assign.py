@@ -367,7 +367,7 @@ class TestFichiers(unittest.TestCase):
         self.assertEqual(cid, "iocard_mcp")
         with open(materiel, encoding="utf-8") as f:
             data = yaml.safe_load(f)
-        self.assertEqual(data["cards"][cid], {"product": "IOCard-MCP", "usb_port": "1-9"})
+        self.assertEqual(data["cartes"][cid], {"produit": "IOCard-MCP", "port_usb": "1-9"})
         with open(materiel, encoding="utf-8") as f:
             self.assertIn("# Cartes physiques du cockpit", f.read())    # commentaires gardés
 
@@ -379,10 +379,10 @@ class TestListe(unittest.TestCase):
         from pepit.logic import assign
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, "radio.yaml"), "w") as f:
-                f.write("instruments:\n  radio:\n    card: nano\n    controls:\n"
-                        "      ecran: {type: lcd_text, lignes: [x], valeurs: {a: sim/a/b}}\n"
-                        "  autre:\n    card: mcp\n    controls:\n"
-                        "      hdg: {type: encoder, inputs: [1, 2]}\n")
+                f.write("instruments:\n  radio:\n    carte: nano\n    commandes:\n"
+                        "      ecran: {type: ecran_lcd, lignes: [x], valeurs: {a: sim/a/b}}\n"
+                        "  autre:\n    carte: mcp\n    commandes:\n"
+                        "      hdg: {type: encodeur, entrees: [1, 2]}\n")
             assign.enregistrer(d, "nano", "flip", {"type": "commands",
                                                    "inputs": {4: "sim/radios/com1_standy_flip"}})
             lignes = assign.liste(d, "nano")

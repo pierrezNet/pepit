@@ -335,7 +335,7 @@ class Encoder(Control):
             raise ValueError(tr("{nom} : transitions = 1, 2 ou 4 (changements par cran)")
                              .format(nom=name))
         if bool(command_up) != bool(command_down):
-            raise ValueError(tr("{nom} : command_up et command_down vont ensemble").format(nom=name))
+            raise ValueError(tr("{nom} : commande_plus et commande_moins vont ensemble").format(nom=name))
         self.commands = (command_up, command_down) if command_up else None
         if accel is None:               # d'office : valeur accélérée, commande non (un cran,
             accel = not self.commands   # une commande : une fréquence ne saute pas)

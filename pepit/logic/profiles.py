@@ -14,6 +14,7 @@ import yaml
 from ..chemins import REGLAGES
 from ..langues import N_, tr
 from .config import ConfigError, aircraft_codes
+from .format import FORMAT
 
 ROOT = str(REGLAGES)          # les chemins de profil se lisent depuis le dossier des réglages
 PROFILES = "config/avions"
@@ -104,7 +105,7 @@ def creer(icao, nom=None, root=ROOT, folder=PROFILES):
         f.write(f"# Profil créé par Pepit (page Simulateur) pour l'avion {icao} d'X-Plane.\n"
                 "# Les commandes assignées avec l'assistant de la page Cartes vont dans\n"
                 "# assignations.yaml, à côté ; les cartes sont celles de config/materiel.yaml.\n"
-                f"\nsim:\n  type: xplane\n  avion: {icao}\n")
+                f"\nformat: {FORMAT}\n\nsim:\n  type: xplane\n  avion: {icao}\n")
     return os.path.relpath(dossier, root)
 
 

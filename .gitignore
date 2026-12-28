@@ -31,3 +31,6 @@ site/
 
 # captures et photos brutes, avant tri (seules les images retenues sont publiées)
 docs/assets/images/a-trier/
+
+# originaux gardés par la conversion des profils (pepit/logic/conversion.py)
+sauvegardes/

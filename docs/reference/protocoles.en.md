@@ -4,7 +4,7 @@ OpenCockpits and EFDE cards are driven as raw HID (`/dev/hidraw*`), with 8-byte 
 
 ## "Master Card" format (EFDE IO32, IOCardUSB) { #format-master-card-efde-io32-iocardusb }
 
-The card only sends its inputs after the initialization `3d 00 3a <number of cards> 39 <number of axes> ff ff`. Only changes are sent:
+The card only sends its inputs after the initialization `3d 00 3a <number of cartes> 39 <number of axes> ff ff`. Only changes are sent:
 
 - byte 0: bits 0 to 3 = Master Cards concerned; bits 4 to 6 = axis number; bit 7 = continuation of the previous frame;
 - one axis byte, if the frame contains one;

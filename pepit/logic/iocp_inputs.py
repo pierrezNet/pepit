@@ -3,7 +3,7 @@
 La carte envoie « Arn.Resp:variable=valeur: ». Deux sortes d'entrées :
 
     boutons:
-      type: iocp_inputs
+      type: iocp_entree
       entrees:
         11: [sim/radios/stby_com1_coarse_up_833, sim/radios/stby_com1_coarse_down_833]
         12: [sim/radios/stby_com1_fine_up_833, sim/radios/stby_com1_fine_down_833]

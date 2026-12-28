@@ -11,30 +11,32 @@
 # À faire dans X-Plane : désaffecter les trois axes du TQ (Réglages → Joystick), sinon
 # X-Plane et Pepit écrivent tous deux la poussée et les volets.
 
+format: 1
+
 instruments:
   manettes:
-    label: Manettes des gaz et volets
-    card: tq
-    controls:
+    libelle: Manettes des gaz et volets
+    carte: tq
+    commandes:
       gauche:
-        type: throttle_axis
-        axis: 0
+        type: manette_gaz
+        axe: 0
         datarefs: [moteur1.manette, moteur2.manette]
         ralenti: 0.70           # un peu avant le cran : le cran donne bien 0 %
         plein_gaz: 0.03
         coupure: 0.80           # au-delà : OFF (on en ressort en revenant à 0,77)
         valeur_coupure: -0.1    # OFF des manettes Thranda
       droite:
-        type: throttle_axis
-        axis: 1
+        type: manette_gaz
+        axe: 1
         datarefs: [moteur3.manette, moteur4.manette]
         ralenti: 0.70
         plein_gaz: 0.03
         coupure: 0.80
         valeur_coupure: -0.1
       volets:
-        type: lever_axis
-        axis: 2
+        type: levier
+        axe: 2
         dataref: volets.levier
         crans:                  # nom: [position de l'axe, valeur écrite]
           "0°": [0.00, 0]

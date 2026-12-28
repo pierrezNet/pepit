@@ -4,13 +4,15 @@
 # portée et inclinaison de l'antenne (tilt) suivent les boutons du radar du 146.
 # Programme de la carte : arduino/radar_bae146/.
 
+format: 1
+
 instruments:
   radar:
-    label: Radar météo (écran série)
-    card: radar
-    controls:
+    libelle: Radar météo (écran série)
+    carte: radar
+    commandes:
       image:
-        type: weather_radar
+        type: radar_meteo
         niveaux: [0.25, 0.8, 0.95, 0.995]   # vert, jaune, rouge, magenta (comparés au
                                             # radar du 146 dans X-Plane, le 2026-12-01)
         points: 400                   # points demandés à X-Plane par image

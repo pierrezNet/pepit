@@ -2,9 +2,11 @@
 # arduino/pepit_ecran/, reliée en wifi. Propre à ce dossier : il ne touche pas à
 # config/materiel.yaml.
 
-cards:
+format: 1
+
+cartes:
   ecran_rond:
-    product: PEPIT-ECRAN
+    produit: PEPIT-ECRAN
     port: 8094                  # celui donné à la carte en la programmant ; un par carte
     ecran:                      # pour l'aperçu tant que la carte n'est pas connectée ;
       definition: [128, 128]    # ensuite elle dit elle-même sa définition

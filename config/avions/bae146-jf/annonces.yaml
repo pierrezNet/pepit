@@ -3,13 +3,15 @@
 # Voyants relevés dans le 146 de Thranda : le tableau thranda/TCAS/AnnLtA (indices 1 à
 # 76, rangée par rangée) donne la luminosité de chacun. Rotation et cadrage : onglet
 # « Panneau d'annonces » de la page Simulateur (config/ecrans.yaml).
+format: 1
+
 instruments:
   panneau_annonces:
-    label: Panneau d'annonces
-    card: ecran_annonces
-    controls:
+    libelle: Panneau d'annonces
+    carte: ecran_annonces
+    commandes:
       annonces:
-        type: annunciator_panel
+        type: panneau_annonces
         dataref: thranda/TCAS/AnnLtA
         premier: 1
         colonnes: 4

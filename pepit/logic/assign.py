@@ -7,12 +7,15 @@ compléter. Une carte absente de config/materiel.yaml y est ajoutée.
 
 Correspondance entre la commande reconnue (logic/learn.py) et le type de commande :
 
-- poussoir → `commands` (une commande X-Plane à chaque appui), ou `selector` à une
+- poussoir → `poussoirs` (une commande X-Plane à chaque appui), ou `selecteur` à une
   position quand il écrit une valeur tant qu'on appuie (ENGINES START du 146) ;
-- interrupteur → `switch` (commandes on / off, ou fonction du dictionnaire), ou
-  `selector` à une position quand il écrit une valeur (dataref) ;
-- sélecteur → `selector` (une valeur par position) ;
-- encodeur → `encoder` (une valeur qui monte ou descend).
+- interrupteur → `interrupteur` (commandes on / off, ou fonction du dictionnaire), ou
+  `selecteur` à une position quand il écrit une valeur (dataref) ;
+- sélecteur → `selecteur` (une valeur par position) ;
+- encodeur → `encodeur` (une valeur qui monte ou descend).
+
+En mémoire, les commandes gardent les noms du code ; logic/format.py les traduit en
+lisant et en écrivant les fichiers.
 """
 
 import os
@@ -21,6 +24,7 @@ import re
 import yaml
 
 from ..hw.cards import canonique
+from . import format as fmt
 from ..langues import tr
 from .catalogue import COMMANDE, DATAREF, FONCTION
 
@@ -199,7 +203,7 @@ def carte_du_materiel(materiel, product, usb_port, usb=None):
     chargé n'utilise pas), ou None."""
     try:
         with open(materiel, encoding="utf-8") as f:
-            cards = (yaml.safe_load(f) or {}).get("cards") or {}
+            cards = fmt.lire(yaml.safe_load(f) or {}, strict=False).get("cards") or {}
     except OSError:
         return None
     for cid, spec in cards.items():
@@ -290,7 +294,8 @@ def ajouter_carte(materiel, product, usb_port, existantes, nom=None, usb=None):
     reconnaît. Retourne son nom."""
     base = re.sub(r"[^a-z0-9]+", "_", (nom or product).lower()).strip("_") or "carte"
     with open(materiel, encoding="utf-8") as f:                 # toutes les cartes du fichier
-        existantes = set(existantes) | set(((yaml.safe_load(f) or {}).get("cards") or {}))
+        existantes = set(existantes) | set(
+            fmt.lire(yaml.safe_load(f) or {}, strict=False).get("cards") or {})
     cid, n = base, 2
     while cid in existantes:
         cid, n = f"{base}_{n}", n + 1
@@ -298,10 +303,10 @@ def ajouter_carte(materiel, product, usb_port, existantes, nom=None, usb=None):
         texte = f.read()
     if not texte.endswith("\n"):
         texte += "\n"
-    texte += (f"  {cid}:\n    product: {yaml.safe_dump(product).strip().splitlines()[0]}"
+    texte += (f"  {cid}:\n    produit: {yaml.safe_dump(product).strip().splitlines()[0]}"
               f"          # ajoutée par l'assistant de la page Cartes\n"
               + (f"    usb: {usb}          # {nom or 'manette USB'}\n" if usb else "")
-              + f"    usb_port: \"{usb_port}\"\n")
+              + f"    port_usb: \"{usb_port}\"\n")
     with open(materiel + ".tmp", "w", encoding="utf-8") as f:
         f.write(texte)
     os.replace(materiel + ".tmp", materiel)
@@ -363,11 +368,11 @@ def _lire(dossier):
     if not os.path.exists(chemin):
         return chemin, {}
     with open(chemin, encoding="utf-8") as f:
-        return chemin, yaml.safe_load(f) or {}
+        return chemin, fmt.lire(yaml.safe_load(f) or {}, strict=False)
 
 
 def _texte(data):
-    return ENTETE + yaml.safe_dump(data, allow_unicode=True, sort_keys=False,
+    return ENTETE + yaml.safe_dump(fmt.ecrire(data), allow_unicode=True, sort_keys=False,
                                    default_flow_style=False)
 
 
@@ -468,6 +473,7 @@ def liste(dossier, cid, cockpit=None):
         try:
             with open(os.path.join(dossier, f), encoding="utf-8") as fh:
                 data = yaml.safe_load(fh) or {}
+                data = fmt.lire(data, strict=False) if isinstance(data, dict) else {}
         except (OSError, yaml.YAMLError):
             continue
         for iid, inst in ((data.get("instruments") or {}) if isinstance(data, dict)
@@ -506,7 +512,7 @@ def liste(dossier, cid, cockpit=None):
 
 def apercu(nom, spec):
     """Le YAML de la commande, tel qu'il sera écrit (pour le montrer avant)."""
-    return yaml.safe_dump({nom: spec}, allow_unicode=True, sort_keys=False,
+    return yaml.safe_dump({nom: fmt.ecrire_commande(spec)}, allow_unicode=True, sort_keys=False,
                           default_flow_style=False)
 
 

@@ -1,8 +1,10 @@
 # Boeing 737-800 de Laminar (X-Plane 12) : liaison UDP avec X-Plane.
 # Lancement : bin/pepit-simulateur config/avions/b738-laminar, ou tout seul quand X-Plane charge le 737
 
+format: 1
+
 sim:
   type: xplane
-  host: 127.0.0.1
+  adresse: 127.0.0.1
   port: 49000
   avion: B738  # chargé dans X-Plane → ce profil
