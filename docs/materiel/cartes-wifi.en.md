@@ -71,6 +71,7 @@ They are in the `arduino/` folder of the repository, one PlatformIO project per 
 | `arduino/carburant_bae146/` | ESP8266 + 128 × 64 OLED screen | left, right, center and total fuel quantities, in kg |
 | `arduino/carte_vitesses_bae146/` | LilyGo T5 4.7" (ESP32, e-paper) | BAe 146 speed card, in portrait orientation |
 | `arduino/compas_bae146/` | ESP32 + DFRobot 2.2" round screen (DFR0529, 128 × 128) | BAe 146 standby magnetic compass: a card drum that turns, banks and dips |
+| `arduino/pepit_ecran/` | ESP32 + small color screen | [screen card](#un-petit-ecran-sans-programmer-la-carte-ecran-pepit): shows any dial drawn by Pepit |
 | `arduino/radar_bae146/` | Arduino Mega 2560 + ST7796S 480 × 320 screen shield, **over the USB cable** | BAe 146 weather radar |
 | `arduino/radio_nano_iocp/` | Arduino Nano + 16 × 2 LCD screen + three encoders with push buttons, **IOCP over the USB cable** | COM1 radio: active and standby frequencies, tuning and swap; an example for any aircraft |
 
@@ -102,6 +103,41 @@ cards:
 The instrument view, on the Simulator page, then shows the screen as the card draws it with the values sent, test pattern included, even without the card or X-Plane. Available copies: `carburant_bae146`, `carte_vitesses_bae146` and `compas_bae146`. The compass slides its drum from one value to the next; the preview shows the image where it stops.
 
 A copy follows its program: if you change the drawing in the `.ino`, you must also change the copy (`pepit/hw/miroirs/`). The cards' fonts are carried over into it by `arduino/miroirs_polices.py`.
+
+## A small screen without programming: the Pepit screen card { #un-petit-ecran-sans-programmer-la-carte-ecran-pepit }
+
+With the `arduino/pepit_ecran/` program, an ESP32 and a small color screen show any [dial from the catalog](../configuration/cadrans.md). **Pepit draws and sends the image; the card only displays it.** Changing the instrument means changing one line of the profile: the card is not reprogrammed.
+
+Supported screen: the DFRobot 2.2" round one (DFR0529, ST7687S controller, 128 × 128). Its wiring is at the top of `ecran_st7687s.h`. Another model needs a similar driver (initialize it, send it lines) and one more environment in `platformio.ini`.
+
+**Setting it up:**
+
+1. In `arduino/pepit_ecran/`, copy `secrets.h.example` to `secrets.h` and fill in the Wi-Fi, the PC's address and a name for the card.
+2. Upload it over the USB cable; after that Wi-Fi is enough, at the address the card displays while waiting for Pepit:
+
+    ```sh
+    cd arduino/pepit_ecran
+    ~/.platformio/penv/bin/pio run -t upload
+    ~/.platformio/penv/bin/pio run -t upload --upload-port 192.168.1.60   # over Wi-Fi
+    ```
+
+3. Declare it in `materiel.yaml`, then place a dial on it, with a [`planche`](../configuration/types.md#planche-de-bord-planche) the size of the dial:
+
+    ```yaml
+    cards:
+      ecran_rond:
+        product: PEPIT-ECRAN
+        port: 8094                  # a different port for each screen card
+        ecran:                      # optional: the card gives its resolution when it
+          definition: [128, 128]    # connects; this is for the preview before that
+          rond: true                # round screen
+    ```
+
+**A complete example**: `config/avions/exemple-ecran-esp32/`, an airspeed indicator on the round screen. The Simulator page shows the pixels sent to the card, with the test pattern, rotation and margins; it also works without the card or X-Plane.
+
+The card shows "WIFI" while it looks for the network, then "ATTENTE" (waiting), the PC's address and its own, until it reaches Pepit. If it stays there, check the address and port in `secrets.h`, and the PC's firewall (`sudo ufw allow 8094/tcp`). When Pepit stops, it goes back to this message instead of keeping a frozen image.
+
+The [protocol](../reference/protocoles.md#carte-ecran-pepit) is short: you can reuse it on another card.
 
 ## Arduino Nano without programming: the generic Pepit firmware { #arduino-nano-sans-programmer-le-programme-generique-pepit }
 

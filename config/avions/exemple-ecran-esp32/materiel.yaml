@@ -1,0 +1,11 @@
+# Matériel de l'exemple « petit écran » : une carte ESP32 au programme générique
+# arduino/pepit_ecran/, reliée en wifi. Propre à ce dossier : il ne touche pas à
+# config/materiel.yaml.
+
+cards:
+  ecran_rond:
+    product: PEPIT-ECRAN
+    port: 8094                  # celui de secrets.h ; un port différent par carte écran
+    ecran:                      # pour l'aperçu tant que la carte n'est pas connectée ;
+      definition: [128, 128]    # ensuite elle dit elle-même sa définition
+      rond: true

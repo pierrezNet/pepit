@@ -169,7 +169,9 @@ class PageWeb:
             if taille is not None:
                 self.taille = taille
             fin = time.monotonic() + attente
-            while self.version <= apres or self.version == 0:
+            # attend une image plus récente que celle de la tablette ; une tablette en avance
+            # (Pepit redémarré, son compteur repart de 1) reçoit tout de suite l'image du jour
+            while self.version == apres or self.version == 0:
                 reste = fin - time.monotonic()
                 if reste <= 0:
                     break

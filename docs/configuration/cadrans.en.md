@@ -195,7 +195,7 @@ The command writes the dial as Pepit draws it, at its real size in mm. The 146's
 instruments:
   planche:
     label: Planche du commandant
-    card: ecran_planche               # a "product: ECRAN" card (or WEB: a tablet)
+    card: ecran_planche               # a "product: ECRAN" card (WEB: a tablet; PEPIT-ECRAN: an ESP32)
     controls:
       planche:
         type: planche

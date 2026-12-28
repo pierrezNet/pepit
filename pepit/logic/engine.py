@@ -355,6 +355,9 @@ class Engine:
             if classify(spec.product).protocol == "web":
                 self._serve_page(cid, spec)
                 continue
+            if classify(spec.product).protocol == "ecran_reseau":
+                self._serve_ecran(cid, spec)
+                continue
             if classify(spec.product).protocol == "ecran":     # dessiné par la page Simulateur
                 self._etat(cid, N_("connectée (écran du PC, réglé dans la vue de"
                                    " l'instrument)"))
@@ -408,10 +411,32 @@ class Engine:
             self._etat(cid, N_("en attente de la tablette : ouvrir {adresse}"),
                        adresse=page.adresse())
 
+    def _serve_ecran(self, cid, spec):
+        """Carte écran ESP32 : on ouvre le serveur, la carte se connecte quand elle veut ; la
+        page Simulateur dessine et publie l'image (web_page)."""
+        from ..hw.ecran_reseau import DEFAULT_PORT, EcranReseau
+        page = self.pages.get(cid)
+        if page is None:
+            port = DEFAULT_PORT if spec.tcp_port is None else spec.tcp_port
+            try:
+                page = self.pages[cid] = EcranReseau(port, **(spec.ecran or {})).start()
+            except OSError as e:
+                self._etat(cid, N_("erreur : port {port} indisponible ({erreur})"), port=port,
+                           erreur=e)
+                return
+        vus = page.clients()
+        if vus:
+            ip, (largeur, hauteur) = vus[0]
+            self._etat(cid, N_("connectée (carte {ip}, écran {largeur} × {hauteur})"), ip=ip,
+                       largeur=largeur, hauteur=hauteur)
+        else:
+            self._etat(cid, N_("en attente de la carte (écran wifi, port {port})"),
+                       port=page.port)
+
     # ------------------------------------------------------------ cartes hors USB HID
     LIAISONS = {"serie": N_("port série"), "iocp_serie": N_("IOCP par le câble USB"),
                 "iocp": N_("IOCP en wifi"), "web": N_("tablette (réseau)"),
-                "ecran": N_("écran du PC")}
+                "ecran": N_("écran du PC"), "ecran_reseau": N_("écran en wifi (ESP32)")}
 
     def relais(self):
         """Les cartes du profil que le cockpit relie lui-même (port série, IOCP, tablette,
@@ -471,7 +496,8 @@ class Engine:
         return False
 
     def web_page(self, cid):
-        """Page servie à la tablette de la carte `cid` (None tant qu'elle n'est pas ouverte)."""
+        """Page servie à la tablette (hw.page_web), ou liaison de la carte écran
+        (hw.ecran_reseau), de la carte `cid` (None tant qu'elle n'est pas ouverte)."""
         return self.pages.get(cid)
 
     def _serve_iocp(self, cid, spec):

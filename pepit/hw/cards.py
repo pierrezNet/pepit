@@ -201,13 +201,24 @@ WEB = CardType(
     init=False,
 )
 
+PEPIT_ECRAN = CardType(
+    key="pepit_ecran",
+    label=N_("Petit écran sur une carte ESP32 au programme générique Pepit (wifi)"),
+    products=("PEPIT-ECRAN",),
+    protocol="ecran_reseau",   # Pepit dessine et envoie l'image (hw/ecran_reseau.py)
+    active_level=1,
+    inputs=0, outputs=0, axes=0,
+    init=False,
+)
+
 UNKNOWN = CardType(
     key="unknown", label=N_("Carte inconnue"), products=(), protocol="unknown",
     active_level=1, inputs=0, outputs=0, axes=0, send_init=False,
 )
 
 KNOWN = (MASTERCARD, EFDE_IO32, OC_MCP, EFDE_DME, OC_USBFMC, OC_RADIO_AIRBUS, EFDE_FDBUS,
-         TCA_QENG, JOYSTICK, IOCP, IOCP_USB, SERIE, PEPIT_NANO, ECRAN, WEB)
+         TCA_QENG, JOYSTICK, IOCP, IOCP_USB, SERIE, PEPIT_NANO, ECRAN, WEB,
+         PEPIT_ECRAN)
 
 
 def classify(product: str) -> CardType:

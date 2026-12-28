@@ -172,6 +172,15 @@ class TestEcransEnDeuxColonnes(unittest.TestCase):
         for nom in miroirs.PROGRAMMES:
             self.verifier(EcranWifiWidget(miroirs.copie(nom), nom, []))
 
+    def test_carte_ecran(self):
+        from pathlib import Path
+        from pepit.logic import config
+        from pepit.panel.planche import PlancheWidget
+        cockpit = config.load(Path(__file__).parent.parent / "config/avions/exemple-ecran-esp32")
+        inst = cockpit.instruments["ecran"]
+        self.verifier(PlancheWidget(next(iter(inst.controls.values())), lambda: None,
+                                    cockpit.cards[inst.card].ecran))
+
 
 if __name__ == "__main__":
     unittest.main()

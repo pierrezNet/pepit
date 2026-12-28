@@ -30,6 +30,7 @@ OK, ATTENTE, ABSENTE = "ok", "attente", "absente"
 PAR_PROTOCOLE = {
     "web": N_("tablette wifi"),
     "ecran": N_("écran du PC"),
+    "ecran_reseau": N_("écran wifi (ESP32)"),
     "iocp": N_("carte wifi"),
     "serie": N_("carte USB série"),
     "iocp_serie": N_("carte IOCP par USB"),

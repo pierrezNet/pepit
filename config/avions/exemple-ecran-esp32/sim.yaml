@@ -1,0 +1,6 @@
+# Exemple : un anémomètre sur un petit écran rond relié à une carte ESP32, en wifi. Pepit
+# dessine et envoie l'image. Pour n'importe quel avion : pas de code OACI, ce profil se
+# choisit à la main.
+
+sim:
+  type: xplane

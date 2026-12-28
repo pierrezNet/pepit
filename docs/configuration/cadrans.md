@@ -195,7 +195,7 @@ La commande écrit le cadran tel que Pepit le dessine, à sa taille réelle en m
 instruments:
   planche:
     label: Planche du commandant
-    card: ecran_planche               # une carte « product: ECRAN » (ou WEB : une tablette)
+    card: ecran_planche               # une carte « product: ECRAN » (WEB : une tablette ; PEPIT-ECRAN : un ESP32)
     controls:
       planche:
         type: planche

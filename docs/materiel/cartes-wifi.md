@@ -71,6 +71,7 @@ Ils sont dans le dossier `arduino/` du dépôt, un projet PlatformIO par carte :
 | `arduino/carburant_bae146/` | ESP8266 + écran OLED 128 × 64 | quantités de carburant gauche, droite, centrale et total, en kg |
 | `arduino/carte_vitesses_bae146/` | LilyGo T5 4,7" (ESP32, encre électronique) | carte des vitesses du BAe 146, à la verticale |
 | `arduino/compas_bae146/` | ESP32 + écran rond DFRobot 2,2" (DFR0529, 128 × 128) | compas magnétique de secours du BAe 146 : tambour qui tourne, penche et plonge |
+| `arduino/pepit_ecran/` | ESP32 + petit écran couleur | [carte écran](#un-petit-ecran-sans-programmer-la-carte-ecran-pepit) : montre n'importe quel cadran dessiné par Pepit |
 | `arduino/radar_bae146/` | Arduino Mega 2560 + shield écran ST7796S 480 × 320, **par le câble USB** | radar météo du BAe 146 |
 | `arduino/radio_nano_iocp/` | Arduino Nano + écran LCD 16 × 2 + trois encodeurs avec poussoir, **IOCP par le câble USB** | radio COM1 : fréquences active et attente, réglage et échange ; exemple pour tout avion |
 
@@ -102,6 +103,41 @@ cards:
 La vue de l'instrument, dans la page Simulateur, montre alors l'écran tel que la carte le dessine avec les valeurs envoyées, mire d'essai comprise, même sans la carte ni X-Plane. Copies disponibles : `carburant_bae146`, `carte_vitesses_bae146` et `compas_bae146`. Le compas fait glisser son tambour d'une valeur à la suivante ; l'aperçu montre l'image où il s'arrête.
 
 Une copie suit son programme : si l'on change le dessin dans le `.ino`, il faut changer aussi la copie (`pepit/hw/miroirs/`). Les polices des cartes y sont reprises par `arduino/miroirs_polices.py`.
+
+## Un petit écran sans programmer : la carte écran Pepit
+
+Avec le programme `arduino/pepit_ecran/`, un ESP32 et un petit écran couleur montrent n'importe quel [cadran du catalogue](../configuration/cadrans.md). **Pepit dessine et envoie l'image ; la carte ne fait que l'afficher.** Changer d'instrument, c'est changer une ligne du profil : la carte n'est pas reprogrammée.
+
+Écran pris en charge : le rond DFRobot 2,2" (DFR0529, contrôleur ST7687S, 128 × 128). Son câblage est en tête de `ecran_st7687s.h`. Pour un autre modèle, il faut écrire un pilote semblable (l'initialiser, lui envoyer des lignes) et ajouter un environnement dans `platformio.ini`.
+
+**La mettre en service :**
+
+1. Dans `arduino/pepit_ecran/`, copier `secrets.h.example` en `secrets.h` et y mettre le wifi, l'adresse du PC, et un nom pour la carte.
+2. La téléverser par le câble USB ; ensuite, le wifi suffit, à l'adresse que la carte affiche en attendant Pepit :
+
+    ```sh
+    cd arduino/pepit_ecran
+    ~/.platformio/penv/bin/pio run -t upload
+    ~/.platformio/penv/bin/pio run -t upload --upload-port 192.168.1.60   # par le wifi
+    ```
+
+3. La déclarer dans `materiel.yaml`, puis poser un cadran dessus, avec une [`planche`](../configuration/types.md#planche-de-bord-planche) à la taille du cadran :
+
+    ```yaml
+    cards:
+      ecran_rond:
+        product: PEPIT-ECRAN
+        port: 8094                  # un port différent par carte écran
+        ecran:                      # facultatif : la carte donne sa définition en se
+          definition: [128, 128]    # connectant ; ceci sert à l'aperçu avant
+          rond: true
+    ```
+
+**Un exemple complet** : `config/avions/exemple-ecran-esp32/`, un anémomètre sur l'écran rond. La page Simulateur montre les pixels envoyés à la carte, avec la mire d'essai, la rotation et les marges ; elle marche aussi sans la carte ni X-Plane.
+
+La carte affiche « WIFI » tant qu'elle cherche le réseau, puis « ATTENTE », l'adresse du PC et la sienne, tant qu'elle ne joint pas Pepit. Si elle y reste, vérifiez l'adresse et le port dans `secrets.h`, et le pare-feu du PC (`sudo ufw allow 8094/tcp`). Pepit arrêté, elle revient à ce message au lieu de garder une image figée.
+
+Le [protocole](../reference/protocoles.md#carte-ecran-pepit) est court : on peut le reprendre sur une autre carte.
 
 ## Arduino Nano sans programmer : le programme générique Pepit
 

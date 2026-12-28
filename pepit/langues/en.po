@@ -3152,6 +3152,10 @@ msgid "Écran en réseau : une tablette affiche la page que Pepit sert (wifi)"
 msgstr "Network screen: a tablet shows the page served by Pepit (Wi-Fi)"
 
 #: pepit/hw/cards.py
+msgid "Petit écran sur une carte ESP32 au programme générique Pepit (wifi)"
+msgstr "Small screen on an ESP32 card running Pepit's generic program (Wi-Fi)"
+
+#: pepit/hw/cards.py
 msgid "Carte inconnue"
 msgstr "Unknown card"
 
@@ -4106,6 +4110,10 @@ msgid "{fichier} : section sim déjà définie dans un autre fichier"
 msgstr "{fichier}: sim section already defined in another file"
 
 #: pepit/logic/config.py
+msgid "carte {carte} : ecran = {{definition: [largeur, hauteur], rond: true ou false}}"
+msgstr "card {carte}: ecran = {{definition: [width, height], rond: true or false}}"
+
+#: pepit/logic/config.py
 msgid "carte {carte} : produit {produit} inconnu (connus : {connus})"
 msgstr "card {carte}: unknown product {produit} (known: {connus})"
 
@@ -4158,8 +4166,8 @@ msgid "{commande} : une jauge demande la carte EFDE FDBUS"
 msgstr "{commande}: a gauge needs the EFDE FDBUS card"
 
 #: pepit/logic/config.py
-msgid "{commande} : {type} se dessine sur un écran du PC (carte « product: ECRAN ») ou une tablette (« product: WEB »)"
-msgstr "{commande}: {type} is drawn on a PC screen (card “product: ECRAN”) or a tablet (“product: WEB”)"
+msgid "{commande} : {type} se dessine sur un écran du PC (carte « product: ECRAN »), une tablette (« product: WEB ») ou une carte ESP32 (« product: PEPIT-ECRAN »)"
+msgstr "{commande}: {type} is drawn on a PC screen (“product: ECRAN” card), a tablet (“product: WEB”) or an ESP32 card (“product: PEPIT-ECRAN”)"
 
 #: pepit/logic/config.py
 msgid "{commande} : {type} demande une carte IOCP (« product: IOCP » en wifi, « product: IOCP-USB » par le câble)"
@@ -4382,6 +4390,14 @@ msgid "en attente de la tablette : ouvrir {adresse}"
 msgstr "waiting for the tablet: open {adresse}"
 
 #: pepit/logic/engine.py
+msgid "connectée (carte {ip}, écran {largeur} × {hauteur})"
+msgstr "connected (card {ip}, screen {largeur} × {hauteur})"
+
+#: pepit/logic/engine.py
+msgid "en attente de la carte (écran wifi, port {port})"
+msgstr "waiting for the card (Wi-Fi screen, port {port})"
+
+#: pepit/logic/engine.py
 msgid "port série"
 msgstr "serial port"
 
@@ -4400,6 +4416,10 @@ msgstr "tablet (network)"
 #: pepit/logic/engine.py pepit/logic/sommaire.py
 msgid "écran du PC"
 msgstr "PC screen"
+
+#: pepit/logic/engine.py
+msgid "écran en wifi (ESP32)"
+msgstr "Wi-Fi screen (ESP32)"
 
 #: pepit/logic/engine.py
 msgid "présentation : {presentation}"
@@ -4958,6 +4978,10 @@ msgid "tablette wifi"
 msgstr "Wi-Fi tablet"
 
 #: pepit/logic/sommaire.py
+msgid "écran wifi (ESP32)"
+msgstr "Wi-Fi screen (ESP32)"
+
+#: pepit/logic/sommaire.py
 msgid "carte wifi"
 msgstr "Wi-Fi card"
 
@@ -5172,6 +5196,14 @@ msgid "échec : {erreur}"
 msgstr "failed: {erreur}"
 
 #: pepit/panel/annonces.py
+msgid "carte {ip}, écran {largeur} × {hauteur} points"
+msgstr "card {ip}, screen {largeur} × {hauteur} pixels"
+
+#: pepit/panel/annonces.py
+msgid "en attente de la carte, qui doit appeler {adresse}"
+msgstr "waiting for the card, which must connect to {adresse}"
+
+#: pepit/panel/annonces.py
 msgid "tablette {ip}, écran {largeur} × {hauteur} px"
 msgstr "tablet {ip}, screen {largeur} × {hauteur} px"
 
@@ -5192,8 +5224,16 @@ msgid "Tablette (réseau)"
 msgstr "Tablet (network)"
 
 #: pepit/panel/annonces.py
+msgid "Carte écran (wifi)"
+msgstr "Screen card (Wi-Fi)"
+
+#: pepit/panel/annonces.py
 msgid "tablette"
 msgstr "tablet"
+
+#: pepit/panel/annonces.py
+msgid "carte écran"
+msgstr "screen card"
 
 #: pepit/panel/annonces.py pepit/panel/instruments.py
 msgid "{sortie} (absent)"
@@ -5234,6 +5274,10 @@ msgstr "to fit the image into the faceplate cutout (margins of the screen as mou
 #: pepit/panel/annonces.py
 msgid "tablette : en attente du moteur"
 msgstr "tablet: waiting for the engine"
+
+#: pepit/panel/annonces.py
+msgid "carte écran : en attente du moteur"
+msgstr "screen card: waiting for the engine"
 
 #: pepit/panel/annonces.py pepit/panel/instruments.py
 msgid "pas d'écran physique"

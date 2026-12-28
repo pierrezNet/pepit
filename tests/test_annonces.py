@@ -155,6 +155,14 @@ class TestPageWeb(unittest.TestCase):
         self.assertEqual(self.page._attendre("1.2.3.4", None, 1, attente=0.2), 1)
         self.assertLess(time.monotonic() - debut, 1)
 
+    def test_pepit_redemarre_reponse_immediate(self):
+        """La tablette garde le numéro d'avant le redémarrage (bien plus grand) : elle reçoit
+        aussitôt l'image du nouveau Pepit, sans attendre la fin de la requête longue."""
+        self.page.publier(b"png")
+        debut = time.monotonic()
+        self.assertEqual(self.page._attendre("ip", None, 5000, attente=2.0), 1)
+        self.assertLess(time.monotonic() - debut, 0.5)
+
     def test_taille(self):
         self.assertEqual(lire_taille("800x1280"), (800, 1280))
         for texte in ("", "800", "0x10", "99999x10", "axb"):

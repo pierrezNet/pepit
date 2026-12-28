@@ -20,6 +20,7 @@ from ..hw import screens
 from ..hw.screens import content_rect
 from ..langues import tr
 from .cdu_display import screen_names
+from .ecran_carte import PERIODE as PERIODE_CARTE, ApercuEcranCarte, pixels
 from .outils import CadreApercu, case_essai, champ, deux_colonnes, en_couleur, titre as titre_element
 
 FOND = QColor(6, 6, 6)              # entre les voyants
@@ -215,17 +216,24 @@ class AnnoncesWidget(QWidget):
 
     TAILLE_TABLETTE = (800, 1280)    # px, tant que la tablette n'a pas donné la sienne
 
-    def __init__(self, ctrl, page=None):
+    def __init__(self, ctrl, page=None, carte=None):
         """`page` : None (écran du PC) ou une fonction qui rend la hw.page_web.PageWeb de
-        la tablette (None tant que le moteur ne l'a pas ouverte)."""
+        la tablette (None tant que le moteur ne l'a pas ouverte). `carte` : écran d'une
+        carte ESP32 ({definition, rond}) ; `page` rend alors son hw.ecran_reseau.EcranReseau."""
         super().__init__()
         self.ctrl = ctrl
         self.page = page
+        self.carte = carte
         self._publie = None              # (version de l'état, taille, réglage) déjà envoyés
         self._version = 0
-        self.miniature = Panneau(ctrl, dessin=self.DESSIN)
-        lmm, hmm = ctrl.taille
-        droite = deux_colonnes(self, CadreApercu(self.miniature, lmm / hmm))
+        if carte is None:
+            self.miniature = Panneau(ctrl, dessin=self.DESSIN)
+            lmm, hmm = ctrl.taille
+            droite = deux_colonnes(self, CadreApercu(self.miniature, lmm / hmm))
+        else:                                # les pixels envoyés à la carte
+            l, h = carte["definition"]
+            self.miniature = ApercuEcranCarte(page)
+            droite = deux_colonnes(self, CadreApercu(self.miniature, l / h, definition=(l, h)))
         titre = titre_element(ctrl.name, ctrl.describe())
         titre.setWordWrap(True)             # la liste des cadrans d'une planche est longue
         droite.addWidget(titre)
@@ -237,12 +245,41 @@ class AnnoncesWidget(QWidget):
         self._build_physical(droite)
         self._build_extra(droite)
         droite.addStretch()
-        if page is not None:                 # tablette : on publie l'image à chaque changement
+        if carte is not None:
+            self._minuterie = QTimer(self, interval=PERIODE_CARTE, timeout=self._envoyer)
+            self._minuterie.start()
+        elif page is not None:               # tablette : on publie l'image à chaque changement
             self._minuterie = QTimer(self, interval=200, timeout=self._publier)
             self._minuterie.start()
 
     def _build_extra(self, outer):
         """Réglages propres à un écran (la planche : sa lumière) ; rien ici."""
+
+    def _envoyer(self):
+        """Dessine l'écran de la carte à sa définition et le donne à la liaison (qui n'envoie
+        que ce qui a changé). Ni carte ni vue affichée : rien à dessiner."""
+        ecran = self.page()
+        if ecran is None:
+            return
+        vus = ecran.clients()
+        if vus:
+            ip, (l, h) = vus[0]
+            texte = en_couleur(tr("carte {ip}, écran {largeur} × {hauteur} points").format(
+                ip=ip, largeur=l, hauteur=h), "etat_ok")
+        else:
+            texte = en_couleur(tr("en attente de la carte, qui doit appeler {adresse}").format(
+                adresse=ecran.adresse()), "etat_attente")
+        if texte != self.state.text():
+            self.state.setText(texte)
+        if not vus and not self.isVisible():
+            return
+        l, h = ecran.taille
+        img = QImage(l, h, QImage.Format_RGB32)
+        p = QPainter(img)
+        peindre(p, self.ctrl, l, h, self.rotation.currentData() or 0,
+                tuple(s.value() for s in self.margins), self.DESSIN)
+        p.end()
+        ecran.publier(pixels(img), (l, h))
 
     def _publier(self):
         page = self.page()
@@ -280,11 +317,14 @@ class AnnoncesWidget(QWidget):
         self.setups = screens.load_screens()
         setup = self.setups.get(self.key, screens.ScreenSetup())
         self.window = EcranAnnonces(self.ctrl, self, self.DESSIN)
-        box = QGroupBox(tr("Écran physique") if self.page is None else tr("Tablette (réseau)"))
+        box = QGroupBox(tr("Écran physique") if self.page is None else
+                        tr("Tablette (réseau)") if self.carte is None else
+                        tr("Carte écran (wifi)"))
         g = QGridLayout(box)
         self.output = QComboBox()
         if self.page is not None:
-            self.output.addItem(tr("tablette"), TABLETTE)
+            self.output.addItem(tr("tablette") if self.carte is None else tr("carte écran"),
+                                TABLETTE)
         else:
             self.output.addItem(tr("aucun"), "")
             for name, label in screen_names():
@@ -333,7 +373,8 @@ class AnnoncesWidget(QWidget):
             screens.save_screens(self.setups)
         if output == TABLETTE:
             self.window.hide()
-            self.state.setText(tr("tablette : en attente du moteur"))
+            self.state.setText(tr("tablette : en attente du moteur") if self.carte is None
+                               else tr("carte écran : en attente du moteur"))
         elif not output:
             self.window.hide()
             self.state.setText(en_couleur(tr("pas d'écran physique"), "texte_secondaire"))

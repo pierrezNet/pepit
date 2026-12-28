@@ -78,6 +78,19 @@ Text over TCP, port 8092, one line per message, fields separated by `:`:
 | Pepit → card, card → Pepit | `Arn.Vivo:` | the link is alive |
 | card → Pepit | `Arn.Resp:5=1:` | an input of the card |
 
+## Pepit screen card { #carte-ecran-pepit }
+
+TCP, port 8094 (one port per card). The card connects and introduces itself with one line of text; Pepit answers with images. Also described at the top of `pepit/hw/ecran_reseau.py` and `arduino/pepit_ecran/pepit_ecran.ino`.
+
+| Direction | Message | Role |
+|---|---|---|
+| card → Pepit | `PEPIT-ECRAN version=1 ecran=st7687s largeur=128 hauteur=128 rond=1` | introduction (screen, width, height, round), ended by a line feed |
+| Pepit → card | type 1 header, then pixels | one area of the image, little-endian RGB565, row by row |
+| Pepit → card | type 2 header, no data | end of the image, its number in `x`; with no area before it, a simple sign of life |
+| card → Pepit | `OK 12` | image 12 displayed |
+
+The header is 17 bytes, little-endian: `PEPI`, type (1 byte), `x`, `y`, width, height (2 bytes each), data size (4 bytes). The first image is complete; the next ones only contain the areas that changed. Pepit waits for the `OK` before sending the next image: a slow card skips images without falling behind. A message is sent at least every 2 seconds; with no answer within 6 seconds, Pepit drops the connection and the card reconnects.
+
 ## X-Plane { #x-plane }
 
 - **UDP**, port 49000: `RREF` (subscription, values sent back as floats), `DREF` (write), `CMND` (command). At most 500 subscriptions per local port; a burst of more than about 1000 requests is partly lost.

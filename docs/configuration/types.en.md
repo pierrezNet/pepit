@@ -415,7 +415,7 @@ The card switches between radar and page on its own, depending on what Pepit sen
 
 ## Panel: `planche` { #planche-de-bord-planche }
 
-Dials from the [dial catalog](cadrans.md) placed on a PC screen (`ECRAN` card) or a tablet (`WEB` card): Pepit draws them and animates them with X-Plane's values, without any X-Plane view.
+Dials from the [dial catalog](cadrans.md) placed on a PC screen (`ECRAN` card), a tablet (`WEB` card) or a small screen on an ESP32 ([`PEPIT-ECRAN` card](../materiel/cartes-wifi.md#un-petit-ecran-sans-programmer-la-carte-ecran-pepit)): Pepit draws them and animates them with X-Plane's values, without any X-Plane view.
 
 ```yaml
 planche:

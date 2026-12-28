@@ -41,6 +41,7 @@ def sans_materiel():
     pile = ExitStack()
     for cible in ("pepit.hw.serial_link.ouvrir_port", "pepit.hw.nano.ouvrir_port",
                   "pepit.hw.iocp_serie.ouvrir_port", "pepit.hw.page_web.ThreadingHTTPServer",
+                  "pepit.hw.ecran_reseau.ouvrir",
                   "pepit.sim.xplane_catalog._get"):
         pile.enter_context(mock.patch(cible, _port_refuse))
     pile.enter_context(mock.patch("pepit.sim.xplane.XPlane._send", lambda *_a, **_k: None))

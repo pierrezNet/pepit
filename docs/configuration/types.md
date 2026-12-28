@@ -415,7 +415,7 @@ La carte passe d'elle-même du radar à la page selon ce que Pepit lui envoie : 
 
 ## Planche de bord : `planche`
 
-Des cadrans du [catalogue des cadrans](cadrans.md) posés sur un écran du PC (carte `ECRAN`) ou une tablette (carte `WEB`) : Pepit les dessine et les anime avec les valeurs d'X-Plane, sans vue d'X-Plane.
+Des cadrans du [catalogue des cadrans](cadrans.md) posés sur un écran du PC (carte `ECRAN`), une tablette (carte `WEB`) ou un petit écran relié à un ESP32 ([carte `PEPIT-ECRAN`](../materiel/cartes-wifi.md#un-petit-ecran-sans-programmer-la-carte-ecran-pepit)) : Pepit les dessine et les anime avec les valeurs d'X-Plane, sans vue d'X-Plane.
 
 ```yaml
 planche:

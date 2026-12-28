@@ -64,8 +64,8 @@ class PlancheWidget(AnnoncesWidget):
 
     DESSIN = staticmethod(dessiner)
 
-    def __init__(self, ctrl, page=None):
-        super().__init__(ctrl, page)
+    def __init__(self, ctrl, page=None, carte=None):
+        super().__init__(ctrl, page, carte)
         self._ecran = QTimer(self, interval=PERIODE_ECRAN, timeout=self._animer_ecran)
         self._ecran.start()
         self._mini = QTimer(self, interval=PERIODE_MINIATURE, timeout=self.miniature.update)

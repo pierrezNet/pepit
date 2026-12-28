@@ -30,3 +30,4 @@ jobs:
         run: |
           pip install platformio
           pio run -d arduino/pepit_nano -e nano -e nano_ancien -e d1_mini
+          pio run -d arduino/pepit_ecran

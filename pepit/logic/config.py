@@ -20,7 +20,7 @@ import yaml
 
 MATERIEL = "materiel.yaml"
 
-from ..hw import fdbus, mcp, miroirs, nano, usbfmc
+from ..hw import ecran_reseau, fdbus, mcp, miroirs, nano, usbfmc
 from ..langues import tr
 from ..hw.cards import KNOWN, canonique, classify
 from . import controls
@@ -36,7 +36,8 @@ class CardSpec:
     tcp_port: int = None      # carte réseau IOCP : port d'écoute (8092 par défaut)
     usb: str = None           # carte série : VID:PID de sa puce USB (« 1a86:7523 »)
     vitesse: int = 115200     # carte série : bauds
-    ecran: dict = None        # Nano Pepit : écran LCD en direct, broches {rs, e, d4…d7}
+    ecran: dict = None        # Nano Pepit : écran LCD en direct, broches {rs, e, d4…d7} ;
+                              # PEPIT-ECRAN : {definition: (largeur, hauteur), rond: bool}
     programme: str = None     # carte wifi qui dessine elle-même : son programme (arduino/),
                               # dont Pepit copie l'écran pour l'aperçu (hw/miroirs)
 
@@ -206,6 +207,20 @@ def _lire_partie(data, path, name):
         data.setdefault("_cartes_origine", {})[cid] = name
 
 
+def _ecran_carte(cid, ecran):
+    """`ecran` d'une carte PEPIT-ECRAN (facultatif : la carte dit elle-même sa définition
+    en se connectant ; ceci sert à l'aperçu avant)."""
+    ecran = {} if ecran is None else ecran
+    d = ecran.get("definition", ecran_reseau.DEFINITION) if isinstance(ecran, dict) else None
+    if not isinstance(ecran, dict) or set(ecran) - {"definition", "rond"} \
+            or not isinstance(d, (list, tuple)) or len(d) != 2 \
+            or not all(type(n) is int and 0 < n <= ecran_reseau.COTE_MAX for n in d) \
+            or not isinstance(ecran.get("rond", False), bool):
+        raise ConfigError(tr("carte {carte} : ecran = {{definition: [largeur, hauteur],"
+                             " rond: true ou false}}").format(carte=cid))
+    return {"definition": tuple(d), "rond": ecran.get("rond", False)}
+
+
 def parse(data, calibrations=None):
     """`calibrations` : jauges FDBUS {(adresse, sortie): Calibration} ; par défaut lues
     dans config/fdbus.yaml (réglées dans le banc de test), seulement si une jauge en a besoin."""
@@ -222,7 +237,9 @@ def parse(data, calibrations=None):
                 raise ConfigError(tr("carte {carte} : une carte série demande « usb: VID:PID »"
                                      " (puce USB)").format(carte=cid))
             ecran = spec.get("ecran")
-            if ecran is not None:
+            if spec["product"] == "PEPIT-ECRAN":
+                ecran = _ecran_carte(cid, ecran)
+            elif ecran is not None:
                 if spec["product"] != "PEPIT-GENERIQUE":
                     raise ConfigError(tr("carte {carte} : « ecran » est pour une carte"
                                          " PEPIT-GENERIQUE (programme générique Pepit)").format(carte=cid))
@@ -318,10 +335,11 @@ def parse(data, calibrations=None):
                         ctrl.resolve(calibrations)
                     except ValueError as e:
                         raise ConfigError(f"{iid}.{name} : {e}") from None
-                if getattr(ctrl, "ecran", False) and classify(cards[card].product).protocol not in ("ecran", "web"):
+                if getattr(ctrl, "ecran", False) and classify(cards[card].product).protocol not in (
+                        "ecran", "web", "ecran_reseau"):
                     raise ConfigError(tr("{commande} : {type} se dessine sur un écran du PC"
-                                         " (carte « product: ECRAN ») ou une tablette (« product:"
-                                         " WEB »)").format(commande=f"{iid}.{name}", type=ctrl.type))
+                                         " (carte « product: ECRAN »), une tablette (« product:"
+                                         " WEB ») ou une carte ESP32 (« product: PEPIT-ECRAN »)").format(commande=f"{iid}.{name}", type=ctrl.type))
                 if ctrl.type.startswith("iocp_") and \
                         classify(cards[card].product).protocol not in ("iocp", "iocp_serie"):
                     raise ConfigError(tr("{commande} : {type} demande une carte IOCP"

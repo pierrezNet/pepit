@@ -1,0 +1,12 @@
+# Un cadran du catalogue (config/cadrans/) sur le petit écran. En changer : mettre un autre
+# nom ici, et sa taille en mm (« pepit cadrans » les donne). Rien à changer dans la carte.
+instruments:
+  ecran:
+    label: Petit écran (ESP32)
+    card: ecran_rond
+    controls:
+      cadran:
+        type: planche
+        taille: [83, 83]
+        cadrans:
+          anemometre: {cadran: exemple.anemometre, position: [0, 0]}

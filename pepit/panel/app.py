@@ -591,14 +591,10 @@ class PanelWindow(QMainWindow):
                         w = KeypadWidget(ctrl)      # lecture seule : essais en page Cartes
                         lay.addWidget(w, 50 + k, 0, 1, 3)
                     elif isinstance(ctrl, Planche):             # sur toute la largeur
-                        web = cockpit.cards[inst.card].product == "WEB"
-                        w = PlancheWidget(ctrl, (lambda cid=inst.card: self.engine and
-                                                 self.engine.web_page(cid)) if web else None)
+                        w = PlancheWidget(ctrl, *self._ecran_distant(cockpit, inst.card))
                         lay.addWidget(w, 50 + k, 0, 1, 3)
                     elif isinstance(ctrl, AnnunciatorPanel):    # sur toute la largeur
-                        web = cockpit.cards[inst.card].product == "WEB"     # tablette en réseau
-                        w = AnnoncesWidget(ctrl, (lambda cid=inst.card: self.engine and
-                                                  self.engine.web_page(cid)) if web else None)
+                        w = AnnoncesWidget(ctrl, *self._ecran_distant(cockpit, inst.card))
                         lay.addWidget(w, 50 + k, 0, 1, 3)
                     elif isinstance(ctrl, (SimLeds, Commands)):  # sur toute la largeur
                         w = {SimLeds: SimLedsWidget, Commands: CommandsWidget}[type(ctrl)](ctrl)
@@ -641,6 +637,15 @@ class PanelWindow(QMainWindow):
         self._connect()
         self.tick.start()
         self.retry.start()
+
+    def _ecran_distant(self, cockpit, cid):
+        """(page, carte) d'un instrument dessiné par Pepit : (None, None) sur un écran du PC ;
+        sinon la fonction qui rend sa liaison, et l'écran de la carte si c'est une ESP32."""
+        spec = cockpit.cards[cid]
+        if spec.product not in ("WEB", "PEPIT-ECRAN"):
+            return None, None
+        return (lambda: self.engine and self.engine.web_page(cid),
+                spec.ecran if spec.product == "PEPIT-ECRAN" else None)
 
     def _ecran_wifi(self, cockpit, inst):
         """Carte wifi qui dessine elle-même (programme connu de hw/miroirs) : la vue de son
