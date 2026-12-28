@@ -3,6 +3,28 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 1.1.0
+
+**Écrire ses profils dans Pepit, seul ou avec une IA**
+
+- **Une quatrième page, « Profil »** (Ctrl+4) : les fichiers de votre profil s'écrivent dans
+  Pepit, sans autre éditeur. À l'enregistrement, le cockpit suit aussitôt.
+- **Les fautes sont soulignées pendant que vous écrivez**, toutes à la fois, avec leur ligne
+  et le nom le plus proche. Le profil entier est vérifié : carte inconnue, entrée déjà
+  prise par une autre commande.
+- **Pepit propose les noms** (Ctrl+Espace) : réglages, types, vos cartes, fonctions du
+  dictionnaire, et les commandes et datarefs d'X-Plane s'il tourne.
+- **« Voir les changements »** montre ce qui sera ajouté et retiré avant d'enregistrer.
+- **Un profil en erreur s'ouvre à la bonne ligne** : bouton « Ouvrir » du bandeau rouge.
+- **Votre éditeur habituel marche toujours** : un fichier modifié ailleurs est relu, et rien
+  n'est écrasé si vous étiez en train de le modifier dans Pepit.
+- **Si vous avez déjà une IA** (Claude, par exemple), elle peut se servir de Pepit : elle
+  reconnaît le bouton que vous actionnez, cherche la commande, écrit les lignes du profil et
+  les vérifie. Elle ne peut rien envoyer à X-Plane, un texte avec une faute est refusé, et
+  l'original de chaque fichier est gardé. C'est gratuit et facultatif ; le branchement
+  (`pepit mcp`) est décrit dans la page « Brancher une IA » de la documentation, avec ce que
+  votre IA transmet à son service.
+
 ## 1.0.0
 
 **Le format des profils est garanti**

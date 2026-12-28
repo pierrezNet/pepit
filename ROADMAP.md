@@ -5,7 +5,7 @@ pas des promesses : l'ordre peut changer selon vos retours sur le
 [forum](https://avrobb.org/forum/15-pepit). Ce qui est déjà publié est dans
 [CHANGELOG.md](CHANGELOG.md).
 
-Version actuelle : **1.0.0**.
+Version actuelle : **1.1.0**.
 
 ## 0.5 : la fiabilité (faite, 0.5.0)
 
@@ -91,16 +91,16 @@ des fenêtres pour être testée à part.
 - **Une section `partage:`, facultative, déjà lue** dans les profils : auteur,
   licence, origine, version. Elle servira au partage de la 1.3.
 
-## 1.1 : un éditeur de profils dans Pepit
+## 1.1 : un éditeur de profils dans Pepit (faite, 1.1.0)
 
 - **Écrire son profil sans quitter Pepit** : couleurs, noms proposés pendant la frappe
   (types de commandes, réglages, fonctions du dictionnaire), erreurs soulignées à leur
-  ligne, et les différences montrées avant d'enregistrer.
+  ligne, et les différences montrées avant d'enregistrer. *(fait, 1.1.0)*
 - **Les outils de Pepit ouverts aux IA**, par un serveur MCP, le protocole qui permet à une
   IA (Claude, par exemple) de se servir d'un programme : reconnaître les cartes et leurs
   entrées, chercher dans le dictionnaire des fonctions et le catalogue d'X-Plane, vérifier
-  un profil. Il tourne sur votre PC et il est gratuit : si vous avez déjà une IA, vous la
-  branchez dessus.
+  et écrire un profil. Il tourne sur votre PC et il est gratuit : si vous avez déjà une IA,
+  vous la branchez dessus. *(fait, 1.1.0)*
 
 ## 1.2 : un assistant IA, en option
 
