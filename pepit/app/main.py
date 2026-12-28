@@ -893,6 +893,8 @@ def main(argv=None):
     if convertis:
         pepit.annoncer_conversion(len(convertis))
     channel.message.connect(pepit.on_message)
+    from .service import Service                 # les questions du serveur MCP
+    pepit.service = Service(channel, AssignContext(pepit), pepit.hub, pepit)
     if not args.fond or pepit.tray is None:
         pepit.show(args.page)
         CHRONO.etape(f"page {PAGES[args.page]}")

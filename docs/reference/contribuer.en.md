@@ -29,6 +29,7 @@ pepit/hw/       access to the cards and protocols (hidraw, evdev, IOCP server…
 pepit/diag/     noise, wizards to test the inputs and outputs
 pepit/logic/    configuration, function dictionary, command types, engine
 pepit/langues/  interface language: tr(), translations (en.po), glossary, extractor
+pepit/serveur_mcp.py   MCP server ("pepit mcp"); its tools are in logic/outils.py
 pepit/sim/      X-Plane link (UDP and web API), starting X-Plane
 pepit/gui/      window shell, theme (tokens, style sheet), building blocks, gallery,
                 assignment wizard, Cards (test bench), Devices and Profile pages

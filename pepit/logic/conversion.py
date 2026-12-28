@@ -137,7 +137,7 @@ def convertir_fichier(chemin, config=CONFIG):
     apres = convertir_texte(texte)
     if apres == texte:
         return None
-    copie = _sauver(chemin, config)
+    copie = sauver(chemin, config, f"avant-format-{fmt.FORMAT}")
     provisoire = chemin.with_name(chemin.name + ".tmp")
     with open(provisoire, "w", encoding="utf-8", newline="") as f:
         f.write(apres)
@@ -147,13 +147,14 @@ def convertir_fichier(chemin, config=CONFIG):
     return copie
 
 
-def _sauver(chemin, config):
-    """Copie l'original dans config/sauvegardes/avant-format-1/…, sans rien y remplacer."""
+def sauver(chemin, config, motif):
+    """Copie l'original dans config/sauvegardes/<motif>/…, sans rien y remplacer. Chemins
+    absolus et résolus."""
     if chemin.is_relative_to(config):
-        base = config / SAUVEGARDES / f"avant-format-{fmt.FORMAT}"
+        base = config / SAUVEGARDES / motif
         copie = base / chemin.relative_to(config)
     else:                                                # profil rangé ailleurs : à côté
-        copie = chemin.parent / SAUVEGARDES / f"avant-format-{fmt.FORMAT}" / chemin.name
+        copie = chemin.parent / SAUVEGARDES / motif / chemin.name
     n, libre = 2, copie
     while libre.exists():
         libre, n = copie.with_name(f"{copie.name}.{n}"), n + 1

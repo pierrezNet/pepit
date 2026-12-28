@@ -330,6 +330,14 @@ msgid "Tout est déjà au format actuel."
 msgstr "Everything is already in the current format."
 
 #: pepit/cli.py
+msgid "Pepit est ouvert mais ne répond pas. S'il vient d'être mis à jour, quittez-le et relancez-le."
+msgstr "Pepit is open but does not answer. If it has just been updated, quit it and start it again."
+
+#: pepit/cli.py
+msgid "Cette commande attend une IA, qui la lance elle-même. Branchement : https://pierreznet.github.io/pepit/utilisation/ia/ (Ctrl+C pour quitter)"
+msgstr "This command waits for an AI, which starts it by itself. How to connect one: https://pierreznet.github.io/pepit/en/utilisation/ia/ (Ctrl+C to quit)"
+
+#: pepit/cli.py
 msgid "Cartes de home cockpit sous Linux"
 msgstr "Home cockpit cards on Linux"
 
@@ -480,6 +488,14 @@ msgstr "bring profiles to the current format"
 #: pepit/cli.py
 msgid "dossier d'avion ou fichier (défaut : tous vos profils)"
 msgstr "aircraft folder or file (default: all your profiles)"
+
+#: pepit/cli.py
+msgid "serveur MCP : les outils de Pepit pour une IA"
+msgstr "MCP server: Pepit's tools for an AI"
+
+#: pepit/cli.py
+msgid "sans l'outil qui écrit les fichiers de profil"
+msgstr "without the tool that writes profile files"
 
 #: pepit/diag/input_check.py
 msgid "Muettes"
@@ -1913,7 +1929,7 @@ msgstr "radio: {valeurs}"
 msgid "radio voyants : {voyants}"
 msgstr "radio lights: {voyants}"
 
-#: pepit/gui/carte/equipements.py pepit/logic/cadrans.py pepit/logic/sim_controls.py pepit/panel/annonces.py pepit/panel/instruments.py
+#: pepit/gui/carte/equipements.py pepit/logic/cadrans.py pepit/logic/outils.py pepit/logic/sim_controls.py pepit/panel/annonces.py pepit/panel/instruments.py
 msgid "aucun"
 msgstr "none"
 
@@ -2240,6 +2256,18 @@ msgstr "The assistant will answer your questions about the cockpit and suggest f
 #: pepit/gui/coque.py
 msgid "Il arrive dans une prochaine version. Pour retirer ce panneau : menu ⋯, « Assistant »."
 msgstr "It comes in a later version. To remove this panel: ⋯ menu, “Assistant”."
+
+#: pepit/gui/coque.py
+msgid "Vous avez déjà une IA ? Elle peut se servir de Pepit dès maintenant : {lien}."
+msgstr "Do you already have an AI? It can use Pepit right now: {lien}."
+
+#: pepit/gui/coque.py
+msgid "https://pierreznet.github.io/pepit/utilisation/ia/"
+msgstr "https://pierreznet.github.io/pepit/en/utilisation/ia/"
+
+#: pepit/gui/coque.py
+msgid "Brancher une IA"
+msgstr "Connecting an AI"
 
 #: pepit/gui/coque.py
 msgid "Demander à Claude…"
@@ -2707,7 +2735,7 @@ msgstr "New file"
 msgid "Nom du fichier (radio, eclairage…) :"
 msgstr "File name (radio, lights…):"
 
-#: pepit/gui/page_profil.py
+#: pepit/gui/page_profil.py pepit/logic/outils.py
 msgid "ligne {n} : {message}"
 msgstr "line {n}: {message}"
 
@@ -5227,6 +5255,218 @@ msgstr "{nom}.changer.{mode}: a table input → mode"
 msgid "{nom}.changer : mode inconnu {mode} (modes : {modes}, ou « suivant »)"
 msgstr "{nom}.changer: unknown mode {mode} (modes: {modes}, or “suivant”)"
 
+#: pepit/logic/outils.py
+msgid "Nom du profil (« bae146-jf »). Sans lui : celui que Pepit a chargé."
+msgstr "Name of the profile (“bae146-jf”). Without it: the one Pepit has loaded."
+
+#: pepit/logic/outils.py
+msgid "Nom du fichier dans le profil (« radio.yaml »), ou « materiel.yaml »."
+msgstr "Name of the file in the profile (“radio.yaml”), or “materiel.yaml”."
+
+#: pepit/logic/outils.py
+msgid "Le texte complet du fichier, commentaires compris."
+msgstr "The complete text of the file, comments included."
+
+#: pepit/logic/outils.py
+msgid "État de Pepit"
+msgstr "Pepit status"
+
+#: pepit/logic/outils.py
+msgid "Point de départ : version de Pepit, profil chargé, avion chargé dans X-Plane, liste des profils."
+msgstr "Starting point: Pepit version, loaded profile, aircraft loaded in X-Plane, list of profiles."
+
+#: pepit/logic/outils.py
+msgid "Cartes du cockpit"
+msgstr "Cockpit cards"
+
+#: pepit/logic/outils.py
+msgid "Les cartes branchées, et celles que déclare materiel.yaml avec leurs entrées déjà utilisées par le profil."
+msgstr "The cards plugged in, and those declared in materiel.yaml with the inputs the profile already uses."
+
+#: pepit/logic/outils.py
+msgid "Reconnaître une commande"
+msgstr "Recognize a control"
+
+#: pepit/logic/outils.py
+msgid "Écoute toutes les cartes et dit quelle commande du cockpit l'utilisateur actionne : la carte, les entrées, le type (poussoir, interrupteur, encodeur, sélecteur, axe). Demandez-lui d'abord de se préparer, puis d'actionner une seule commande."
+msgstr "Listens to all cards and tells which cockpit control the user operates: the card, the inputs, the type (push button, switch, encoder, selector, axis). First ask the user to get ready, then to operate a single control."
+
+#: pepit/logic/outils.py
+msgid "Durée d'attente, 20 par défaut."
+msgstr "How long to wait, 20 by default."
+
+#: pepit/logic/outils.py
+msgid "Chercher une fonction"
+msgstr "Search for a function"
+
+#: pepit/logic/outils.py
+msgid "Cherche une action ou une valeur du simulateur : fonctions du dictionnaire de Pepit (à préférer, déjà vérifiées), puis commandes et datarefs d'X-Plane et de l'avion s'il est lancé. N'inventez jamais un nom : prenez-le ici."
+msgstr "Searches for an action or a value of the simulator: functions of the Pepit dictionary (prefer them, already verified), then commands and datarefs of X-Plane and of the aircraft if it is running. Never make up a name: take it from here."
+
+#: pepit/logic/outils.py
+msgid "Un ou plusieurs mots, tous exigés. Les noms d'X-Plane sont en anglais : « landing light »."
+msgstr "One or more words, all required. X-Plane names are in English: “landing light”."
+
+#: pepit/logic/outils.py
+msgid "Une seule sorte de résultats."
+msgstr "Only one kind of result."
+
+#: pepit/logic/outils.py
+msgid "Une seule origine : Pepit, l'avion chargé ou X-Plane."
+msgstr "Only one origin: Pepit, the loaded aircraft or X-Plane."
+
+#: pepit/logic/outils.py
+msgid "Nombre de résultats, 30 par défaut."
+msgstr "Number of results, 30 by default."
+
+#: pepit/logic/outils.py
+msgid "Documentation des profils"
+msgstr "Profile documentation"
+
+#: pepit/logic/outils.py
+msgid "Comment s'écrit un profil. « types » décrit chaque type de commande : lisez la section du type avant de l'écrire."
+msgstr "How a profile is written. “types” describes each control type: read the section of the type before writing it."
+
+#: pepit/logic/outils.py
+msgid "La page."
+msgstr "The page."
+
+#: pepit/logic/outils.py
+msgid "Un mot du titre de la section, ou le nom d'un type (« encodeur »)."
+msgstr "A word from the section title, or the name of a type (“encodeur”)."
+
+#: pepit/logic/outils.py
+msgid "Lire un profil"
+msgstr "Read a profile"
+
+#: pepit/logic/outils.py
+msgid "Sans fichier : les fichiers du profil, leurs instruments, et l'erreur du profil s'il en a une. Avec un fichier : son texte et son empreinte, nécessaire pour l'écrire."
+msgstr "Without a file: the files of the profile, their instruments, and the profile's error if it has one. With a file: its text and its “empreinte” (fingerprint), needed to write it."
+
+#: pepit/logic/outils.py
+msgid "Vérifier un fichier"
+msgstr "Check a file"
+
+#: pepit/logic/outils.py
+msgid "Dit les fautes d'un texte sans rien écrire, et ce qui changerait dans le fichier. À faire avant de proposer un changement."
+msgstr "Reports the mistakes in a text without writing anything, and what would change in the file. Do this before suggesting a change."
+
+#: pepit/logic/outils.py
+msgid "Écrire un fichier"
+msgstr "Write a file"
+
+#: pepit/logic/outils.py
+msgid "Remplace un fichier du profil, ou en crée un. Montrez d'abord le changement à l'utilisateur et attendez son accord. Refusé s'il reste une faute ou si le fichier a changé depuis sa lecture. L'original est gardé ; Pepit relit le profil aussitôt."
+msgstr "Replaces a file of the profile, or creates one. First show the change to the user and wait for their approval. Refused if a mistake remains or if the file has changed since it was read. The original is kept; Pepit reloads the profile at once."
+
+#: pepit/logic/outils.py
+msgid "Celle donnée par « lire ». Absente pour un nouveau fichier."
+msgstr "The one given by “lire”. Leave it out for a new file."
+
+#: pepit/logic/outils.py
+msgid "paramètre inconnu : {nom} (attendus : {liste})"
+msgstr "unknown parameter: {nom} (expected: {liste})"
+
+#: pepit/logic/outils.py
+msgid "paramètre manquant : {nom}"
+msgstr "missing parameter: {nom}"
+
+#: pepit/logic/outils.py
+msgid "Pepit n'a pas pu répondre : {erreur}"
+msgstr "Pepit could not answer: {erreur}"
+
+#: pepit/logic/outils.py
+msgid "aucun profil chargé dans Pepit : précisez lequel ({liste})"
+msgstr "no profile loaded in Pepit: say which one ({liste})"
+
+#: pepit/logic/outils.py
+msgid "profil inconnu : « {nom} » (connus : {liste})"
+msgstr "unknown profile: “{nom}” (known: {liste})"
+
+#: pepit/logic/outils.py
+msgid "nom de fichier attendu, sans dossier (« radio.yaml »), pas « {nom} »"
+msgstr "file name expected, without a folder (“radio.yaml”), not “{nom}”"
+
+#: pepit/logic/outils.py
+msgid "carte absente de materiel.yaml : à y déclarer d'abord"
+msgstr "card not in materiel.yaml: declare it there first"
+
+#: pepit/logic/outils.py
+msgid "rien n'a bougé pendant l'écoute"
+msgstr "nothing moved while listening"
+
+#: pepit/logic/outils.py
+msgid "aucune carte à écouter : ni branchée, ni accessible"
+msgstr "no card to listen to: none plugged in or accessible"
+
+#: pepit/logic/outils.py
+msgid "X-Plane ne répond pas : seules les fonctions du dictionnaire sont cherchées. Ses commandes et ses datarefs demandent qu'il soit lancé sur cette machine, avion chargé."
+msgstr "X-Plane does not answer: only the functions of the dictionary are searched. Its commands and datarefs require it to be running on this computer, with an aircraft loaded."
+
+#: pepit/logic/outils.py
+msgid "page absente de cette installation : {page}"
+msgstr "page missing from this installation: {page}"
+
+#: pepit/logic/outils.py
+msgid "pas de section « {section} » ; sections : {liste}"
+msgstr "no section “{section}”; sections: {liste}"
+
+#: pepit/logic/outils.py
+msgid "Page longue. Demandez une section :"
+msgstr "Long page. Ask for a section:"
+
+#: pepit/logic/outils.py
+msgid "« {fichier} » n'existe pas dans ce profil"
+msgstr "“{fichier}” does not exist in this profile"
+
+#: pepit/logic/outils.py
+msgid "partagé par tous les profils"
+msgstr "shared by all profiles"
+
+#: pepit/logic/outils.py
+msgid "texte trop long pour un fichier de profil"
+msgstr "text too long for a profile file"
+
+#: pepit/logic/outils.py
+msgid "le profil {profil} ne se chargerait plus : {erreur}"
+msgstr "profile {profil} would no longer load: {erreur}"
+
+#: pepit/logic/outils.py
+msgid "Changements :"
+msgstr "Changes:"
+
+#: pepit/logic/outils.py
+msgid "rien n'est écrit, il reste des fautes :"
+msgstr "nothing written, mistakes remain:"
+
+#: pepit/logic/outils.py
+msgid "rien n'est écrit : {fichier} existe et l'empreinte n'est pas la sienne. Relisez-le, il a pu changer entre-temps."
+msgstr "nothing written: {fichier} exists and the “empreinte” does not match. Read it again, it may have changed in the meantime."
+
+#: pepit/logic/outils.py
+msgid "rien n'est écrit : {fichier} existe déjà. Lisez-le d'abord et donnez son empreinte."
+msgstr "nothing written: {fichier} already exists. Read it first and give its “empreinte”."
+
+#: pepit/logic/outils.py
+msgid "Rien à changer dans {fichier}."
+msgstr "Nothing to change in {fichier}."
+
+#: pepit/logic/outils.py
+msgid "{fichier} est écrit."
+msgstr "{fichier} has been written."
+
+#: pepit/logic/outils.py
+msgid "Original gardé : {copie}"
+msgstr "Original kept: {copie}"
+
+#: pepit/logic/outils.py
+msgid "un texte"
+msgstr "a text"
+
+#: pepit/logic/outils.py
+msgid "{nom} : {valeur} ne convient pas (attendu : {attendu})"
+msgstr "{nom}: {valeur} is not valid (expected: {attendu})"
+
 #: pepit/logic/page_gns430.py
 msgid "Page d'essai (valeurs fixes)"
 msgstr "Test page (fixed values)"
@@ -6208,6 +6448,16 @@ msgstr "card connected"
 #: pepit/panel/sommaire.py
 msgid "non trouvée ou en erreur"
 msgstr "not found or in error"
+
+#: pepit/serveur_mcp.py
+msgid ""
+"Pepit relie un cockpit physique (cartes USB, wifi, écrans) à X-Plane. Un profil est un dossier de fichiers YAML ; ses mots (commandes, entree, poussoir…) sont en français dans toutes les langues et ne se traduisent pas.\n"
+"Pour ajouter ou changer une commande : « etat », puis « cartes » ou « ecouter » pour trouver l'entrée, « chercher » pour la fonction du simulateur, « documentation » pour le type, « lire » le fichier, « verifier » votre texte, montrer le changement à l'utilisateur, et « ecrire » avec son accord.\n"
+"Gardez les commentaires et l'ordre du fichier, ne changez que le nécessaire. Ces outils n'agissent pas sur X-Plane."
+msgstr ""
+"Pepit links a physical cockpit (USB cards, Wi-Fi cards, screens) to X-Plane. A profile is a folder of YAML files; its words (commandes, entree, poussoir…) are in French in every language and must not be translated.\n"
+"To add or change a control: “etat”, then “cartes” or “ecouter” to find the input, “chercher” for the simulator function, “documentation” for the type, “lire” the file, “verifier” your text, show the change to the user, and “ecrire” once they agree.\n"
+"Keep the comments and the order of the file, change only what is needed. These tools do not act on X-Plane."
 
 #: pepit/sim/adresse.py
 msgid "cette machine"

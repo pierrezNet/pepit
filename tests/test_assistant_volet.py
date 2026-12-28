@@ -156,8 +156,8 @@ class TestPanneau(unittest.TestCase):
 
     def test_sans_fournisseur(self):
         p = self.panneau()
-        self.assertFalse(p.question.isEnabled())
-        self.assertFalse(p.envoyer.isEnabled())
+        self.assertTrue(p.bas.isHidden())
+        self.assertIn("/utilisation/ia/", p.deja.text())
         self.assertFalse(p.bientot.isHidden())
         self.assertEqual(p.elements(), [])
 
@@ -166,6 +166,7 @@ class TestPanneau(unittest.TestCase):
         f = Factice()
         p = self.panneau(f)
         self.assertTrue(p.bientot.isHidden())
+        self.assertFalse(p.bas.isHidden())
         self.assertEqual(p.option.text(), "exemples")
         self.assertEqual(len(p.elements()), 1)                  # l'accueil
         p.question.setText("La manette coupe trop tôt")
@@ -228,7 +229,7 @@ class TestPanneau(unittest.TestCase):
         p.brancher(None)
         self.assertEqual(p.elements(), [])
         APP.sendPostedEvents(None, QEvent.DeferredDelete)
-        self.assertFalse(p.question.isEnabled())
+        self.assertTrue(p.bas.isHidden())
 
 
 class TestSuggestionDansLAssignation(unittest.TestCase):

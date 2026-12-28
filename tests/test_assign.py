@@ -356,9 +356,11 @@ class TestFichiers(unittest.TestCase):
 
     def test_carte_cherchee_dans_tout_le_materiel(self):
         materiel = os.path.join(self.tmp, "materiel.yaml")
-        # la TCA n'est pas utilisée par le 737, mais elle est déclarée : pas de doublon
-        self.assertNotIn("tq", config.load(self.avion).cards)
-        self.assertEqual(assign.carte_du_materiel(materiel, "TCA Q-Eng 1&2", "1-4.1.6"), "tq")
+        # déclarée, mais utilisée par aucun instrument de l'avion : pas de doublon
+        with open(materiel, "a", encoding="utf-8") as f:
+            f.write("  rangee:\n    produit: Carte rangée\n")
+        self.assertNotIn("rangee", config.load(self.avion).cards)
+        self.assertEqual(assign.carte_du_materiel(materiel, "Carte rangée", "1-4.1.6"), "rangee")
         self.assertIsNone(assign.carte_du_materiel(materiel, "Inconnue", "1-1"))
 
     def test_ajouter_une_carte_a_materiel(self):

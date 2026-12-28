@@ -11,6 +11,7 @@ pepit send --port 1-14 "…"       # envoyer une trame brute (essais)
 pepit fonctions [dossier d'avion] [--filtre hdg]   # dictionnaire des fonctions
 pepit fonctions --verifier           # ses noms comparés à ceux d'X-Plane lancé
 pepit convertir [dossier d'avion]    # mettre des profils au format actuel
+pepit mcp [--lecture]                # les outils de Pepit pour une IA
 ```
 
 | Commande | Usage |
@@ -24,5 +25,6 @@ pepit convertir [dossier d'avion]    # mettre des profils au format actuel
 | `send` | Envoie une trame brute à une carte (essais de protocole). |
 | `fonctions` | Le [dictionnaire des fonctions](../configuration/dictionnaire.md) : nom, description, branchement, source. |
 | `convertir` | Met vos profils au [format actuel](../configuration/migration.md), originaux gardés. Pepit le fait déjà en s'ouvrant : la commande sert pour un profil reçu, ou un PC sans écran. |
+| `mcp` | Offre les outils de Pepit à une IA, qui lance la commande elle-même : [Brancher une IA](ia.md). `--lecture` retire l'outil qui écrit. |
 
 `--port` désigne une carte par son port USB, utile quand plusieurs cartes sont branchées.

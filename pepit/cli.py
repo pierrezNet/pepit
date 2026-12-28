@@ -279,6 +279,35 @@ def cmd_convertir(args):
     return 1 if echecs else 0
 
 
+def cmd_mcp(args):
+    """Le serveur MCP : lancé par une IA, pas à la main."""
+    import os
+    from .app.instance import SansReponse, demander
+    from .chemins import REGLAGES, preparer
+    from .logic import conversion, ecoute, outils
+    from .serveur_mcp import servir
+    from PySide6.QtCore import QSettings
+
+    def au_pepit_ouvert(demande, attente, annule=lambda: False):
+        try:
+            return demander(demande, attente, annule)
+        except SansReponse:
+            raise outils.OutilErreur(tr(
+                "Pepit est ouvert mais ne répond pas. S'il vient d'être mis à jour, quittez-le"
+                " et relancez-le.")) from None
+
+    if sys.stdin.isatty():
+        print(tr("Cette commande attend une IA, qui la lance elle-même. Branchement :"
+                 " https://pierreznet.github.io/pepit/utilisation/ia/ (Ctrl+C pour quitter)"),
+              file=sys.stderr)
+    preparer()
+    os.chdir(REGLAGES)
+    conversion.convertir_reglages()
+    return servir(outils.Outils(
+        au_pepit_ouvert, ecoute.Direct(), str(QSettings("pepit", "app").value("profil") or ""),
+        ecriture=not args.lecture))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="pepit", description=tr("Cartes de home cockpit sous Linux"))
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -345,6 +374,11 @@ def main(argv=None):
     s.add_argument("profil", nargs="?",
                    help=tr("dossier d'avion ou fichier (défaut : tous vos profils)"))
     s.set_defaults(func=cmd_convertir)
+
+    s = sub.add_parser("mcp", help=tr("serveur MCP : les outils de Pepit pour une IA"))
+    s.add_argument("--lecture", action="store_true",
+                   help=tr("sans l'outil qui écrit les fichiers de profil"))
+    s.set_defaults(func=cmd_mcp)
 
     args = p.parse_args(argv)
     return args.func(args)

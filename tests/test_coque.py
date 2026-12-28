@@ -139,8 +139,7 @@ class TestAssistant(Base):
     def test_rien_n_est_envoye(self):
         """0.9 : la place seulement, pas encore d'assistant derrière."""
         c = self.coque()
-        self.assertFalse(c.panneau.question.isEnabled())
-        self.assertFalse(c.panneau.envoyer.isEnabled())
+        self.assertTrue(c.panneau.bas.isHidden())             # rien à qui poser une question
 
 
 class TestPageSimulateurDansLaCoque(Base):

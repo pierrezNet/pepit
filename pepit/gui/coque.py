@@ -383,7 +383,7 @@ class PanneauAssistant(QWidget):
     """Le panneau ouvert : en-tête, fil des messages, champ de question.
 
     Sans fournisseur (logic/assistant.Fournisseur), il dit que l'assistant arrive plus
-    tard ; `brancher()` lui en donne un. Les propositions ne modifient jamais un fichier
+    tard et comment brancher la sienne, sans champ de question ; `brancher()` lui en donne un. Les propositions ne modifient jamais un fichier
     sans « Appliquer »."""
 
     replier = Signal()
@@ -438,15 +438,24 @@ class PanneauAssistant(QWidget):
                                  " panneau : menu ⋯, « Assistant »."))
         self.bientot.setWordWrap(True)
         self.bientot.setProperty("role", "discret")
+        self.deja = QLabel()                 # le serveur MCP (pepit/serveur_mcp.py)
+        self.deja.setTextFormat(Qt.RichText)
+        self.deja.setText(tr("Vous avez déjà une IA ? Elle peut se servir de Pepit dès"
+                             " maintenant : {lien}.").format(lien='<a href="{}">{}</a>'.format(
+                                 tr("https://pierreznet.github.io/pepit/utilisation/ia/"),
+                                 tr("Brancher une IA"))))
+        self.deja.setOpenExternalLinks(True)
+        self.deja.setWordWrap(True)
         self.fil.addWidget(self.accueil)
         self.fil.addWidget(self.bientot)
+        self.fil.addWidget(self.deja)
         self.fil.addStretch()
         self.messages.setWidget(fil)
         self.messages.verticalScrollBar().rangeChanged.connect(
             lambda _min, fin: self.messages.verticalScrollBar().setValue(fin))   # le plus récent
         lay.addWidget(self.messages, 1)
 
-        bas = _peint(QWidget(), "assistant_bas")
+        self.bas = bas = _peint(QWidget(), "assistant_bas")
         b = QHBoxLayout(bas)
         b.setContentsMargins(12, 10, 12, 10)
         b.setSpacing(8)
@@ -469,10 +478,9 @@ class PanneauAssistant(QWidget):
         if contexte is not None:
             self._contexte = contexte
         self.vider()
-        for w in (self.question, self.envoyer):
-            w.setEnabled(fournisseur is not None)
-        self.accueil.setVisible(fournisseur is None)
-        self.bientot.setVisible(fournisseur is None)
+        self.bas.setVisible(fournisseur is not None)
+        for w in (self.accueil, self.deja, self.bientot):
+            w.setVisible(fournisseur is None)
         self.option.setText(tr("optionnel") if fournisseur is None or not fournisseur.nom
                             else langues.tr(fournisseur.nom))
         if fournisseur is not None:

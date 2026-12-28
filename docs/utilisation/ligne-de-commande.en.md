@@ -11,6 +11,7 @@ pepit send --port 1-14 "…"       # send a raw frame (tests)
 pepit fonctions [dossier d'avion] [--filtre hdg]   # function dictionary ([aircraft folder])
 pepit fonctions --verifier           # its names compared with those of the running X-Plane
 pepit convertir [dossier d'avion]    # bring profiles to the current format ([aircraft folder])
+pepit mcp [--lecture]                # Pepit's tools for an AI
 ```
 
 | Command | Use |
@@ -24,5 +25,6 @@ pepit convertir [dossier d'avion]    # bring profiles to the current format ([ai
 | `send` | Sends a raw frame to a card (protocol tests). |
 | `fonctions` | The [function dictionary](../configuration/dictionnaire.md): name, description, wiring, source. |
 | `convertir` | (convert) Brings your profiles to the [current format](../configuration/migration.md), originals kept. Pepit already does it when it starts: the command is for a profile you received, or a PC without a screen. |
+| `mcp` | Offers Pepit's tools to an AI, which starts the command by itself: [Connecting an AI](ia.md). `--lecture` (read-only) removes the tool that writes. |
 
 `--port` designates a card by its USB port, useful when several cards are plugged in.
