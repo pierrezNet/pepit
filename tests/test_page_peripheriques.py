@@ -72,6 +72,17 @@ class Base(unittest.TestCase):
 
 
 class TestPage(Base):
+    def test_programmer_une_carte_debranchee_dit_pourquoi(self):
+        """Une carte de l'historique n'a pas « Programmer… » : la ligne grisée l'explique."""
+        self.veilleur.brancher(HUB)
+        vus = [{x.text(): x.isEnabled() for x in self.page._menu(cle).actions()}
+               for cle in (SERIE.key, HUB.key)]
+        self.assertIs(vus[0]["Programmer en carte Pepit… (débranchée)"], False)
+        self.assertFalse([t for t in vus[1] if "Programmer" in t])
+        self.veilleur.brancher(HUB, SERIE)
+        self.assertIn("Programmer en carte Pepit…",
+                      [x.text() for x in self.page._menu(SERIE.key).actions()])
+
     def test_onglets_et_resume(self):
         p = self.page
         self.assertEqual(p.onglets.button(0).text(), "USB (2)")

@@ -75,7 +75,7 @@ They are in the `arduino/` folder of the repository, one PlatformIO project per 
 | `arduino/radar_bae146/` | Arduino Mega 2560 + ST7796S 480 × 320 screen shield, **over the USB cable** | BAe 146 weather radar |
 | `arduino/radio_nano_iocp/` | Arduino Nano + 16 × 2 LCD screen + three encoders with push buttons, **IOCP over the USB cable** | COM1 radio: active and standby frequencies, tuning and swap; an example for any aircraft |
 
-To flash one:
+To flash one (except `pepit_ecran`, which Pepit [flashes itself](#un-petit-ecran-sans-programmer-la-carte-ecran-pepit)):
 
 1. copy `secrets.h.example` to `secrets.h` (copy, do not rename) and put the Wi-Fi name and password in it;
 2. check in the program the address of the PC running Pepit, and the card's fixed address;
@@ -112,15 +112,8 @@ Supported screen: the DFRobot 2.2" round one (DFR0529, ST7687S controller, 128 �
 
 **Setting it up:**
 
-1. In `arduino/pepit_ecran/`, copy `secrets.h.example` to `secrets.h` and fill in the Wi-Fi, the PC's address and a name for the card.
-2. Upload it over the USB cable; after that Wi-Fi is enough, at the address the card displays while waiting for Pepit:
-
-    ```sh
-    cd arduino/pepit_ecran
-    ~/.platformio/penv/bin/pio run -t upload
-    ~/.platformio/penv/bin/pio run -t upload --upload-port 192.168.1.60   # over Wi-Fi
-    ```
-
+1. Connect the ESP32 over USB. **Devices** page, right-click its line → “Flash as a Pepit card…” (if access is denied, "Allow" first).
+2. Choose the screen, enter the Wi-Fi name and password (an ESP32 only sees **2.4 GHz** networks), then flash the card. Pepit uploads the program, gives the card its Wi-Fi settings and tells you whether it joined the network. You can then unplug it and power it anywhere. Nothing to install or compile.
 3. Declare it in `materiel.yaml`, then place a dial on it, with a [`planche`](../configuration/types.md#planche-de-bord-planche) the size of the dial:
 
     ```yaml
@@ -135,7 +128,20 @@ Supported screen: the DFRobot 2.2" round one (DFR0529, ST7687S controller, 128 �
 
 **A complete example**: `config/avions/exemple-ecran-esp32/`, an airspeed indicator on the round screen. The Simulator page shows the pixels sent to the card, with the test pattern, rotation and margins; it also works without the card or X-Plane.
 
-The card shows "WIFI" while it looks for the network, then "ATTENTE" (waiting), the PC's address and its own, until it reaches Pepit. If it stays there, check the address and port in `secrets.h`, and the PC's firewall (`sudo ufw allow 8094/tcp`). When Pepit stops, it goes back to this message instead of keeping a frozen image.
+**No IP address to set.** Your router gives the card its own, and the card looks for Pepit on the network. If the PC's address changes, the card finds it again. If your network blocks this search, enter the PC's address under "PC address"; it must then stay the same.
+
+**Changing the Wi-Fi network, name or port**: connect the card over USB again and reopen the same window, "Send settings only". The card keeps its settings when it is reprogrammed. Its Wi-Fi password stays in its memory; Pepit does not store it and cannot read it back.
+
+What the card's screen says (in French):
+
+| Message | Meaning |
+|---|---|
+| `SANS WIFI` | not set up yet |
+| `WIFI` and the card's name | it is connecting |
+| `WIFI`, `RESEAU INTROUVABLE` or `MOT DE PASSE REFUSE` | network not found, or password rejected: correct the Wi-Fi settings |
+| `ATTENTE`, the port, the card's address | on the Wi-Fi network, looking for Pepit |
+
+If it stays on `ATTENTE`: check that Pepit is running with a profile that declares the card, that the port is the same on both sides, and the PC's firewall (`sudo ufw allow 8094`). When Pepit stops, the card goes back to this message instead of keeping a frozen image.
 
 The [protocol](../reference/protocoles.md#carte-ecran-pepit) is short: you can reuse it on another card.
 

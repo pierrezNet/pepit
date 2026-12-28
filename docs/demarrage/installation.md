@@ -65,7 +65,7 @@ Les manettes Thrustmaster et autres joysticks n'ont besoin de rien : Pepit les l
 Le programme générique Pepit se téléverse depuis Pepit lui-même (« Programmer cette carte », voir le [tutoriel](tutoriel-nano.md)), sans rien compiler : chaque version de Pepit apporte le programme déjà compilé.
 
 - **Arduino Nano** : il faut l'outil `avrdude`, une fois : `sudo apt install avrdude`.
-- **Wemos D1 mini** (ESP8266) : rien à installer, l'outil (esptool) vient avec Pepit.
+- **Wemos D1 mini** (ESP8266) et [carte écran](../materiel/cartes-wifi.md#un-petit-ecran-sans-programmer-la-carte-ecran-pepit) (ESP32) : rien à installer, l'outil (esptool) vient avec Pepit.
 
 La carte doit être accessible : bouton « Autoriser » de la [page Périphériques](../utilisation/peripheriques.md), ou groupe `dialout` (`sudo usermod -aG dialout $USER`, puis fermez et rouvrez votre session).
 

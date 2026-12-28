@@ -474,8 +474,11 @@ class PeripheriquesPage(QMainWindow):
 
     def _context_menu(self, table, pos):
         key = self._key_at(table, table.rowAt(pos.y())) if table.rowAt(pos.y()) >= 0 else None
-        if key is None:
-            return
+        if key is not None:
+            self._menu(key).exec(table.viewport().mapToGlobal(pos))
+
+    def _menu(self, key):
+        """Ce qu'on peut faire de ce périphérique (clic droit)."""
         menu = QMenu(self)
         menu.addAction(tr("Renommer…"), lambda: self.rename(key))
         dev = next((d for d in self.watcher.devices if d.key == key), None)
@@ -485,13 +488,15 @@ class PeripheriquesPage(QMainWindow):
         arduino = self._port_arduino(key)
         if arduino is not None:
             menu.addAction(tr("Programmer en carte Pepit…"), lambda: self.programmer(*arduino))
+        elif dev is None and self._programmable(key):   # dire pourquoi l'action manque
+            menu.addAction(tr("Programmer en carte Pepit… (débranchée)")).setEnabled(False)
         if self.watcher.names.get(key):
             menu.addAction(tr("Reprendre le nom annoncé"), lambda: self._set_name(key, ""))
         seen = self.watcher.history.seen.get(key)
         if seen is not None and not seen.plugged:      # débranché : on peut l'oublier
             menu.addSeparator()
             menu.addAction(tr("Oublier ce périphérique"), lambda: self._forget(key))
-        menu.exec(table.viewport().mapToGlobal(pos))
+        return menu
 
     def _pepit_cell(self, seen, dev):
         """Colonne « Pepit » : le type reconnu ; pour un port série utilisé par le cockpit,
@@ -507,12 +512,18 @@ class PeripheriquesPage(QMainWindow):
     def _port_arduino(self, key):
         """(port série /dev/ttyUSB0, VID:PID) du périphérique, si c'est une puce d'Arduino
         branchée ; sinon None."""
-        from ..hw import nano
+        from ..hw import programmer
         for dev in self.watcher.devices:
-            if dev.key == key and dev.vid_pid.lower() in nano.PUCES:
+            if dev.key == key and dev.vid_pid.lower() in programmer.PUCES:
                 serie = [n for n in dev.nodes if n.kind == "serie"]
                 return (serie[0].path, dev.vid_pid) if serie else None
         return None
+
+    @staticmethod
+    def _programmable(key):
+        """L'historique garde le VID:PID en tête de l'identité (« 10c4:ea60@1-14 »)."""
+        from ..hw import programmer
+        return key[:9].lower() in programmer.PUCES
 
     def programmer(self, port, vid_pid=None):
         from .programmer_dialog import ProgrammerDialog

@@ -65,7 +65,7 @@ Thrustmaster throttles and other joysticks need nothing: Pepit reads them throug
 The generic Pepit program is uploaded from Pepit itself ("Flash this card…", see the [tutorial](tutoriel-nano.md)), with nothing to compile: every Pepit version ships the program already compiled.
 
 - **Arduino Nano**: you need the `avrdude` tool, once: `sudo apt install avrdude`.
-- **Wemos D1 mini** (ESP8266): nothing to install, the tool (esptool) comes with Pepit.
+- **Wemos D1 mini** (ESP8266) and [screen card](../materiel/cartes-wifi.md#un-petit-ecran-sans-programmer-la-carte-ecran-pepit) (ESP32): nothing to install, the tool (esptool) comes with Pepit.
 
 The card must be accessible: "Allow" button of the [Devices page](../utilisation/peripheriques.md), or the `dialout` group (`sudo usermod -aG dialout $USER`, then log out and log back in).
 

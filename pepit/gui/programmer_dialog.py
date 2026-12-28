@@ -1,5 +1,5 @@
-"""Fenêtre « Programmer cette carte » : téléverse le programme générique Pepit sur un
-Arduino (Nano, D1 mini), depuis la page Cartes (mise à jour) ou Périphériques (première
+"""Fenêtre « Programmer cette carte » : téléverse un programme générique Pepit sur un
+Arduino (Nano, D1 mini) ou une carte écran (ESP32, à qui elle donne ensuite son wifi), depuis la page Cartes (mise à jour) ou Périphériques (première
 fois). Le port est réservé auprès du concentrateur le temps du téléversement : ni le
 cockpit ni le banc ne l'ouvrent."""
 
@@ -11,8 +11,9 @@ from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel,
                                QPlainTextEdit, QPushButton, QVBoxLayout)
 
-from ..hw import nano, programmer
+from ..hw import nano, programmer, reglage_ecran
 from ..langues import tr
+from .reglage_ecran_vue import ReglagesEcran
 
 
 def _ouvert_par_pepit(port):
@@ -28,6 +29,8 @@ def _ouvert_par_pepit(port):
 class ProgrammerDialog(QDialog):
     termine = Signal(bool)          # True : la carte a reçu le programme
     _identifiee = Signal(str, object)
+    _etape_reglage = Signal(str)
+    _reglee = Signal(bool, str)
 
     def __init__(self, port, hub=None, carte=None, version_carte=None, parent=None,
                  vid_pid=None, utilisation=""):
@@ -35,22 +38,18 @@ class ProgrammerDialog(QDialog):
         self.port, self.hub, self.vid_pid = port, hub, vid_pid
         self.utilisation = utilisation          # qui l'utilise dans Pepit (« carte radar… »)
         self.setWindowTitle(tr("Programmer la carte"))
-        self.resize(640, 460)
+        self.resize(660, 620)
         self.proc = None
         self._etapes = []            # commandes restantes : [(texte, argv, modèle)]
         self._sortie = ""
+        self._reglage = None         # fil qui règle une carte écran, et son abandon
+        self._abandon = threading.Event()
+        self._televerse = False      # un téléversement vient de réussir
         lay = QVBoxLayout(self)
-        fournie = programmer.version_fournie()
-        intro = tr("Téléverse le programme générique Pepit (version {version}) sur la carte"
-                   " branchée sur {port}. Le câblage, l'écran et les assignations restent"
-                   " réglés dans Pepit : rien d'autre à faire ensuite.").format(
-            version=fournie or '?', port=port)
-        if version_carte:
-            intro += "\n" + tr("La carte a aujourd'hui la version {version}.").format(
-                version=version_carte)
-        texte = QLabel(intro)
-        texte.setWordWrap(True)
-        lay.addWidget(texte)
+        self.version_carte = version_carte
+        self.intro = QLabel()
+        self.intro.setWordWrap(True)
+        lay.addWidget(self.intro)
         ligne = QHBoxLayout()
         ligne.addWidget(QLabel(tr("Carte :")))
         self.modele = QComboBox()
@@ -64,6 +63,9 @@ class ProgrammerDialog(QDialog):
         self.modele.currentIndexChanged.connect(self._verifier)
         ligne.addWidget(self.modele, 1)
         lay.addLayout(ligne)
+        self.reglages = ReglagesEcran()
+        self.reglages.change.connect(self._verifier)
+        lay.addWidget(self.reglages)
         # ce que contient la carte : un téléversement l'efface
         self.contenu = QLabel(tr("Programme actuel de la carte : lecture…"))
         self.contenu.setWordWrap(True)
@@ -85,12 +87,18 @@ class ProgrammerDialog(QDialog):
         boutons.addStretch()
         self.go = QPushButton(tr("Programmer"))
         self.go.clicked.connect(self.demarrer)
+        self.regler_seul = QPushButton(tr("Envoyer seulement les réglages"))
+        self.regler_seul.clicked.connect(self._regler_seulement)
+        self.regler_seul.hide()
+        boutons.addWidget(self.regler_seul)
         self.fermer = QPushButton(tr("Fermer"))
         self.fermer.clicked.connect(self.close)
         boutons.addWidget(self.go)
         boutons.addWidget(self.fermer)
         lay.addLayout(boutons)
         self._identifiee.connect(self._contenu_lu)
+        self._etape_reglage.connect(self.etat.setText)
+        self._reglee.connect(self._reglage_fini)
         if carte:                                 # page Cartes : la carte s'est présentée
             self._contenu_lu(programmer.GENERIQUE, {"version": version_carte, "carte": carte})
         else:
@@ -113,6 +121,33 @@ class ProgrammerDialog(QDialog):
         threading.Thread(target=lambda: self._identifiee.emit(*programmer.identifier(self.port)),
                          daemon=True).start()
 
+    def _presenter(self, cle):
+        """Le texte du haut et les réglages, selon la carte choisie."""
+        ecran = programmer.est_ecran(cle)
+        self.reglages.setVisible(ecran)
+        if ecran:
+            self.intro.setText(tr(
+                "Téléverse le programme de carte écran (version {version}) sur l'ESP32 branché sur"
+                " {port}, puis lui donne son wifi. Pepit dessine l'instrument et lui envoie"
+                " l'image : ce qu'elle montre se choisit dans le profil.").format(
+                version=programmer.version_fournie(programmer.ARDUINO / programmer.ECRAN,
+                                                   programmer.ECRAN) or "?", port=self.port))
+            return
+        intro = tr("Téléverse le programme générique Pepit (version {version}) sur la carte"
+                   " branchée sur {port}. Le câblage, l'écran et les assignations restent"
+                   " réglés dans Pepit : rien d'autre à faire ensuite.").format(
+            version=programmer.version_fournie() or "?", port=self.port)
+        if self.version_carte:
+            intro += "\n" + tr("La carte a aujourd'hui la version {version}.").format(
+                version=self.version_carte)
+        self.intro.setText(intro)
+
+    def _choisir(self, cle):
+        """Sélectionne ce modèle, reconnu à la présentation de la carte."""
+        if self.modele.findData(None) >= 0:
+            self.modele.removeItem(self.modele.findData(None))
+        self.modele.setCurrentIndex(self.modele.findData(cle))
+
     def _contenu_lu(self, sorte, detail):
         self._contenu = (sorte, detail)
         self.effacer.setVisible(sorte == programmer.AUTRE)
@@ -126,8 +161,19 @@ class ProgrammerDialog(QDialog):
                    " version fournie ; les réglages restent dans Pepit."))
             cle = programmer.PAR_CARTE.get((detail or {}).get("carte"))
             if cle and self.modele.findData(None) >= 0:
-                self.modele.removeItem(self.modele.findData(None))
-                self.modele.setCurrentIndex(self.modele.findData(cle))
+                self._choisir(cle)
+        elif sorte == programmer.CARTE_ECRAN:
+            self.contenu.setText(
+                tr("Programme actuel : carte écran Pepit, version {version}, wifi « {wifi} »."
+                   " On peut changer ses réglages sans la reprogrammer.").format(
+                    version=detail.get("programme") or "?", wifi=detail["ssid"])
+                if detail.get("ssid") else
+                tr("Programme actuel : carte écran Pepit, version {version}, wifi à régler.")
+                .format(version=detail.get("programme") or "?"))
+            cle = f"ecran_{detail['ecran']}"
+            if self._cle() is None and programmer.est_ecran(cle):
+                self._choisir(cle)
+            self.reglages.remplir(detail)
         elif sorte == programmer.AUTRE:
             self.contenu.setText(tr("<b>Attention : cette carte a déjà un autre programme</b>,"
                                     " qui répond : « {reponse} ». Le programmer l'effacera (le"
@@ -148,7 +194,15 @@ class ProgrammerDialog(QDialog):
     def _verifier(self):
         """État avant de commencer : contenu de la carte, modèle choisi, outil présent,
         programme compilé disponible."""
+        if self.proc is not None or self._reglage is not None:      # en cours
+            return False
         cle = self._cle()
+        self._presenter(cle)
+        ecran = programmer.est_ecran(cle)
+        probleme = self.reglages.reglages().erreur() if ecran else None
+        self.regler_seul.setVisible(ecran and self._contenu is not None
+                                    and self._contenu[0] == programmer.CARTE_ECRAN)
+        self.regler_seul.setEnabled(probleme is None)
         autre = programmer.non_programmable(self.vid_pid)
         if autre:
             self.etat.setText(autre)
@@ -171,7 +225,7 @@ class ProgrammerDialog(QDialog):
             self.go.setEnabled(False)
             return False
         if cle is None:
-            self.etat.setText(tr("Choisissez la carte : Arduino Nano, ou Wemos D1 mini."))
+            self.etat.setText(tr("Choisissez la carte dans la liste."))
             self.go.setEnabled(False)
             return False
         manque = programmer.outil_manquant(cle)
@@ -185,6 +239,10 @@ class ProgrammerDialog(QDialog):
                                  " pour le compiler."))
             self.go.setEnabled(False)
             return False
+        if probleme:
+            self.etat.setText(probleme)
+            self.go.setEnabled(False)
+            return False
         self.etat.setText(tr("Prêt. Pendant le téléversement, la carte disparaît de Pepit"
                              " quelques secondes."))
         self.go.setEnabled(True)
@@ -196,15 +254,50 @@ class ProgrammerDialog(QDialog):
             return
         cle = self._cle()
         self._etapes = []
+        self._televerse = False
         if programmer.fichier(cle) is None:
             self._etapes.append((tr("Compilation (PlatformIO)…"),
                                  programmer.commande_compiler(cle), cle))
         self._etapes.append((tr("Téléversement…"), None, cle))   # commande : fichier connu après
-        self.go.setEnabled(False)
-        self.modele.setEnabled(False)
+        self._occuper()
+        self._suivante()
+
+    def _occuper(self):
+        for w in (self.go, self.regler_seul, self.modele, self.reglages):
+            w.setEnabled(False)
         if self.hub is not None:
             self.hub.reserver(self.port)              # cockpit et banc lâchent le port
-        self._suivante()
+
+    def _regler_seulement(self):
+        self._televerse = False
+        self._occuper()
+        self._regler()
+
+    def _regler(self):
+        """Donne son wifi à la carte écran, dans un fil : elle met jusqu'à 30 s à le joindre."""
+        reglages = self.reglages.reglages()
+        self._abandon.clear()
+
+        def travail():
+            self._reglee.emit(*reglage_ecran.regler(
+                self.port, reglages, self._etape_reglage.emit, self._abandon.is_set))
+        self._reglage = threading.Thread(target=travail, name="réglage écran", daemon=True)
+        self._reglage.start()
+
+    def _reglage_fini(self, ok, texte):
+        if self._reglage is None:                     # fenêtre fermée entre-temps
+            return
+        self._reglage = None
+        self._ecrire(texte + "\n")
+        if ok:
+            texte += "\n" + tr("Il reste à la déclarer dans un profil (« product: PEPIT-ECRAN »)."
+                               " Pour l'essayer tout de suite : le profil « exemple-ecran-esp32 »,"
+                               " page Simulateur.")
+            self.reglages._ssid_carte = self.reglages.ssid.text()
+            self.reglages.cle.clear()
+        if self._televerse:
+            self.version_carte = None
+        self._terminer(ok or self._televerse, texte)
 
     def _suivante(self):
         texte, argv, cle = self._etapes.pop(0)
@@ -252,15 +345,28 @@ class ProgrammerDialog(QDialog):
             self._etapes = [(tr("Téléversement (ancien chargeur)…"), None, "nano_ancien")]
             self._suivante()
             return
+        if code == 0 and programmer.est_ecran(cle):
+            self._televerse = True
+            self._contenu = (programmer.CARTE_ECRAN, {})    # on peut corriger ses réglages
+            self.contenu.setText(tr("Le programme de carte écran est téléversé."))
+            self.effacer.hide()
+            self._regler()
+            return
         self._terminer(code == 0)
 
-    def _terminer(self, ok):
+    def _terminer(self, ok, texte=None):
+        """`texte` : fin du réglage d'une carte écran ; None : fin d'un téléversement."""
         if self.hub is not None:
             self.hub.liberer(self.port)
         nano.sondeur().oublier(self.port)             # resondée : sa nouvelle présentation
         self.modele.setEnabled(True)
+        self.reglages.setEnabled(True)
         self._verifier()
-        if ok:
+        if texte is not None:
+            self.etat.setText(texte)
+            if not self._televerse:                   # réglages seuls : rien n'a été programmé
+                return
+        elif ok:
             self.etat.setText(tr("Programme téléversé. La carte réapparaît dans la page Cartes"
                                  " dans quelques secondes."))
         else:
@@ -275,4 +381,9 @@ class ProgrammerDialog(QDialog):
             self.proc.waitForFinished(2000)
             self.proc = None
             self._terminer(False)
+        elif self._reglage is not None:               # la carte garde ce qu'elle a reçu
+            fil, self._reglage = self._reglage, None
+            self._abandon.set()
+            fil.join(2)
+            self._terminer(self._televerse, "")
         super().closeEvent(event)

@@ -177,6 +177,27 @@ class TestLiaison(unittest.TestCase):
             carte.image(repondre=False)
             self.assertTrue(attendre(lambda: not self.ecran.clients()))
 
+    def test_recherche(self):
+        """La carte demande où est Pepit : seul le Pepit de son port répond."""
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.settimeout(2)
+            s.sendto(b"n'importe quoi", ("127.0.0.1", self.port))
+            s.sendto(b"PEPIT-ECRAN? 1", ("127.0.0.1", self.port))
+            s.sendto(b"PEPIT-ECRAN? %d" % self.port, ("127.0.0.1", self.port))
+            self.assertEqual(s.recv(64), b"PEPIT-ECRAN! %d" % self.port)
+            s.settimeout(0.2)
+            with self.assertRaises(TimeoutError):
+                s.recv(64)
+
+    def test_recherche_impossible_carte_servie_quand_meme(self):
+        with mock.patch.object(er, "ouvrir_recherche", side_effect=OSError("pris")), \
+                self.assertLogs(er.log, "WARNING"):
+            ecran = er.EcranReseau(0, "127.0.0.1").start()
+        self.addCleanup(ecran.stop)
+        carte = FausseCarte(ecran._serveur.getsockname()[1])
+        self.addCleanup(carte.sock.close)
+        self.assertTrue(attendre(ecran.clients))
+
     def test_mauvaise_taille(self):
         with self.assertRaises(ValueError):
             self.ecran.publier(b"123", (8, 40))
@@ -198,10 +219,9 @@ class TestProfil(unittest.TestCase):
 
     def test_meme_protocole_que_le_programme(self):
         ino = (RACINE / "arduino/pepit_ecran/pepit_ecran.ino").read_text()
-        exemple = (RACINE / "arduino/pepit_ecran/secrets.h.example").read_text()
         self.assertIn(f"PEPIT-ECRAN version={er.VERSION} ", ino)
         self.assertIn(f"sizeof(Entete) == {er.ENTETE.size}", ino)
-        self.assertEqual(int(re.search(r"PEPIT_PORT\s+(\d+)", exemple)[1]), er.DEFAULT_PORT)
+        self.assertEqual(int(re.search(r'getUShort\("port", (\d+)\)', ino)[1]), er.DEFAULT_PORT)
         silence = int(re.search(r"SILENCE = (\d+)", ino)[1]) / 1000
         self.assertGreater(silence, 2 * er.VIVANT)
 

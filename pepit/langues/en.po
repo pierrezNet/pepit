@@ -2780,6 +2780,10 @@ msgid "Programmer en carte Pepit…"
 msgstr "Flash as a Pepit card…"
 
 #: pepit/gui/peripheriques.py
+msgid "Programmer en carte Pepit… (débranchée)"
+msgstr "Flash as a Pepit card… (unplugged)"
+
+#: pepit/gui/peripheriques.py
 msgid "Reprendre le nom annoncé"
 msgstr "Use the reported name again"
 
@@ -2928,14 +2932,6 @@ msgid "Programmer la carte"
 msgstr "Flash the card"
 
 #: pepit/gui/programmer_dialog.py
-msgid "Téléverse le programme générique Pepit (version {version}) sur la carte branchée sur {port}. Le câblage, l'écran et les assignations restent réglés dans Pepit : rien d'autre à faire ensuite."
-msgstr "Uploads the generic Pepit firmware (version {version}) to the card plugged into {port}. Wiring, screen and assignments stay set in Pepit: nothing else to do afterwards."
-
-#: pepit/gui/programmer_dialog.py
-msgid "La carte a aujourd'hui la version {version}."
-msgstr "The card currently has version {version}."
-
-#: pepit/gui/programmer_dialog.py
 msgid "Carte :"
 msgstr "Card:"
 
@@ -2956,6 +2952,10 @@ msgid "Programmer"
 msgstr "Flash"
 
 #: pepit/gui/programmer_dialog.py
+msgid "Envoyer seulement les réglages"
+msgstr "Send settings only"
+
+#: pepit/gui/programmer_dialog.py
 msgid "c'est la {qui}"
 msgstr "it is the {qui}"
 
@@ -2964,12 +2964,32 @@ msgid "utilisée par le cockpit de Pepit (une carte du profil chargé)"
 msgstr "used by the Pepit cockpit (a card of the loaded profile)"
 
 #: pepit/gui/programmer_dialog.py
+msgid "Téléverse le programme de carte écran (version {version}) sur l'ESP32 branché sur {port}, puis lui donne son wifi. Pepit dessine l'instrument et lui envoie l'image : ce qu'elle montre se choisit dans le profil."
+msgstr "Uploads the screen card program (version {version}) to the ESP32 connected to {port}, then gives it its Wi-Fi settings. Pepit draws the instrument and sends it the image: what it shows is chosen in the profile."
+
+#: pepit/gui/programmer_dialog.py
+msgid "Téléverse le programme générique Pepit (version {version}) sur la carte branchée sur {port}. Le câblage, l'écran et les assignations restent réglés dans Pepit : rien d'autre à faire ensuite."
+msgstr "Uploads the generic Pepit firmware (version {version}) to the card plugged into {port}. Wiring, screen and assignments stay set in Pepit: nothing else to do afterwards."
+
+#: pepit/gui/programmer_dialog.py
+msgid "La carte a aujourd'hui la version {version}."
+msgstr "The card currently has version {version}."
+
+#: pepit/gui/programmer_dialog.py
 msgid "Programme actuel : le programme générique Pepit, version {version}. Il sera remplacé par la version fournie ; les réglages restent dans Pepit."
 msgstr "Current firmware: the generic Pepit firmware, version {version}. It will be replaced by the supplied version; the settings stay in Pepit."
 
 #: pepit/gui/programmer_dialog.py
 msgid "Programme actuel : le programme générique Pepit. Il sera remplacé par la version fournie ; les réglages restent dans Pepit."
 msgstr "Current firmware: the generic Pepit firmware. It will be replaced by the supplied version; the settings stay in Pepit."
+
+#: pepit/gui/programmer_dialog.py
+msgid "Programme actuel : carte écran Pepit, version {version}, wifi « {wifi} ». On peut changer ses réglages sans la reprogrammer."
+msgstr "Current program: Pepit screen card, version {version}, Wi-Fi “{wifi}”. Its settings can be changed without reprogramming it."
+
+#: pepit/gui/programmer_dialog.py
+msgid "Programme actuel : carte écran Pepit, version {version}, wifi à régler."
+msgstr "Current program: Pepit screen card, version {version}, Wi-Fi not set."
 
 #: pepit/gui/programmer_dialog.py
 msgid "<b>Attention : cette carte a déjà un autre programme</b>, qui répond : « {reponse} ». Le programmer l'effacera (le radar, un afficheur…). Ne continuez que si c'est bien voulu."
@@ -3000,8 +3020,8 @@ msgid "Cochez la case ci-dessus pour effacer ce programme."
 msgstr "Tick the box above to erase this program."
 
 #: pepit/gui/programmer_dialog.py
-msgid "Choisissez la carte : Arduino Nano, ou Wemos D1 mini."
-msgstr "Choose the card: Arduino Nano, or Wemos D1 mini."
+msgid "Choisissez la carte dans la liste."
+msgstr "Choose the card in the list."
 
 #: pepit/gui/programmer_dialog.py
 msgid "Impossible pour l'instant : {raison}"
@@ -3024,6 +3044,10 @@ msgid "Téléversement…"
 msgstr "Uploading…"
 
 #: pepit/gui/programmer_dialog.py
+msgid "Il reste à la déclarer dans un profil (« product: PEPIT-ECRAN »). Pour l'essayer tout de suite : le profil « exemple-ecran-esp32 », page Simulateur."
+msgstr "It still has to be declared in a profile (“product: PEPIT-ECRAN”). To try it right away: the “exemple-ecran-esp32” profile, Simulator page."
+
+#: pepit/gui/programmer_dialog.py
 msgid "Impossible de lancer la commande : {err}"
 msgstr "Could not run the command: {err}"
 
@@ -3036,12 +3060,68 @@ msgid "Téléversement (ancien chargeur)…"
 msgstr "Uploading (old bootloader)…"
 
 #: pepit/gui/programmer_dialog.py
+msgid "Le programme de carte écran est téléversé."
+msgstr "The screen card program is uploaded."
+
+#: pepit/gui/programmer_dialog.py
 msgid "Programme téléversé. La carte réapparaît dans la page Cartes dans quelques secondes."
 msgstr "Firmware uploaded. The card will reappear on the Cards page in a few seconds."
 
 #: pepit/gui/programmer_dialog.py
 msgid "Échec du téléversement : voir le journal ci-dessous. Débrancher et rebrancher la carte puis réessayer règle souvent le problème (erreur « -71 », port occupé)."
 msgstr "Upload failed: see the log below. Unplugging and replugging the card, then trying again, often fixes the problem (error “-71”, port busy)."
+
+#: pepit/gui/reglage_ecran_vue.py
+msgid "Réglages de la carte écran"
+msgstr "Screen card settings"
+
+#: pepit/gui/reglage_ecran_vue.py
+msgid "réseau en 2,4 GHz"
+msgstr "2.4 GHz network"
+
+#: pepit/gui/reglage_ecran_vue.py
+msgid "Nom du wifi :"
+msgstr "Wi-Fi name:"
+
+#: pepit/gui/reglage_ecran_vue.py
+msgid "Montrer"
+msgstr "Show"
+
+#: pepit/gui/reglage_ecran_vue.py
+msgid "Mot de passe :"
+msgstr "Password:"
+
+#: pepit/gui/reglage_ecran_vue.py
+msgid "Nom de la carte :"
+msgstr "Card name:"
+
+#: pepit/gui/reglage_ecran_vue.py
+msgid "Le même que « port: » de la carte dans materiel.yaml."
+msgstr "The same as the card's “port:” in materiel.yaml."
+
+#: pepit/gui/reglage_ecran_vue.py
+msgid "Port (un par carte écran) :"
+msgstr "Port (one per screen card):"
+
+#: pepit/gui/reglage_ecran_vue.py
+msgid "vide : la carte trouve Pepit toute seule"
+msgstr "empty: the card finds Pepit by itself"
+
+#: pepit/gui/reglage_ecran_vue.py
+msgid "Adresse du PC :"
+msgstr "PC address:"
+
+#: pepit/gui/reglage_ecran_vue.py
+msgid "La carte garde ces réglages ; Pepit n'enregistre pas le mot de passe."
+msgstr "The card keeps these settings; Pepit does not store the password."
+
+#: pepit/gui/reglage_ecran_vue.py
+msgid "inchangé"
+msgstr "unchanged"
+
+#: pepit/gui/reglage_ecran_vue.py
+msgid "vide : réseau sans mot de passe"
+msgstr "empty: network without a password"
 
 #: pepit/gui/relais_view.py
 msgid "Détails techniques : liaison, instruments"
@@ -3382,6 +3462,10 @@ msgid "Arduino Nano, ancien chargeur (clones)"
 msgstr "Arduino Nano, old bootloader (clones)"
 
 #: pepit/hw/programmer.py
+msgid "ESP32 + écran rond DFRobot 2,2\" (ST7687S)"
+msgstr "ESP32 + DFRobot 2.2\" round screen (ST7687S)"
+
+#: pepit/hw/programmer.py
 msgid "Arduino Nano R4 (processeur Renesas RA4M1)"
 msgstr "Arduino Nano R4 (Renesas RA4M1 processor)"
 
@@ -3412,6 +3496,70 @@ msgstr "“{texte}”: only one decimal point"
 #: pepit/hw/radio_airbus.py
 msgid "« {texte} » : point possible seulement après le 3e, 4e ou 5e chiffre"
 msgstr "“{texte}”: a point is only allowed after the 3rd, 4th or 5th digit"
+
+#: pepit/hw/reglage_ecran.py
+msgid "Le nom du wifi fait de 1 à 32 caractères."
+msgstr "The Wi-Fi name is 1 to 32 characters long."
+
+#: pepit/hw/reglage_ecran.py
+msgid "Le mot de passe du wifi fait de 8 à 63 caractères."
+msgstr "The Wi-Fi password is 8 to 63 characters long."
+
+#: pepit/hw/reglage_ecran.py
+msgid "Le nom de la carte n'a que des lettres sans accent, des chiffres et des tirets (32 caractères au plus)."
+msgstr "The card name only has unaccented letters, digits and hyphens (32 characters at most)."
+
+#: pepit/hw/reglage_ecran.py
+msgid "Le port va de 1024 à 65535."
+msgstr "The port ranges from 1024 to 65535."
+
+#: pepit/hw/reglage_ecran.py
+msgid "L'adresse du PC ressemble à 192.168.1.20 ; vide, la carte la trouve toute seule."
+msgstr "The PC address looks like 192.168.1.20; if empty, the card finds it by itself."
+
+#: pepit/hw/reglage_ecran.py
+msgid "La carte démarre…"
+msgstr "The card is starting…"
+
+#: pepit/hw/reglage_ecran.py
+msgid "La carte ne répond pas au câble USB. Débranchez-la, rebranchez-la, puis réessayez."
+msgstr "The card does not answer over the USB cable. Unplug it, plug it back in, then try again."
+
+#: pepit/hw/reglage_ecran.py
+msgid "Abandonné."
+msgstr "Canceled."
+
+#: pepit/hw/reglage_ecran.py
+msgid "Envoi des réglages…"
+msgstr "Sending the settings…"
+
+#: pepit/hw/reglage_ecran.py
+msgid "La carte n'a pas accepté les réglages."
+msgstr "The card did not accept the settings."
+
+#: pepit/hw/reglage_ecran.py
+msgid "La carte rejoint le wifi « {wifi} »…"
+msgstr "The card is joining the Wi-Fi network “{wifi}”…"
+
+#: pepit/hw/reglage_ecran.py
+msgid "Port série : {erreur}"
+msgstr "Serial port: {erreur}"
+
+#: pepit/hw/reglage_ecran.py
+msgid "La carte est sur le wifi, à l'adresse {ip}. Elle cherche Pepit sur le port {port}."
+msgstr "The card is on the Wi-Fi network, at address {ip}. It is looking for Pepit on port {port}."
+
+#: pepit/hw/reglage_ecran.py
+msgid "Le wifi « {wifi} » refuse la carte : vérifiez le mot de passe."
+msgstr "The Wi-Fi network “{wifi}” rejects the card: check the password."
+
+#: pepit/hw/reglage_ecran.py
+msgid "La carte ne trouve pas le wifi « {wifi} » : vérifiez son nom. Un ESP32 ne voit que les réseaux en 2,4 GHz."
+msgstr "The card cannot find the Wi-Fi network “{wifi}”: check its name. An ESP32 only sees 2.4 GHz networks."
+
+#: pepit/hw/reglage_ecran.py
+msgid "Les réglages sont enregistrés, mais la carte n'a pas encore rejoint le wifi. Elle continue d'essayer ; son écran dit où elle en est."
+msgstr "The settings are saved, but the card has not joined the Wi-Fi network yet. It keeps trying; its screen shows its progress."
 
 #: pepit/hw/serial_link.py
 msgid "vitesse {vitesse} : {vitesses}"

@@ -5,7 +5,7 @@
 #
 # La publication contient :
 #   - pepit-X.Y.Z.tar.gz : le programme (git archive) et, dans firmware/, le programme
-#     générique des cartes compilé (Nano, Nano ancien chargeur, D1 mini) ;
+#     générique des cartes compilé (Nano, Nano ancien chargeur, D1 mini, carte écran ESP32) ;
 #   - installer-pepit.sh : l'installation sans git.
 # GitHub donne l'empreinte SHA-256 de chaque fichier ; Pepit la vérifie avant d'installer.
 name: Publier une version
@@ -46,6 +46,7 @@ jobs:
         run: |
           pip install platformio
           pio run -d arduino/pepit_nano -e nano -e nano_ancien -e d1_mini
+          pio run -d arduino/pepit_ecran
 
       - name: Archive
         run: |
@@ -57,6 +58,14 @@ jobs:
           cp "$B/nano/firmware.hex"        "dist/stage/$D/firmware/pepit_nano-nano.hex"
           cp "$B/nano_ancien/firmware.hex" "dist/stage/$D/firmware/pepit_nano-nano_ancien.hex"
           cp "$B/d1_mini/firmware.bin"     "dist/stage/$D/firmware/pepit_nano-d1_mini.bin"
+          # carte écran (ESP32) : le programme et ce qui l'accompagne (hw/programmer.morceaux)
+          E=arduino/pepit_ecran/.pio/build/st7687s
+          F="dist/stage/$D/firmware/pepit_ecran-st7687s"
+          cp "$E/firmware.bin"   "$F.bin"
+          cp "$E/bootloader.bin" "$F-bootloader.bin"
+          cp "$E/partitions.bin" "$F-partitions.bin"
+          cp "$(ls ~/.platformio/packages/framework-arduinoespressif32*/tools/partitions/boot_app0.bin | head -1)" \
+             "$F-boot_app0.bin"
           tar -C dist/stage -czf "dist/$D.tar.gz" "$D"
           cp installer-pepit.sh dist/
 

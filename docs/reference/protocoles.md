@@ -80,7 +80,7 @@ Texte sur TCP, port 8092, une ligne par message, champs séparés par `:` :
 
 ## Carte écran Pepit
 
-TCP, port 8094 (un port par carte). La carte se connecte et se présente d'une ligne de texte ; Pepit répond par des images. Décrit aussi en tête de `pepit/hw/ecran_reseau.py` et de `arduino/pepit_ecran/pepit_ecran.ino`.
+Port 8094 (un par carte). La carte cherche d'abord Pepit : elle diffuse `PEPIT-ECRAN? 8094` en UDP sur le réseau local, Pepit répond `PEPIT-ECRAN! 8094`. Elle se connecte ensuite en TCP au même port, à l'adresse qui a répondu, et se présente d'une ligne de texte ; Pepit répond par des images. Décrit aussi en tête de `pepit/hw/ecran_reseau.py` et de `arduino/pepit_ecran/pepit_ecran.ino`.
 
 | Sens | Message | Rôle |
 |---|---|---|
@@ -90,6 +90,15 @@ TCP, port 8094 (un port par carte). La carte se connecte et se présente d'une l
 | carte → Pepit | `OK 12` | image 12 affichée |
 
 L'en-tête fait 17 octets, petit-boutistes : `PEPI`, type (1 octet), `x`, `y`, largeur, hauteur (2 octets chacun), taille des données (4 octets). La première image est entière, les suivantes ne contiennent que les zones changées. Pepit attend le `OK` avant d'envoyer l'image suivante : une carte lente saute des images sans prendre de retard. Un message part au moins toutes les 2 secondes ; sans réponse en 6 secondes, Pepit coupe la liaison, et la carte se reconnecte.
+
+Au câble USB, à 115200 bauds, la carte reçoit ses réglages (textes en hexadécimal UTF-8) :
+
+| Sens | Ligne | Rôle |
+|---|---|---|
+| Pepit → carte | `?` | se présenter |
+| carte → Pepit | `PEPIT-ECRAN version=1 … programme=1 wifi=ok ip=192.168.1.39 pepit=1 port=8094 nom=… ssid=… hote=…` | présentation et état ; `wifi` : `sans`, `essai`, `absent`, `refuse`, `ok` |
+| Pepit → carte | `R ssid=… cle=… nom=… port=8094 hote=…` | garder ces réglages ; sans `cle`, le mot de passe ne change pas |
+| carte → Pepit | `REGLE` ou `ERREUR` | réglages gardés (la carte redémarre), ou refusés |
 
 ## X-Plane
 

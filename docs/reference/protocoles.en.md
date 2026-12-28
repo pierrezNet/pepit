@@ -80,7 +80,7 @@ Text over TCP, port 8092, one line per message, fields separated by `:`:
 
 ## Pepit screen card { #carte-ecran-pepit }
 
-TCP, port 8094 (one port per card). The card connects and introduces itself with one line of text; Pepit answers with images. Also described at the top of `pepit/hw/ecran_reseau.py` and `arduino/pepit_ecran/pepit_ecran.ino`.
+Port 8094 (one per card). The card first looks for Pepit: it broadcasts `PEPIT-ECRAN? 8094` over UDP on the local network, and Pepit answers `PEPIT-ECRAN! 8094`. It then connects over TCP to the same port, at the address that answered, and introduces itself with one line of text; Pepit answers with images. Also described at the top of `pepit/hw/ecran_reseau.py` and `arduino/pepit_ecran/pepit_ecran.ino`.
 
 | Direction | Message | Role |
 |---|---|---|
@@ -90,6 +90,15 @@ TCP, port 8094 (one port per card). The card connects and introduces itself with
 | card → Pepit | `OK 12` | image 12 displayed |
 
 The header is 17 bytes, little-endian: `PEPI`, type (1 byte), `x`, `y`, width, height (2 bytes each), data size (4 bytes). The first image is complete; the next ones only contain the areas that changed. Pepit waits for the `OK` before sending the next image: a slow card skips images without falling behind. A message is sent at least every 2 seconds; with no answer within 6 seconds, Pepit drops the connection and the card reconnects.
+
+Over the USB cable, at 115200 baud, the card receives its settings (text fields in UTF-8 hexadecimal):
+
+| Direction | Line | Role |
+|---|---|---|
+| Pepit → card | `?` | introduce yourself |
+| card → Pepit | `PEPIT-ECRAN version=1 … programme=1 wifi=ok ip=192.168.1.39 pepit=1 port=8094 nom=… ssid=… hote=…` | introduction and status; `wifi`: `sans` (none), `essai` (trying), `absent` (not found), `refuse` (rejected), `ok` |
+| Pepit → card | `R ssid=… cle=… nom=… port=8094 hote=…` | store these settings; without `cle`, the password is unchanged |
+| card → Pepit | `REGLE` or `ERREUR` | settings stored (the card restarts), or refused |
 
 ## X-Plane { #x-plane }
 

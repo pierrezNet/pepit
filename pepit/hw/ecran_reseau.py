@@ -1,7 +1,10 @@
 """Petit écran sur une carte ESP32 au programme générique Pepit (arduino/pepit_ecran/),
 en wifi : Pepit dessine et envoie l'image, la carte ne fait que l'afficher.
 
-La carte se connecte au PC (TCP, port 8094 par défaut) et se présente d'une ligne :
+La carte cherche Pepit : elle diffuse « PEPIT-ECRAN? 8094 » sur le réseau local (UDP, au
+port de la carte) ; Pepit répond « PEPIT-ECRAN! 8094 ». Elle se connecte alors à l'adresse qui
+a répondu (TCP, même port, 8094 par défaut), ou à celle qu'on lui a donnée (reglage_ecran.py),
+et se présente d'une ligne :
 
     PEPIT-ECRAN version=1 ecran=st7687s largeur=128 hauteur=128 rond=1
 
@@ -22,12 +25,15 @@ changement, une image vide part toutes les 2 s : chacun sait que l'autre est là
 page Simulateur.
 """
 
+import logging
 import socket
 import struct
 import threading
 import time
 
 from .page_web import adresse_locale
+
+log = logging.getLogger(__name__)
 
 DEFAULT_PORT = 8094           # 8086 : API web d'X-Plane, 8092 : IOCP, 8093 : tablette
 VERSION = 1
@@ -93,6 +99,16 @@ def ouvrir(hote, port):
     return socket.create_server((hote, port), reuse_port=False)
 
 
+def ouvrir_recherche(hote, port):
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.bind((hote, port))
+    except OSError:
+        s.close()
+        raise
+    return s
+
+
 class EcranReseau:
     """Le serveur d'une carte écran. Une seule carte à la fois : une nouvelle connexion
     remplace l'ancienne (carte redémarrée)."""
@@ -109,6 +125,7 @@ class EcranReseau:
         self._cond = threading.Condition()
         self._client = None
         self._serveur = None
+        self._recherche = None
         self._arret = False
 
     # --- côté Pepit
@@ -136,6 +153,14 @@ class EcranReseau:
     def start(self):
         self._serveur = ouvrir(self.hote, self.port)
         threading.Thread(target=self._accueillir, name="écran wifi", daemon=True).start()
+        port = self._serveur.getsockname()[1]
+        try:
+            self._recherche = ouvrir_recherche(self.hote, port)
+        except OSError as e:              # une carte qui connaît l'adresse du PC marche encore
+            log.warning("recherche des cartes écran impossible (UDP %s) : %s", port, e)
+        else:
+            threading.Thread(target=self._repondre, args=(port,), name="recherche écran",
+                             daemon=True).start()
         return self
 
     def stop(self):
@@ -143,11 +168,25 @@ class EcranReseau:
             self._arret = True
             client = self._client
             self._cond.notify_all()
-        for s in (client, self._serveur):
+        for s in (client, self._serveur, self._recherche):
             if s is not None:
                 _fermer(s)
 
     # --- fils du serveur
+    def _repondre(self, port):
+        question, reponse = b"PEPIT-ECRAN? %d" % port, b"PEPIT-ECRAN! %d" % port
+        while not self._arret:
+            try:
+                recu, qui = self._recherche.recvfrom(64)
+                if self._arret:
+                    return
+                if recu == question:
+                    self._recherche.sendto(reponse, qui)
+            except OSError:
+                if self._arret:
+                    return
+                time.sleep(0.2)               # réseau absent un instant : on continue
+
     def _accueillir(self):
         while not self._arret:
             try:

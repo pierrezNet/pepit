@@ -75,7 +75,7 @@ Ils sont dans le dossier `arduino/` du dépôt, un projet PlatformIO par carte :
 | `arduino/radar_bae146/` | Arduino Mega 2560 + shield écran ST7796S 480 × 320, **par le câble USB** | radar météo du BAe 146 |
 | `arduino/radio_nano_iocp/` | Arduino Nano + écran LCD 16 × 2 + trois encodeurs avec poussoir, **IOCP par le câble USB** | radio COM1 : fréquences active et attente, réglage et échange ; exemple pour tout avion |
 
-Pour en programmer une :
+Pour en programmer une (sauf `pepit_ecran`, que Pepit [programme lui-même](#un-petit-ecran-sans-programmer-la-carte-ecran-pepit)) :
 
 1. copier `secrets.h.example` en `secrets.h` (copier, pas renommer) et y mettre le nom et le mot de passe du wifi ;
 2. vérifier dans le programme l'adresse du PC qui fait tourner Pepit, et l'adresse fixe de la carte ;
@@ -112,15 +112,8 @@ Avec le programme `arduino/pepit_ecran/`, un ESP32 et un petit écran couleur mo
 
 **La mettre en service :**
 
-1. Dans `arduino/pepit_ecran/`, copier `secrets.h.example` en `secrets.h` et y mettre le wifi, l'adresse du PC, et un nom pour la carte.
-2. La téléverser par le câble USB ; ensuite, le wifi suffit, à l'adresse que la carte affiche en attendant Pepit :
-
-    ```sh
-    cd arduino/pepit_ecran
-    ~/.platformio/penv/bin/pio run -t upload
-    ~/.platformio/penv/bin/pio run -t upload --upload-port 192.168.1.60   # par le wifi
-    ```
-
+1. Brancher l'ESP32 en USB. Page **Périphériques**, clic droit sur sa ligne → « Programmer en carte Pepit… » (si l'accès est refusé, « Autoriser » d'abord).
+2. Choisir l'écran, saisir le nom et le mot de passe du wifi (un ESP32 ne voit que le **2,4 GHz**), puis « Programmer ». Pepit téléverse le programme, donne le wifi à la carte et dit si elle l'a rejoint. On peut alors la débrancher et l'alimenter n'importe où. Rien à installer ni à compiler.
 3. La déclarer dans `materiel.yaml`, puis poser un cadran dessus, avec une [`planche`](../configuration/types.md#planche-de-bord-planche) à la taille du cadran :
 
     ```yaml
@@ -135,7 +128,20 @@ Avec le programme `arduino/pepit_ecran/`, un ESP32 et un petit écran couleur mo
 
 **Un exemple complet** : `config/avions/exemple-ecran-esp32/`, un anémomètre sur l'écran rond. La page Simulateur montre les pixels envoyés à la carte, avec la mire d'essai, la rotation et les marges ; elle marche aussi sans la carte ni X-Plane.
 
-La carte affiche « WIFI » tant qu'elle cherche le réseau, puis « ATTENTE », l'adresse du PC et la sienne, tant qu'elle ne joint pas Pepit. Si elle y reste, vérifiez l'adresse et le port dans `secrets.h`, et le pare-feu du PC (`sudo ufw allow 8094/tcp`). Pepit arrêté, elle revient à ce message au lieu de garder une image figée.
+**Aucune adresse IP à régler.** La box donne la sienne à la carte, et la carte cherche Pepit sur le réseau. Si le PC change d'adresse, elle le retrouve. Si votre réseau bloque cette recherche, donnez l'adresse du PC dans « Adresse du PC » ; elle doit alors rester la même.
+
+**Changer de wifi, de nom ou de port** : rebranchez la carte en USB et rouvrez la même fenêtre, « Envoyer seulement les réglages ». La carte garde ses réglages quand on la reprogramme. Son mot de passe wifi reste dans sa mémoire ; Pepit ne l'enregistre pas et ne peut pas le relire.
+
+Ce que dit l'écran de la carte :
+
+| Message | Sens |
+|---|---|
+| `SANS WIFI` | pas encore réglée |
+| `WIFI` et le nom de la carte | elle se connecte |
+| `WIFI`, `RESEAU INTROUVABLE` ou `MOT DE PASSE REFUSE` | réglage du wifi à corriger |
+| `ATTENTE`, le port, l'adresse de la carte | sur le wifi, elle cherche Pepit |
+
+Si elle reste sur `ATTENTE` : vérifiez que Pepit tourne avec un profil qui la déclare, que le port est le même des deux côtés, et le pare-feu du PC (`sudo ufw allow 8094`). Pepit arrêté, elle revient à ce message au lieu de garder une image figée.
 
 Le [protocole](../reference/protocoles.md#carte-ecran-pepit) est court : on peut le reprendre sur une autre carte.
 
