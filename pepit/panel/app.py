@@ -711,8 +711,15 @@ class PanelWindow(QMainWindow):
                          + tr("<b>X-Plane</b> : {etat}").format(etat=etat))
             court = ((tr("connecté · {avion}").format(avion=plane) if plane else tr("connecté"))
                      if relie else tr("en attente"))
-            self._barre["xplane"] = ("ok" if relie else "attente", court,
-                                     html.unescape(etat))
+            infobulle = html.unescape(etat)
+            autre = relie and profiles.autre_avion(plane, cockpit.sim["aircraft"])
+            if autre:
+                court = tr("{avion}, pas l'avion du profil").format(avion=plane)
+                infobulle += "\n" + tr(
+                    "Le profil est fait pour {avions} : le cockpit peut ne pas répondre."
+                    " Choisissez le bon profil, à gauche.").format(
+                        avions=", ".join(cockpit.sim["aircraft"]))
+            self._barre["xplane"] = ("ok" if relie and not autre else "attente", court, infobulle)
         else:
             self._barre["xplane"] = None
         ok, n = sommaire.resume_cartes(status)

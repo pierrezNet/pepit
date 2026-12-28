@@ -62,6 +62,12 @@ def profile_for(icao, profiles):
     return next((p for p in profiles if icao and icao in p.aircraft), None)
 
 
+def autre_avion(icao, codes):
+    """L'avion chargé dans X-Plane n'est aucun de ceux du profil (`codes`, vide : il n'en
+    déclare pas, rien à en dire)."""
+    return bool(icao and codes) and icao.upper() not in codes
+
+
 def same(a, b):
     """Deux chemins de profil désignent-ils le même dossier ? (« …/bae146-jf/ » compris)"""
     norm = lambda p: os.path.normpath(os.path.join(ROOT, p)) if p else ""   # noqa: E731

@@ -82,6 +82,8 @@ sim:
 
 Avec **« Suivre l'avion d'X-Plane »** coché (menu du profil, en haut de la fenêtre), quand X-Plane charge un avion, Pepit prend le profil qui le déclare. Il ne réagit qu'au **changement** d'avion : un profil choisi à la main reste en place tant que l'avion ne change pas. Un avion qu'aucun profil ne déclare est signalé dans le journal, et le profil reste le même.
 
+Quand l'avion chargé n'est pas celui du profil, la pastille d'X-Plane passe à l'orange en haut de la fenêtre : « B462, pas l'avion du profil ». C'est la première chose à regarder si le cockpit ne répond pas.
+
 **Créer le profil d'un avion.** Quand l'avion chargé dans X-Plane n'a pas de profil, « Nouveau profil… » devient **« Créer le profil du C172… »** dans le menu du profil. Il crée le dossier `config/avions/c172` (le nom se change), avec un `sim.yaml` qui déclare l'avion, et le charge. Il est vide au départ : les cartes sont celles du `config/materiel.yaml` commun, et l'[assistant de la page Cartes](banc.md#assigner-une-commande-sans-yaml) y ajoute chaque commande assignée. L'assistant écrit toujours dans le profil chargé, et il le dit à son étape 1, avec un avertissement quand ce n'est pas celui de l'avion chargé dans X-Plane.
 
 ## X-Plane 12

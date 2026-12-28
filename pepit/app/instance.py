@@ -65,7 +65,8 @@ def demander(demande, attente=5.0, annule=lambda: False, name=None):
                 return None
             if time.monotonic() > fin or sock.state() != QLocalSocket.ConnectedState:
                 raise SansReponse
-            sock.waitForReadyRead(100)
+            sock.waitForReadyRead(1)             # court : il bloque les autres fils Python
+            time.sleep(0.02)
         return json.loads(bytes(sock.readLine()).decode("utf-8"))
     finally:
         sock.abort()

@@ -6188,6 +6188,14 @@ msgid "connecté · {avion}"
 msgstr "connected · {avion}"
 
 #: pepit/panel/app.py
+msgid "{avion}, pas l'avion du profil"
+msgstr "{avion}, not the profile's aircraft"
+
+#: pepit/panel/app.py
+msgid "Le profil est fait pour {avions} : le cockpit peut ne pas répondre. Choisissez le bon profil, à gauche."
+msgstr "The profile is made for {avions}: the cockpit may not respond. Choose the right profile, on the left."
+
+#: pepit/panel/app.py
 msgid "<b>Cartes</b> : {ok} / {n} connectée(s)"
 msgstr "<b>Cards</b>: {ok} / {n} connected"
 

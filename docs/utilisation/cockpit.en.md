@@ -82,6 +82,8 @@ sim:
 
 With **"Follow X-Plane aircraft"** ticked (profile menu, at the top of the window), when X-Plane loads an aircraft, Pepit takes the profile that declares it. It only reacts to a **change** of aircraft: a profile chosen by hand stays in place as long as the aircraft does not change. An aircraft that no profile declares is reported in the log, and the profile stays the same.
 
+When the loaded aircraft is not the profile's, the X-Plane dot turns orange at the top of the window: "B462, not the profile's aircraft". It is the first thing to check if the cockpit does not respond.
+
 **Creating the profile for an aircraft.** When the aircraft loaded in X-Plane has no profile, "New profile…" becomes **"Create the C172 profile…"** in the profile menu. It creates the folder `config/avions/c172` (the name can be changed), with a `sim.yaml` that declares the aircraft, and loads it. It starts empty: the cards are those of the shared `config/materiel.yaml`, and the [assignment wizard on the Cards page](banc.md#assigner-une-commande-sans-yaml) adds each assigned control to it. The wizard always writes to the loaded profile, and says so in its step 1, with a warning when it is not the profile of the aircraft loaded in X-Plane.
 
 ## X-Plane 12 { #x-plane-12 }

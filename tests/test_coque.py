@@ -177,6 +177,19 @@ class TestPageSimulateurDansLaCoque(Base):
         self.assertIn("lancez X-Plane", etat["xplane"][2])
         self.assertRegex(etat["cartes"][1], r"^\d+ / \d+$")
 
+    def test_avion_qui_n_est_pas_celui_du_profil(self):
+        moteur = self.w.engine
+        avions = moteur.cockpit.sim["aircraft"]
+        self.addCleanup(setattr, moteur, "sim_connected", moteur.sim_connected)
+        moteur.sim_connected = True
+        for charge, etat in ((avions[0], "ok"), ("", "ok"), ("ZZZZ", "attente")):
+            with mock.patch.object(type(moteur), "aircraft", charge):
+                self.w._show_status()
+            self.assertEqual(self.w.etat_barre()["xplane"][0], etat, charge)
+        _etat, court, infobulle = self.w.etat_barre()["xplane"]
+        self.assertEqual(court, "ZZZZ, pas l'avion du profil")
+        self.assertIn(avions[0], infobulle)
+
     def test_profils_et_journal(self):
         lignes = self.w.liste_profils()
         choisis = [chemin for _t, chemin, choisi in lignes if choisi]

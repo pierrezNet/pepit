@@ -18,6 +18,8 @@ la mise à jour (et celui de la publication sur GitHub).
 - **Un profil en erreur s'ouvre à la bonne ligne** : bouton « Ouvrir » du bandeau rouge.
 - **Votre éditeur habituel marche toujours** : un fichier modifié ailleurs est relu, et rien
   n'est écrasé si vous étiez en train de le modifier dans Pepit.
+- **Un avion qui n'est pas celui du profil se voit tout de suite** : la pastille d'X-Plane
+  passe à l'orange, « B462, pas l'avion du profil ».
 - **Si vous avez déjà une IA** (Claude, par exemple), elle peut se servir de Pepit : elle
   reconnaît le bouton que vous actionnez, cherche la commande, écrit les lignes du profil et
   les vérifie. Elle ne peut rien envoyer à X-Plane, un texte avec une faute est refusé, et
