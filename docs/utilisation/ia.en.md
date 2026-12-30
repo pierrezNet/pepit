@@ -2,7 +2,7 @@
 
 If you already have an AI that can use tools (Claude, for example), it can use Pepit's: recognize the button you operate, find the right X-Plane command, write the lines of the profile and check them. You describe what you want, it makes a proposal, you accept it or not.
 
-It is free on Pepit's side, and optional: without an AI, nothing changes.
+It is free on Pepit's side, and optional: without an AI, nothing changes. For an AI inside the Pepit window, with an API key, see [The assistant](assistant.md).
 
 !!! note "Two MCPs"
     The connection uses **MCP** (*Model Context Protocol*), a protocol shared by several AIs. It has nothing to do with the MCP in the cockpit, the autopilot's mode control panel.

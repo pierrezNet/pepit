@@ -104,14 +104,13 @@ des fenêtres pour être testée à part.
 
 ## 1.2 : un assistant IA, en option
 
-Sa place est prête depuis la 0.9.0 : le panneau replié à droite de la fenêtre.
-
-- **Dire ce que l'on veut, en français ou en anglais** : « le bouton 3 de la TCA allume les
-  phares d'atterrissage », « affiche les volets sur l'écran de la planche ». L'assistant
-  propose les lignes du profil dans l'éditeur, les explique, et ne les écrit qu'avec votre
-  accord.
-- **Pepit reste gratuit et complet sans lui** : l'assistant IA est un service à part, payé
-  en crédits par ceux qui le souhaitent, sans abonnement.
+- **Dire ce que l'on veut, en français ou en anglais**, dans le panneau de droite : « le
+  bouton 3 de la TCA allume les phares d'atterrissage ». L'assistant propose les lignes du
+  profil, les explique, et ne les écrit qu'avec votre accord. *(fait)*
+- **Avec votre propre clé d'API** : vous payez votre usage directement au fournisseur de
+  l'IA, sans rien devoir à Pepit. *(fait)*
+- **Pepit reste gratuit et complet sans lui.** Une formule en crédits, sans clé à créer ni
+  abonnement, pourra s'y ajouter plus tard.
 - **Le profil reste un fichier YAML ordinaire**, lisible et modifiable à la main, avec ou
   sans assistant.
 

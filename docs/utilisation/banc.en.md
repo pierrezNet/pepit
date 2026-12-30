@@ -123,7 +123,7 @@ A push button can also **write a value while it is pressed** when the aircraft h
 
 In the search results, the description comes first: “Rudder right” deflects the rudder, “Yaw trim right” is the trim.
 
-On the right of the window, the assistant panel (collapsed by default) will follow the same setting as in the Pepit window: it is coming in a future version, and the ⋯ menu → “Assistant” removes it.
+On the right of the window, [the assistant](assistant.md) (collapsed by default) is the same as in the Pepit window, with a separate conversation; the ⋯ menu → “Assistant” removes it.
 
 `assignations.yaml` remains an ordinary file, which you can open to go further; its comments are not kept when the wizard adds a command to it.
 

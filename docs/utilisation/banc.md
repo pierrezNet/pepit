@@ -123,7 +123,7 @@ Un poussoir peut aussi **écrire une valeur tant qu'on appuie** quand l'avion n'
 
 Dans les résultats de la recherche, la description vient d'abord : « Rudder right » braque la gouverne, « Yaw trim right » est le trim.
 
-À droite de la fenêtre, le panneau de l'assistant (replié par défaut) suivra la même règle que dans la fenêtre de Pepit : il arrive dans une prochaine version, et le menu ⋯ → « Assistant » le retire.
+À droite de la fenêtre, [l'assistant](assistant.md) (replié par défaut) est le même que dans la fenêtre de Pepit, avec une conversation à part ; le menu ⋯ → « Assistant » le retire.
 
 `assignations.yaml` reste un fichier ordinaire, qu'on peut ouvrir pour aller plus loin ; ses commentaires ne sont pas conservés quand l'assistant y ajoute une commande.
 

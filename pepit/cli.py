@@ -282,19 +282,11 @@ def cmd_convertir(args):
 def cmd_mcp(args):
     """Le serveur MCP : lancé par une IA, pas à la main."""
     import os
-    from .app.instance import SansReponse, demander
+    from .app.instance import au_pepit_ouvert
     from .chemins import REGLAGES, preparer
     from .logic import conversion, ecoute, outils
     from .serveur_mcp import servir
     from PySide6.QtCore import QSettings
-
-    def au_pepit_ouvert(demande, attente, annule=lambda: False):
-        try:
-            return demander(demande, attente, annule)
-        except SansReponse:
-            raise outils.OutilErreur(tr(
-                "Pepit est ouvert mais ne répond pas. S'il vient d'être mis à jour, quittez-le"
-                " et relancez-le.")) from None
 
     if sys.stdin.isatty():
         print(tr("Cette commande attend une IA, qui la lance elle-même. Branchement :"

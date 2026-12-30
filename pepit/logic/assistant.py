@@ -3,7 +3,7 @@ le panneau affiche (gui/coque.PanneauAssistant).
 
 Contrat (guide d'implémentation de la 0.9, §6) :
 - un fournisseur (`Fournisseur`) répond par des messages, des propositions et des
-  suggestions ; il n'y a pas d'IA derrière dans cette version ;
+  suggestions, tout de suite ou au fil de l'eau (`DIFFERE` : logic/claude.py) ;
 - un message est fait de texte et de repères : `[[13|entree_13]]` s'affiche « 13 » et,
   cliqué, demande à la page de surligner `entree_13` (page.surligner) ;
 - une proposition change un fichier, mais seulement sur « Appliquer » ; elle n'écrit pas
@@ -28,6 +28,14 @@ from ..langues import N_, tr
 VARIABLE = "PEPIT_ASSISTANT"            # « factice » : les exemples, pour voir le volet
 UTILISATEUR, ASSISTANT = "utilisateur", "assistant"
 PROPOSEE, APPLIQUEE, REFUSEE = "proposee", "appliquee", "refusee"
+PERIMEE = "perimee"                     # dit à `suite` seulement : rien n'est écrit
+# ce qu'un fournisseur différé dit au volet : (quoi, valeur)
+ETAT = "etat"                           # ce qu'il est en train de faire (texte)
+TEXTE = "texte"                         # la suite de sa réponse (texte)
+COUPURE = "coupure"                     # la suite sera un autre message
+PROPOSITION = "proposition"             # une Proposition, qui attend une décision
+COUT = "cout"                           # dépense de la conversation, en dollars
+FIN = "fin"                             # fini : « », ou ce qui n'a pas marché
 
 _REPERE = re.compile(r"\[\[([^\]|]+)\|([^\]]+)\]\]")
 
@@ -79,12 +87,16 @@ class PropositionPerimee(Exception):
 @dataclass
 class Proposition:
     """Un changement de `fichier` : son texte `avant` (None : il n'existe pas) devient
-    `apres`. `affiche` : le nom montré (« bae146-jf/manettes.yaml »)."""
+    `apres`. `affiche` : le nom montré (« bae146-jf/manettes.yaml »). `ecrire(texte)` :
+    comment l'écrire (par défaut, d'un coup) ; `suite(etat)` : appelée quand l'utilisateur a
+    décidé."""
     fichier: str
     avant: object
     apres: str
     affiche: str = ""
     etat: str = PROPOSEE
+    ecrire: object = None
+    suite: object = None
 
     def lignes(self, contexte=2):
         return diff.lignes(self.avant, self.apres, contexte)
@@ -104,17 +116,27 @@ class Proposition:
         if self.etat != PROPOSEE:
             raise ValueError(f"proposition déjà {self.etat}")
         if self._actuel() != self.avant:
+            self._decidee(PERIMEE)
             raise PropositionPerimee(tr("{fichier} a changé depuis la proposition : rien n'est"
                                         " écrit.").format(fichier=self.nom()))
+        (self.ecrire or self._ecrire)(self.apres)
+        self.etat = APPLIQUEE
+        self._decidee(APPLIQUEE)
+
+    def _ecrire(self, texte):
         os.makedirs(os.path.dirname(os.path.abspath(self.fichier)), exist_ok=True)
         with open(self.fichier + ".tmp", "w", encoding="utf-8") as f:
-            f.write(self.apres)
+            f.write(texte)
         os.replace(self.fichier + ".tmp", self.fichier)
-        self.etat = APPLIQUEE
+
+    def _decidee(self, etat):
+        if self.suite is not None:
+            self.suite(etat)
 
     def refuser(self):
         if self.etat == PROPOSEE:
             self.etat = REFUSEE
+            self._decidee(REFUSEE)
 
 
 # ---------------------------------------------------------------- suggestions
@@ -141,9 +163,10 @@ class Contexte:
 
 
 class Fournisseur:
-    """Ce qui répond dans le panneau. Aucun : le panneau dit qu'il arrive plus tard."""
+    """Ce qui répond dans le panneau. Aucun : le panneau dit comment en avoir un."""
 
     nom = ""
+    DIFFERE = False              # vrai : demander / arreter / remarquer, au lieu de repondre
 
     def accueil(self, contexte):
         """Les premiers éléments du fil (messages, propositions)."""

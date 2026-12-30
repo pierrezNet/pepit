@@ -72,6 +72,18 @@ def demander(demande, attente=5.0, annule=lambda: False, name=None):
         sock.abort()
 
 
+def au_pepit_ouvert(demande, attente, annule=lambda: False):
+    """demander(), pour les outils d'une IA (logic/outils.Outils)."""
+    from ..langues import tr
+    from ..logic.outils import OutilErreur
+    try:
+        return demander(demande, attente, annule)
+    except SansReponse:
+        raise OutilErreur(tr(
+            "Pepit est ouvert mais ne répond pas. S'il vient d'être mis à jour, quittez-le"
+            " et relancez-le.")) from None
+
+
 class Instance(QObject):
     """Le canal de l'instance : `message` est émis pour chaque ligne reçue d'un lanceur,
     `demande` pour chaque question."""

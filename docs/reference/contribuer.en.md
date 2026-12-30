@@ -94,7 +94,9 @@ The view of a drawn screen or display always follows the same layout: the screen
 
 The right-hand panel shows what a **provider** gives it (`pepit/logic/assistant.py`, no Qt): messages, proposed changes to a file, suggestions. A proposal writes nothing without "Apply", and refuses to write if the file has changed in the meantime. A word in a message written `[[13|entree_13]]` is shown as a framed "13"; when clicked, the displayed page highlights it (`page.surligner("entree_13")`).
 
-No assistant is plugged in for now. To see the panel with examples, whose proposals apply to throwaway copies (the profile is never modified):
+The real provider is `pepit/logic/claude.py`: it answers as a stream, from another thread, with the tools of `pepit/logic/outils.py` (those of the MCP server). `tests/test_claude.py` tries it against a fake service, without a key or network.
+
+To see the panel with examples, whose proposals apply to throwaway copies (the profile is never modified):
 
 ```sh
 PEPIT_ASSISTANT=factice bin/pepit-simulateur

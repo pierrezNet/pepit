@@ -99,6 +99,7 @@ class AssignDialog(PageGeste, PageCible, Ecoute, Options, Fin, QDialog):
         self.volet.panneau.brancher(fournisseur, lambda: Contexte(
             page="assignation", profil=self.ctx.profile_path() if self.ctx else ""))
         self.volet.panneau.choisi.connect(self._choix_suggere)
+        self.volet.panneau.reglages.connect(self._regler_assistant)
         self._suggeree = None          # la commande reconnue pour laquelle on a suggéré
         view.input_seen.connect(self._entree)
         self._valeur_timer = QTimer(self, interval=700, timeout=self._lire_valeur)
@@ -133,6 +134,10 @@ class AssignDialog(PageGeste, PageCible, Ecoute, Options, Fin, QDialog):
             self._suggerer()
 
     # ------------------------------------------------------------ volet de l'assistant
+    def _regler_assistant(self):
+        if hasattr(self.ctx, "regler_assistant") and self.ctx.regler_assistant(self):
+            self.volet.panneau.brancher(self.ctx.fournisseur())
+
     def _suggerer(self):
         """Étape 2 : le fournisseur du volet suggère une cible, une fois par commande
         reconnue (rien sans fournisseur ni catalogue)."""
@@ -188,6 +193,7 @@ class AssignDialog(PageGeste, PageCible, Ecoute, Options, Fin, QDialog):
             else None
 
     def closeEvent(self, event):
+        self.volet.panneau.arreter()
         self._valeur_timer.stop()
         self._catalogue_timer.stop()
         self._ecoute_timer.stop()

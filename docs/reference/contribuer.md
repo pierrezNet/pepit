@@ -94,7 +94,9 @@ La vue d'un écran ou d'un afficheur dessiné suit toujours la même disposition
 
 Le panneau de droite affiche ce que lui donne un **fournisseur** (`pepit/logic/assistant.py`, sans Qt) : des messages, des propositions de modification d'un fichier, des suggestions. Une proposition n'écrit rien sans « Appliquer », et refuse d'écrire si le fichier a changé depuis. Un mot d'un message écrit `[[13|entree_13]]` s'affiche « 13 » encadré ; cliqué, la page affichée le montre (`page.surligner("entree_13")`).
 
-Aucun assistant n'est branché pour l'instant. Pour voir le panneau avec des exemples, dont les propositions portent sur des copies jetables (le profil n'est jamais modifié) :
+Le vrai fournisseur est `pepit/logic/claude.py` : il répond au fil de l'eau, depuis un autre fil, avec les outils de `pepit/logic/outils.py` (ceux du serveur MCP). `tests/test_claude.py` l'essaie contre un faux service, sans clé ni réseau.
+
+Pour voir le panneau avec des exemples, dont les propositions portent sur des copies jetables (le profil n'est jamais modifié) :
 
 ```sh
 PEPIT_ASSISTANT=factice bin/pepit-simulateur

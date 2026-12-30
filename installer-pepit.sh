@@ -10,7 +10,7 @@
 #   2. télécharge l'archive de la dernière version publiée (github.com/pierrezNet/pepit)
 #      et vérifie son empreinte SHA-256 ;
 #   3. l'extrait dans ~/.local/share/pepit/versions/X.Y.Z/ et crée l'environnement Python
-#      ~/.local/share/pepit/venv (PySide6, PyYAML, esptool : téléchargés par pip) ;
+#      ~/.local/share/pepit/venv (PySide6, PyYAML, esptool, anthropic : téléchargés par pip) ;
 #   4. crée les lanceurs pepit, pepit-app, pepit-cartes, pepit-simulateur,
 #      pepit-peripheriques dans ~/.local/bin et l'icône « Pepit » du menu d'Ubuntu.
 # Vos réglages iront dans ~/Pepit (créé au premier lancement). Relancer ce script installe

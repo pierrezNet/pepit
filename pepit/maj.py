@@ -6,7 +6,7 @@ Une installation faite par installer-pepit.sh (pas un clone git) :
         versions/0.1.0/      le programme d'une version (archive publiée, firmware/ compris)
         versions/0.2.0/
         courante -> versions/0.2.0
-        venv/                l'environnement Python (PySide6, PyYAML, esptool)
+        venv/                l'environnement Python (PySide6, PyYAML, esptool, anthropic)
     ~/.local/bin/pepit, pepit-app, pepit-cartes, pepit-simulateur, pepit-peripheriques
     ~/.local/share/applications/pepit.desktop      (menu d'Ubuntu, voir app/bureau.py)
 
@@ -196,7 +196,7 @@ def finir(version_dir, racine=None, bin_dir=None, menu_dir=None, pip=True, ecrir
     bin_dir = Path(bin_dir) if bin_dir else Path.home() / ".local" / "bin"
     menu_dir = Path(menu_dir) if menu_dir else Path.home() / ".local" / "share" / "applications"
     if pip:
-        ecrire(tr("dépendances (PySide6, PyYAML, esptool)…"))
+        ecrire(tr("dépendances (PySide6, PyYAML, esptool, anthropic)…"))
         subprocess.run([str(racine / "venv" / "bin" / "python"), "-m", "pip", "install",
                         "--quiet", "--disable-pip-version-check", "-r",
                         str(version_dir / "requirements.txt")], check=True)

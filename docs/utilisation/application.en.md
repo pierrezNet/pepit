@@ -58,7 +58,7 @@ The four pages share **a single window**. If Pepit is already running, the launc
 | red | error, not found, access denied |
 | gray | unplugged |
 
-- **On the right, the assistant**, collapsed into a vertical tab. It is coming in a future version: it will answer questions about the cockpit and suggest fixes to the profile, never written without "Apply". In the meantime, you can [connect your own AI](ia.md) to Pepit. To remove the panel completely: ⋯ menu → untick **"Assistant"**; the window stays complete without it.
+- **On the right, the assistant**, collapsed into a vertical tab. It answers your questions about the cockpit and suggests changes to the profile, never written without "Apply". It needs your own API key: see [The assistant](assistant.md). To remove the panel completely: ⋯ menu → untick **"Assistant"**; the window stays complete without it.
 
 A banner at the top of the window announces a new version (blue) or an error (red, with "Details…" and, for a profile with an error, "Open" for the file at fault), whatever the page.
 

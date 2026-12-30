@@ -58,7 +58,7 @@ Les quatre pages se partagent **une seule fenêtre**. Si Pepit tourne déjà, le
 | rouge | erreur, introuvable, accès refusé |
 | grise | débranché |
 
-- **À droite, l'assistant**, replié en un onglet vertical. Il arrive dans une prochaine version : il répondra aux questions sur le cockpit et proposera des corrections du profil, jamais écrites sans « Appliquer ». En attendant, vous pouvez [brancher votre propre IA](ia.md) sur Pepit. Pour retirer le volet tout à fait : menu ⋯ → décochez **« Assistant »** ; la fenêtre reste complète sans lui.
+- **À droite, l'assistant**, replié en un onglet vertical. Il répond à vos questions sur le cockpit et propose des changements du profil, jamais écrits sans « Appliquer ». Il demande votre propre clé d'API : voir [L'assistant](assistant.md). Pour retirer le volet tout à fait : menu ⋯ → décochez **« Assistant »** ; la fenêtre reste complète sans lui.
 
 Un bandeau en haut de la fenêtre annonce une nouvelle version (bleu) ou une erreur (rouge, avec « Détails… » et, pour un profil en erreur, « Ouvrir » le fichier en cause), quelle que soit la page.
 

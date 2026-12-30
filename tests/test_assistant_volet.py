@@ -158,14 +158,19 @@ class TestPanneau(unittest.TestCase):
         p = self.panneau()
         self.assertTrue(p.bas.isHidden())
         self.assertIn("/utilisation/ia/", p.deja.text())
-        self.assertFalse(p.bientot.isHidden())
+        self.assertFalse(p.regler.isHidden())
+        vus = []
+        p.reglages.connect(lambda: vus.append(1))
+        p.regler.click()
+        self.assertEqual(vus, [1])
         self.assertEqual(p.elements(), [])
 
     def test_question_et_proposition(self):
         from pepit.gui.coque import BulleMessage, CarteProposition
         f = Factice()
         p = self.panneau(f)
-        self.assertTrue(p.bientot.isHidden())
+        self.assertTrue(p.regler.isHidden())
+        self.assertTrue(p.compte.isHidden())                    # rien à payer
         self.assertFalse(p.bas.isHidden())
         self.assertEqual(p.option.text(), "exemples")
         self.assertEqual(len(p.elements()), 1)                  # l'accueil

@@ -41,6 +41,7 @@ from ..hw.hub import DeviceHub
 from ..logic import assistant
 from ..logic.profiles import same as same_profile
 from . import instance
+from .ia import Ia
 
 ROOT = REGLAGES                       # les chemins de profil se lisent depuis les réglages
 # réglages que Pepit écrit lui-même (pages Cartes, écrans) : pas de relecture du profil
@@ -171,8 +172,13 @@ class AssignContext:
         self._panel().load()
 
     def fournisseur(self):
-        """Ce qui répond dans le volet de l'assistant (logic/assistant), ou None."""
-        return self.pepit.fournisseur
+        """Ce qui répond dans le volet d'une autre fenêtre (logic/assistant), ou None : une
+        conversation à elle."""
+        return self.pepit.nouveau_fournisseur()
+
+    def regler_assistant(self, parent=None):
+        """Vrai si la clé ou le modèle a changé."""
+        return self.pepit.regler_assistant(parent)
 
 
 class PepitWindow(QMainWindow):
@@ -343,10 +349,12 @@ class Pepit(QObject):
         self.window.coque.rail.choisi.connect(self.show)
         self.window.fichier_demande.connect(self.ouvrir_fichier)
         self._menu_plus()
-        # le volet de l'assistant : rien derrière, sauf les exemples (PEPIT_ASSISTANT=factice)
-        self.fournisseur = assistant.depuis_l_environnement()
+        # le volet de l'assistant : Claude avec la clé de l'utilisateur, rien sans elle, ou les
+        # exemples (PEPIT_ASSISTANT=factice)
+        self.ia = Ia(settings())
         panneau = self.window.coque.panneau
-        panneau.brancher(self.fournisseur, self._contexte_assistant)
+        panneau.brancher(self.nouveau_fournisseur(), self._contexte_assistant)
+        panneau.reglages.connect(self.regler_assistant)
         panneau.repere.connect(self._surligner)
         self.profile = profile or settings().value("profil", DEFAULT_PROFILE)
         if not profile and not os.path.isdir(os.path.join(ROOT, self.profile)):
@@ -370,6 +378,16 @@ class Pepit(QObject):
         self._yaml_timer.start()
 
     # ------------------------------------------------------------ assistant
+    def nouveau_fournisseur(self):
+        return assistant.depuis_l_environnement() or self.ia.fournisseur()
+
+    def regler_assistant(self, parent=None):
+        from ..gui.ia_dialog import IaDialog
+        if not IaDialog(self.ia, parent or self.window).exec():
+            return False
+        self.window.coque.panneau.brancher(self.nouveau_fournisseur())
+        return True
+
     def _contexte_assistant(self):
         page = self.pages.get(self.current)
         return assistant.Contexte(page=self.current, profil=self.profile,
@@ -833,6 +851,7 @@ class Pepit(QObject):
         if demander and not self._profil_enregistre():
             return
         self.quitting = True
+        self.window.coque.panneau.arreter()
         self.usb.stop()
         for page in self.pages.values():
             page.close()                     # chacune se désabonne ; le cockpit ferme sa liaison

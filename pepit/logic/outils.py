@@ -24,6 +24,7 @@ from ..langues import N_, tr
 from ..sim import xplane_catalog
 from . import assign, config, conversion, diff, edition, fichiers, profiles
 from . import format as fmt
+from .assistant import Proposition
 from .cadrans import CadranError
 from .catalogue import AVION, COMMANDE, DATAREF, FONCTION, PEPIT, XPLANE, Catalogue, sans_accents
 from .dictionary import Dictionary, load_base
@@ -126,6 +127,9 @@ class Outils:
         self.ecriture = ecriture
         self._lister = lister
         self._xplane = {}                        # adresse → (heure, commandes, datarefs)
+        # volet de l'assistant : proposer(Proposition) → « » si l'utilisateur l'a appliquée,
+        # sinon la raison. None (serveur MCP) : « ecrire » écrit, l'accord est au client.
+        self.proposer = None
 
     # ------------------------------------------------------------ appel
     def decrire(self):
@@ -459,12 +463,24 @@ class Outils:
         if not f.neuf and texte == f.base:
             return tr("Rien à changer dans {fichier}.").format(fichier=fichier)
         changements = self._changements(f, texte)
-        copie = None if f.neuf else conversion.sauver(Path(chemin).resolve(),
-                                                      self.config.resolve(), "avant-ia")
-        f.enregistrer(texte)
+        copies = []
+
+        def enregistrer(texte):
+            if not f.neuf:
+                copies.append(conversion.sauver(Path(chemin).resolve(), self.config.resolve(),
+                                                "avant-ia"))
+            f.enregistrer(texte)
+
+        if self.proposer is None:
+            enregistrer(texte)
+        else:
+            raison = self.proposer(Proposition(
+                chemin, None if f.neuf else f.base, texte,
+                f"{os.path.basename(os.path.dirname(chemin))}/{f.nom}", ecrire=enregistrer))
+            if raison:
+                return raison
         out = [tr("{fichier} est écrit.").format(fichier=chemin)]
-        if copie is not None:
-            out.append(tr("Original gardé : {copie}").format(copie=copie))
+        out += [tr("Original gardé : {copie}").format(copie=c) for c in copies]
         out += avis + ["empreinte : " + empreinte_de(texte), "", changements]
         return "\n".join(out) + "\n"
 
