@@ -121,4 +121,4 @@ flowchart LR
 **A method for your cockpit.** Your hardware or your aircraft is different: the [first steps](demarrage/premiers-pas.md) show the path of one part, from the test bench all the way to X-Plane, and every existing profile serves as a model.
 
 !!! note "Project status"
-    Pepit runs a real cockpit, but it is still a personal project. What comes next (an optional AI assistant, sharing between users): see the [roadmap](https://github.com/pierrezNet/pepit/blob/main/ROADMAP.md). The protocols were worked out on real hardware or provided by the manufacturers. Pepit is not affiliated with OpenCockpits, EFDE or Laminar Research.
+    Pepit runs a real cockpit, but it is still a personal project. What comes next (sharing between users): see the [roadmap](https://github.com/pierrezNet/pepit/blob/main/ROADMAP.md). The protocols were worked out on real hardware or provided by the manufacturers. Pepit is not affiliated with OpenCockpits, EFDE or Laminar Research.

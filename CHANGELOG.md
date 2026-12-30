@@ -3,6 +3,28 @@
 Chaque version publiée a sa section : c'est le texte que Pepit affiche avant de proposer
 la mise à jour (et celui de la publication sur GitHub).
 
+## 1.2.0
+
+**Un assistant IA dans la fenêtre, si vous le voulez**
+
+- **Dites ce que vous voulez avec vos mots**, dans le volet de droite : « ce bouton doit
+  allumer les phares », « à quoi sert l'entrée 12 ? », « pourquoi mon profil ne se charge
+  plus ? ». L'assistant reconnaît le bouton que vous actionnez, cherche la commande et écrit
+  les lignes du profil.
+- **Rien n'est écrit sans votre accord** : le changement s'affiche ligne à ligne, avec
+  « Appliquer » et « Refuser ». Vous pouvez aussi répondre « non, sur l'entrée 5 ». Un texte
+  avec une faute n'est jamais proposé, et l'original de chaque fichier est gardé.
+- **Il fonctionne avec votre propre clé d'API** d'Anthropic (Claude), que vous payez
+  directement à l'usage. Le volet affiche une estimation de la dépense. Un abonnement à Claude
+  ne donne pas de clé, mais permet toujours de brancher votre IA sur Pepit, comme en 1.1.
+- **Rien ne sort de votre PC sans une question de votre part.** La page « L'assistant » de la
+  documentation dit ce qui est envoyé, et où est gardée la clé.
+- **Il n'agit pas sur X-Plane** : il n'envoie aucune commande et ne lit pas l'avion.
+- **Il est facultatif** : Pepit reste gratuit et complet sans lui, et le volet se retire par
+  le menu ⋯.
+- Page Simulateur : un interrupteur s'annonçait « switch », il s'appelle maintenant
+  « interrupteur », comme dans les profils.
+
 ## 1.1.0
 
 **Écrire ses profils dans Pepit, seul ou avec une IA**

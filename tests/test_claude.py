@@ -374,5 +374,59 @@ class TestReglages(AvecService):
         self.assertEqual(self.service.recues, [])                   # vérifier ne coûte rien
 
 
+class TestDemarrage(AvecService):
+    """L'application entière, comme app/main.main la crée."""
+
+    def demarrer(self, cle):
+        from pepit import journal
+        from pepit.app import main
+        from tests.test_largeurs import PROFIL, sans_materiel
+        from tests.test_page_peripheriques import Veilleur
+        from tests.test_page_simulateur import Concentrateur
+
+        class VeilleurArrete(Veilleur):
+            def start(self):
+                pass
+
+            stop = start
+
+        QSettings.setPath(QSettings.NativeFormat, QSettings.UserScope, str(self.dossier))
+        if cle:
+            main.Ia(main.settings()).cle.garder(cle)
+        pile = sans_materiel()
+        self.addCleanup(pile.close)
+        pile.enter_context(mock.patch.object(main, "DeviceHub", Concentrateur))
+        pile.enter_context(mock.patch.object(main, "UsbWatcher",
+                                             lambda: VeilleurArrete(str(self.dossier))))
+        pile.enter_context(mock.patch.object(main.QSystemTrayIcon, "isSystemTrayAvailable",
+                                             lambda: False))
+        pile.enter_context(mock.patch.object(journal, "_avertis", []))
+        p = main.Pepit(APP, PROFIL)
+
+        def fin():
+            for t in (p._yaml_timer, p._yaml_settle):
+                t.stop()
+            p.window.coque.panneau.arreter()
+            for page in p.pages.values():
+                page.close()
+            p.window.removeEventFilter(p._hide_filter)
+            p.window.close()
+            p.window.deleteLater()
+            p.deleteLater()
+            APP.sendPostedEvents(None, QEvent.DeferredDelete)
+        self.addCleanup(fin)
+        return p
+
+    def test_avec_une_cle(self):
+        p = self.demarrer(CLE)
+        panneau = p.window.coque.panneau
+        self.assertIsInstance(panneau.fournisseur, claude.Claude)
+        self.assertEqual(len(panneau.elements()), 1)
+        self.assertEqual(panneau._contexte().page, "simulateur")
+
+    def test_sans_cle(self):
+        self.assertIsNone(self.demarrer("").window.coque.panneau.fournisseur)
+
+
 if __name__ == "__main__":
     unittest.main()

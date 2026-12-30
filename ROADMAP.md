@@ -5,7 +5,7 @@ pas des promesses : l'ordre peut changer selon vos retours sur le
 [forum](https://avrobb.org/forum/15-pepit). Ce qui est déjà publié est dans
 [CHANGELOG.md](CHANGELOG.md).
 
-Version actuelle : **1.1.0**.
+Version actuelle : **1.2.0**.
 
 ## 0.5 : la fiabilité (faite, 0.5.0)
 
@@ -102,13 +102,13 @@ des fenêtres pour être testée à part.
   et écrire un profil. Il tourne sur votre PC et il est gratuit : si vous avez déjà une IA,
   vous la branchez dessus. *(fait, 1.1.0)*
 
-## 1.2 : un assistant IA, en option
+## 1.2 : un assistant IA, en option (faite, 1.2.0)
 
 - **Dire ce que l'on veut, en français ou en anglais**, dans le panneau de droite : « le
   bouton 3 de la TCA allume les phares d'atterrissage ». L'assistant propose les lignes du
-  profil, les explique, et ne les écrit qu'avec votre accord. *(fait)*
+  profil, les explique, et ne les écrit qu'avec votre accord. *(fait, 1.2.0)*
 - **Avec votre propre clé d'API** : vous payez votre usage directement au fournisseur de
-  l'IA, sans rien devoir à Pepit. *(fait)*
+  l'IA, sans rien devoir à Pepit. *(fait, 1.2.0)*
 - **Pepit reste gratuit et complet sans lui.** Une formule en crédits, sans clé à créer ni
   abonnement, pourra s'y ajouter plus tard.
 - **Le profil reste un fichier YAML ordinaire**, lisible et modifiable à la main, avec ou

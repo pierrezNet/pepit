@@ -14,7 +14,8 @@ Ce qui est capturé :
 - --doc : les images de docs/assets/images/ (DOC), en français, thème sombre, réduites,
   écrites à leur place (ou dans --sortie) : la fenêtre, les mires du radar et du CDU, les
   pages Cartes, Périphériques et Profil, l'assistant d'assignation pas à pas (un interrupteur sur
-  l'entrée 3, la pompe à carburant cliquée dans le cockpit 3D) et ses assignations.
+  l'entrée 3, la pompe à carburant cliquée dans le cockpit 3D) et ses assignations, le volet
+  de l'assistant (une vraie réponse, rejouée sans rien envoyer) et sa fenêtre de réglage.
 
 Rien n'est lu ni écrit chez l'utilisateur : réglages Qt dans un dossier jetable, aucun
 port série ni serveur ouvert (tests/test_largeurs.sans_materiel), profils copiés. Les
@@ -39,7 +40,7 @@ SORTIE = RACINE / "reports" / "captures"
 SORTIE_DOC = RACINE / "docs" / "assets" / "images"
 DOC = ("fenetre", "simulateur-radar-essai", "simulateur-cdu-essai", "cartes", "peripheriques",
        "profil", "assistant-1-actionner", "assistant-2-clic-cockpit", "assistant-3-enregistrer",
-       "assistant-assignations")
+       "assistant-assignations", "volet-question", "volet-proposition", "volet-reglages")
 LANGUES = ("fr", "en")
 THEMES = ("sombre", "clair")
 QUOI = ("fenetre", "assistant")
@@ -85,6 +86,24 @@ instruments:
         type: poussoir
         entrees:
           13: sim/lights/beacon_lights_toggle
+"""
+
+
+# le volet : une question posée le 2026-12-30, sa réponse et son prix, tels quels
+QUESTION = "À quoi sert l'entrée 30 de mon MCP"
+REPONSE = """\
+Sur ton `bae146-jf`, l'entrée 30 du MCP est l'interrupteur **A/T ARM** (`at_arm`, dans \
+`mcp.yaml`) :
+
+- **levé** : engage le pilote automatique (`pa.engage`) ;
+- **baissé** : le déconnecte (`pa.deconnexion`).
+
+La LED `A/T ARM` s'allume quand le PA est engagé."""
+PHARES = """\
+      phares_atterrissage:
+        type: poussoir
+        entrees:
+          3: sim/lights/landing_lights_toggle
 """
 
 
@@ -373,6 +392,82 @@ def documentation(app, capter, dossier):
         _vider(app)
 
 
+def _volet(app, capter, dossier):
+    """Le volet de l'assistant : la question et sa réponse dans la fenêtre, une proposition,
+    la fenêtre de réglage. Le fournisseur rejoue des textes : ni clé, ni réseau."""
+    from PySide6.QtCore import QSettings
+    from pepit.app.ia import Ia
+    from pepit.gui.coque import PanneauAssistant
+    from pepit.gui.ia_dialog import IaDialog
+    from pepit.logic import assistant, claude
+    from tests import test_largeurs
+
+    class Rejoue(assistant.Fournisseur):
+        DIFFERE = True
+        nom = claude.MODELES["claude-sonnet-5-6"][0]
+        accueil = claude.Claude.accueil
+
+        def __init__(self, *dits):
+            self.dits = dits
+
+        def demander(self, _question, _contexte, dire):
+            for quoi, valeur in self.dits:
+                dire(quoi, valeur)
+
+        def arreter(self):
+            pass
+
+    def poser(panneau, question, *dits):
+        panneau.brancher(Rejoue(*dits))
+        panneau.question.setText(question)
+        panneau.envoyer.click()
+        for _ in range(4):                       # le fil descend jusqu'au dernier message
+            _vider(app)
+
+    win, coque, pages = test_largeurs.fenetre(dossier)
+    try:
+        pages["simulateur"].surligner("mcp")
+        coque.ouvrir_assistant(True)
+        _pointeur_ailleurs(win)
+        win.show()
+        poser(coque.panneau, QUESTION, (assistant.TEXTE, REPONSE), (assistant.COUT, 0.02),
+              (assistant.FIN, ""))
+        if app.focusWidget() is not None:
+            app.focusWidget().clearFocus()
+        app.processEvents()
+        capter(win, "volet-question")
+    finally:
+        for p in pages.values():
+            p.close()
+        win.close()
+        win.deleteLater()
+        _vider(app)
+
+    panneau = PanneauAssistant()
+    dialogue = IaDialog(Ia(QSettings("pepit", "app")))
+    try:
+        panneau.resize(380, 520)
+        panneau.show()
+        poser(panneau, "Le bouton 3 de l'io32 doit allumer les phares d'atterrissage",
+              (assistant.TEXTE, "L'entrée 3 est libre. Un appui allume les phares, le suivant"
+                                " les éteint :"),
+              (assistant.PROPOSITION, assistant.Proposition(
+                  os.path.join(dossier, "eclairage.yaml"), ECLAIRAGE, ECLAIRAGE + PHARES,
+                  "c172/eclairage.yaml")),
+              (assistant.ETAT, "Attend votre décision."))
+        panneau.bouton_replier.clearFocus()
+        app.processEvents()
+        capter(panneau, "volet-proposition")
+        dialogue.show()
+        app.processEvents()
+        capter(dialogue, "volet-reglages")
+    finally:
+        for w in (panneau, dialogue):
+            w.close()
+            w.deleteLater()
+        _vider(app)
+
+
 ETAPES = {"fenetre": fenetre, "assistant": assistant_assignation}
 
 
@@ -399,6 +494,7 @@ def capturer(sortie=SORTIE, langues=LANGUES, themes=THEMES, quoi=QUOI, reduire=F
                 QSettings.setPath(QSettings.NativeFormat, QSettings.UserScope,
                                   os.path.join(jetable, "reglages"))
                 documentation(app, capter, jetable)
+                _volet(app, capter, jetable)
                 langues = ()
             for langue in langues:
                 lg.choisir(langue)                # avant les fenêtres : tr() à la construction

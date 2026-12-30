@@ -2,7 +2,7 @@
 
 Pilotage libre, sous **Linux**, des cartes d'interface d'un cockpit de simulateur de vol (**OpenCockpits**, **EFDE**, manettes Thrustmaster, cartes **Arduino / ESP** en wifi ou par USB, dont un programme générique pour Arduino Nano à téléverser une fois), relié à **X-Plane 12** sans plugin. Une alternative à SIOC, qui ne fonctionne que sous Windows.
 
-La logique du cockpit se décrit en YAML : transpondeur, pilote automatique, radios, CDU, jauges, manettes des gaz. Pepit dessine aussi des instruments sur les écrans du cockpit, sans vue d'X-Plane : des cadrans décrits un par un dans un catalogue (en YAML, ou dessinés dans Inkscape), puis assemblés en planche de bord. Un seul outil pour tout le cockpit : cartes, jauges, afficheurs et écrans. Des profils complets relient le BAe 146 de Just Flight et le Boeing 737-800 de Laminar.
+La logique du cockpit se décrit en YAML : transpondeur, pilote automatique, radios, CDU, jauges, manettes des gaz. Pepit dessine aussi des instruments sur les écrans du cockpit, sans vue d'X-Plane : des cadrans décrits un par un dans un catalogue (en YAML, ou dessinés dans Inkscape), puis assemblés en planche de bord. Un seul outil pour tout le cockpit : cartes, jauges, afficheurs et écrans. Un assistant IA, facultatif, peut écrire le profil avec vous. Des profils complets relient le BAe 146 de Just Flight et le Boeing 737-800 de Laminar.
 
 **Documentation : https://pierreznet.github.io/pepit/**
 
@@ -10,7 +10,7 @@ La logique du cockpit se décrit en YAML : transpondeur, pilote automatique, rad
 
 **Forum (questions, montages, idées) : https://avrobb.org/forum/15-pepit**
 
-**À venir (un assistant IA en option, le partage entre utilisateurs…) : [feuille de route](ROADMAP.md)**
+**À venir (le partage entre utilisateurs…) : [feuille de route](ROADMAP.md)**
 
 ## Installation (Ubuntu / Debian)
 

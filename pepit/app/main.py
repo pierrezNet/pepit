@@ -340,6 +340,9 @@ class Pepit(QObject):
         journal.avertir(lambda titre, texte, details:
                         erreurs.signaler(texte, details, titre, journal=False))
         self.current = "simulateur"
+        self.profile = profile or settings().value("profil", DEFAULT_PROFILE)
+        if not profile and not os.path.isdir(os.path.join(ROOT, self.profile)):
+            self.profile = DEFAULT_PROFILE           # profil retenu, puis supprimé ou renommé
         self.tray = self._make_tray()
         app.setQuitOnLastWindowClosed(self.tray is None)
         self._hide_filter = _HideOnClose(self)
@@ -356,9 +359,6 @@ class Pepit(QObject):
         panneau.brancher(self.nouveau_fournisseur(), self._contexte_assistant)
         panneau.reglages.connect(self.regler_assistant)
         panneau.repere.connect(self._surligner)
-        self.profile = profile or settings().value("profil", DEFAULT_PROFILE)
-        if not profile and not os.path.isdir(os.path.join(ROOT, self.profile)):
-            self.profile = DEFAULT_PROFILE           # profil retenu, puis supprimé ou renommé
         CHRONO.etape("fenêtre et icône")
         self._brancher_simulateur(self.page("simulateur"))   # le cockpit tourne dès le démarrage
         CHRONO.etape("page Simulateur (profil, cartes, X-Plane)")

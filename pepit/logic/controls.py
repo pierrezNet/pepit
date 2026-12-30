@@ -8,6 +8,7 @@ plusieurs bits basculent à quelques ms d'écart.
 from ..hw.debounce import GroupDebouncer
 from ..langues import tr
 from .atmosphere import cas_to_mach, mach_to_cas
+from .format import nom_type
 
 
 class Control:
@@ -127,7 +128,7 @@ class Control:
         return shown, dot
 
     def describe(self):
-        return tr("{type} sur {entrees}").format(type=self.type, entrees=self.indexes)
+        return tr("{type} sur {entrees}").format(type=nom_type(self.type), entrees=self.indexes)
 
 
 class PushToSim:

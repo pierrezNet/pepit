@@ -2,7 +2,10 @@
 
 Si vous avez déjà une IA capable de se servir d'outils (Claude, par exemple), elle peut utiliser ceux de Pepit : reconnaître le bouton que vous actionnez, chercher la bonne commande d'X-Plane, écrire les lignes du profil et les vérifier. Vous décrivez ce que vous voulez, elle propose, vous acceptez ou non.
 
-C'est gratuit du côté de Pepit, et facultatif : sans IA, rien ne change. Pour une IA dans la fenêtre de Pepit, avec une clé d'API, voir [L'assistant](assistant.md).
+C'est gratuit du côté de Pepit, et facultatif : sans IA, rien ne change.
+
+!!! tip "Pas de clé d'API à créer ici"
+    Votre IA se sert de son propre compte, celui auquel elle est déjà connectée. La clé d'API (et le choix « Ailleurs » sur le site d'Anthropic) ne concerne que [l'assistant](assistant.md) dans la fenêtre de Pepit. Ce sont deux façons de faire, au choix.
 
 !!! note "Deux MCP"
     Le branchement passe par **MCP** (*Model Context Protocol*), un protocole commun à plusieurs IA. Rien à voir avec le MCP du cockpit, le panneau du pilote automatique.
